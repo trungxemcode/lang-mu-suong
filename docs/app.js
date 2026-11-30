@@ -1,6 +1,8 @@
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=roles-1";
+import { createNightEffects } from "./night-fx.js?v=night-1";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=night-1";
 prepare();
 const $ = id => document.getElementById(id);
+const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"));
 const params = new URL(location.href).searchParams;
 const storeKey = "lang-mu-suong-session-v2";
 const home = new URL("./", location.href);
@@ -52,6 +54,7 @@ function update(key, value, render) {
 const phases = {
   lobby: ["Phòng chờ", "Gửi mã hoặc lời mời cho bạn bè. Chủ phòng có thể bắt đầu khi đủ 5 người."],
   night: ["Đêm xuống", "Các vai có năng lực sẽ chọn mục tiêu bí mật."],
+  replay: ["Đêm đang khép lại", "Lựa chọn đã khóa. Kết quả sẽ được công bố khi trời sáng."],
   discussion: ["Trời sáng", "Đọc nhật ký rồi cùng trao đổi manh mối trước khi bỏ phiếu."],
   vote: ["Bỏ phiếu", "Chọn người bạn nghi ngờ hoặc bỏ qua. Hòa phiếu thì mọi người ở lại."],
   finished: ["Kết thúc", ""]
@@ -141,9 +144,20 @@ function draw(next) {
   hostAction.textContent = lobby ? "Bắt đầu ván" : "Mở ván mới";
   $("roster-title").textContent = "Người chơi · " + next.players.filter(p => !p.left).length + "/" + next.max;
   update("roster", [next.players, next.phase, next.host, next.me.id, host], () => {
-    $("roster").replaceChildren(...next.players.map(p => {
+    $("house-grid").replaceChildren(...next.players.map(p => {
       const li = document.createElement("li");
-      if (!p.alive) li.className = "out";
+      li.className = p.alive ? "house-card" : "house-card out";
+      li.dataset.player = p.id;
+      li.dataset.color = p.color ?? "#fcce88";
+      const layers = document.createElement("div");
+      layers.className = "card-fx-layer";
+      layers.setAttribute("aria-hidden", "true");
+      const house = document.createElement("span");
+      house.className = "house-visual";
+      house.setAttribute("aria-hidden", "true");
+      const door = document.createElement("span");
+      door.className = "door";
+      house.append(door);
       const avatar = document.createElement("span");
       avatar.className = "avatar";
       if (p.color) avatar.style.backgroundColor = p.color;
@@ -158,7 +172,7 @@ function draw(next) {
         small.textContent = meta.join(" · ");
         text.append(small);
       }
-      li.append(avatar, text);
+      li.append(avatar, house, text, layers);
       if (host && p.id !== next.me.id && !p.left) {
         const kick = button("Kick", () => {
           if (confirm("Mời " + p.name + " ra khỏi phòng?")) command("kick", { target: p.id });
@@ -169,6 +183,12 @@ function draw(next) {
       }
       return li;
     }));
+  });
+  effects.update(next);
+  const report = next.me.morningReport ?? [];
+  update("morning-report", [next.round, report], () => {
+    $("morning-report").hidden = !report.length;
+    $("morning-lines").replaceChildren(...report.map(item));
   });
   drawActions(next);
   $("role-panel").hidden = !next.me.role;
@@ -202,6 +222,7 @@ function draw(next) {
 
 
 function showLanding(note = "") {
+  effects.clear();
   generation++;
   stopListening?.();
   stopListening = undefined;
@@ -310,6 +331,7 @@ $("entry").addEventListener("submit", async event => {
   }
 });
 
+$("dismiss-morning").addEventListener("click", () => { $("morning-report").hidden = true; });
 $("host-action").addEventListener("click", () => command(state.phase === "lobby" ? "start" : "reset"));
 $("leave").addEventListener("click", () => {
 
@@ -406,6 +428,8 @@ if (!params.has("oobCode") && !params.has("apiKey") && session?.code && (!invite
     else $("entry-error").textContent = error.message;
   });
 }
+
+
 
 
 

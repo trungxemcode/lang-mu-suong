@@ -73,3 +73,56 @@ test("team ties cause no kill and a Thief takes a vacant dark slot", () => {
   assert.equal(factionOf(thief), "dark");
   assert.equal(room.players.filter(p => p.alive && factionOf(p) === "dark").length, 3);
 });
+
+test("traps resolve before Police, and opposing reciprocal actions cancel", () => {
+  const trap = person("trap", "trapper");
+  const cop = person("cop", "police", "dark");
+  const doctor = person("doctor", "doctor");
+  const patient = person("patient", "village");
+  const room = match([trap, cop, doctor, patient]);
+  assert.ok(recordNight(room, trap, "skill-doctor"));
+  assert.ok(recordNight(room, cop, "skill-doctor"));
+  assert.ok(recordNight(room, cop, "kill-patient"));
+  assert.ok(recordNight(room, doctor, "skill-patient"));
+  playNight(room, () => {});
+  assert.match(cop.intel[0], /bẫy/);
+  assert.ok(patient.alive);
+  const cross = match([person("trap", "trapper"), person("cop", "police"), person("other", "village")]);
+  assert.ok(recordNight(cross, cross.players[0], "skill-cop"));
+  assert.ok(recordNight(cross, cross.players[1], "skill-trap"));
+  playNight(cross, () => {});
+  assert.ok(cross.players.slice(0, 2).every(p => p.intel.some(line => line.includes("triệt tiêu"))));
+});
+
+test("Tracker can follow Mad while Lookout and visitors do not expose the path", () => {
+  const mad = { ...person("mad", "mad"), cover: "investigator" };
+  const tracker = person("track", "tracker");
+  const lookout = person("look", "lookout");
+  const target = person("target", "village");
+  const room = match([mad, tracker, lookout, target]);
+  assert.ok(recordNight(room, mad, "skill-target"));
+  assert.ok(recordNight(room, tracker, "skill-mad"));
+  assert.ok(recordNight(room, lookout, "skill-target"));
+  const effects = [];
+  playNight(room, () => {}, (id, event) => effects.push({ id, ...event }));
+  assert.ok(effects.some(e => e.id === tracker.id && e.kind === "trail" && e.from === mad.id && e.target === target.id));
+  assert.ok(effects.some(e => e.id === lookout.id && e.kind === "lookout" && e.count === 1));
+  assert.ok(effects.filter(e => e.kind === "visitor").every(e => !e.from));
+});
+
+test("stationary lightning pierces protection and the third miss eliminates Sorcerer", () => {
+  const wizard = person("wizard", "sorcerer", "neutral");
+  const doctor = person("doctor", "doctor");
+  const target = person("target", "village");
+  const room = match([wizard, doctor, target]);
+  assert.ok(recordNight(room, wizard, "skill-target--role-village"));
+  assert.ok(recordNight(room, doctor, "skill-target"));
+  const effects = [];
+  playNight(room, () => {}, (id, event) => effects.push({ id, ...event }));
+  assert.equal(target.alive, false);
+  assert.ok(effects.some(e => e.kind === "sorcerer" && e.wave === 0));
+  const misses = match([{ ...person("wizard", "sorcerer", "neutral"), misses: 2 }, person("safe", "village")]);
+  assert.ok(recordNight(misses, misses.players[0], "skill-safe--role-doctor"));
+  playNight(misses, () => {});
+  assert.equal(misses.players[0].alive, false);
+});

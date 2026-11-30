@@ -1,11 +1,11 @@
 import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor,
-  nightPanel, recordNight, allNightChoices, playNight } from "./roles.mjs";
+  nightPanel, recordNight, playNight } from "./roles.mjs?v=night-1";
 
 const MIN = 5;
 const MAX = 16;
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const durations = { night: 40_000, discussion: 60_000, vote: 30_000 };
+const durations = { night: 30_000, replay: 6_500, discussion: 60_000, vote: 30_000 };
 function randomIndex(count) {
   const limit = 4294967296 - 4294967296 % count;
   let value;
@@ -36,6 +36,7 @@ function log(room, text) { room.events = [...room.events.slice(-11), text]; }
 function setPhase(room, phase, now) {
   room.phase = phase;
   room.deadline = durations[phase] ? now + durations[phase] : null;
+  room.phaseStartedAt = now;
 }
 
 function checkWinner(room, now) {
@@ -59,18 +60,53 @@ function begin(room, now) {
   room.players = room.players.filter(present);
   const deck = dealRoles(room.players.length);
   room.players.forEach((p, i) => Object.assign(p, deck[i], { alive: true, intel: [] }));
-  Object.assign(room, { round: 1, winner: null, couriers: [], actions: {}, kills: {}, votes: {},
+  Object.assign(room, { round: 1, morning: [], morningReports: {}, winner: null, couriers: [], actions: {}, kills: {}, votes: {},
     penalties: {}, concealed: {}, darkChat: [], events: [], messages: [] });
   log(room, "Đèn trong làng tắt dần. Đêm đầu tiên bắt đầu.");
   setPhase(room, "night", now);
 }
 
 function resolveNight(room, now) {
-  playNight(room, message => log(room, message));
+  const result = structuredClone(room);
+  const effects = {};
+  const previousIntel = new Map(room.players.map(p => [p.id, p.intel ?? []]));
+  playNight(result, message => log(result, message), (id, effect) => {
+    (effects[id] ??= []).push(effect);
+  });
+  const reports = {};
+  for (const p of result.players) {
+    const newIntel = (p.intel ?? []).filter(line => !(previousIntel.get(p.id) ?? []).includes(line));
+    if (newIntel.length) reports[p.id] = newIntel;
+  }
+  room.pendingNight = {
+    reports,
+    players: Object.fromEntries(result.players.map(p => [p.id, p])),
+    events: result.events, originalEvents: room.events, penalties: result.penalties, concealed: result.concealed, morning: result.morning
+  };
+  room.replayEffects = effects;
+  setPhase(room, "replay", now);
+}
+
+function finishNight(room, now) {
+  const result = room.pendingNight;
+  if (result) {
+    for (const player of room.players) {
+      if (!player.left && result.players?.[player.id]) Object.assign(player, result.players[player.id]);
+    }
+    const replayLog = room.events.filter(event => !(result.originalEvents ?? []).includes(event));
+    room.events = [...(result.events ?? []), ...replayLog].slice(-12);
+    room.penalties = result.penalties ?? {};
+    room.concealed = result.concealed ?? {};
+    room.morning = result.morning ?? [];
+    room.morningReports = result.reports ?? {};
+  }
+  delete room.pendingNight;
+  delete room.replayEffects;
   if (!checkWinner(room, now)) setPhase(room, "discussion", now);
 }
 
 function resolveVote(room, now) {
+  room.morning = [];
   const alive = room.players.filter(active);
   const counts = new Map(alive.map(p => [p.id, room.penalties[p.id] ?? 0]));
   counts.set("skip", 0);
@@ -102,6 +138,7 @@ function resolveVote(room, now) {
     room.round++;
     room.actions = {};
     room.kills = {};
+    room.morning = [];
     room.votes = {};
     setPhase(room, "night", now);
   }
@@ -111,9 +148,10 @@ function advance(room, now) {
   if (!room.deadline) return false;
   const actors = room.players.filter(active);
 
-  if (room.phase === "night" && (now >= room.deadline ||
-      allNightChoices(room))) {
+  if (room.phase === "night" && now >= room.deadline) {
     resolveNight(room, now);
+  } else if (room.phase === "replay" && now >= room.deadline) {
+    finishNight(room, now);
   } else if (room.phase === "discussion" && now >= room.deadline) {
     setPhase(room, "vote", now);
   } else if (room.phase === "vote" && (now >= room.deadline || actors.every(p => room.votes[p.id]))) {
@@ -135,6 +173,8 @@ function modify(room, p, input, now) {
       break;
     case "reset":
       if (!host || room.phase !== "finished") fail("Chỉ chủ phòng có thể mở ván mới sau khi kết thúc.");
+      room.morning = [];
+      room.morningReports = {};
       room.players = room.players.filter(present).map(({ id, token, name, lastChat }) => ({ id, token, name, lastChat, alive: true }));
       Object.assign(room, { phase: "lobby", deadline: null, round: 0, events: [], messages: [], actions: {}, kills: {}, votes: {}, penalties: {}, concealed: {}, darkChat: [], winner: null, couriers: [] });
       break;
@@ -143,7 +183,7 @@ function modify(room, p, input, now) {
       else if (room.phase === "finished") p.left = true;
       else room.players = room.players.filter(other => other !== p);
       if (host) room.host = room.players.find(present)?.id ?? null;
-      if (inMatch) checkWinner(room, now);
+      if (inMatch && room.phase !== "replay") checkWinner(room, now);
       break;
     case "night":
       if (room.round !== input.round || !recordNight(room, p, input.target)) fail("Lựa chọn đêm không hợp lệ.");
@@ -156,6 +196,7 @@ function modify(room, p, input, now) {
       break;
     }
     case "chat": {
+      if (room.phase === "replay") fail("Chờ công bố kết quả buổi sáng.");
       const privateChat = room.phase === "night";
       if ((input.target === "dark") !== privateChat || (privateChat && input.round !== room.round)) fail("Kênh trò chuyện đã đổi.");
       if (inMatch && (!active(p) || (privateChat && factionOf(p) !== "dark"))) fail("Bạn chưa thể trò chuyện.");
@@ -177,6 +218,8 @@ function view(room, p, now) {
   const secretChat = room.phase === "night" && active(p) && dark;
   return {
     code: room.code, host: room.host, phase: room.phase, round: room.round, deadline: room.deadline,
+    phaseStartedAt: room.phaseStartedAt, morning: room.phase === "discussion" || finished ? room.morning : [],
+    voteEffects: room.phase === "vote" ? Object.keys(room.penalties).map(target => ({ kind: "provoker", target })) : [],
     now, min: MIN, max: MAX, winner: room.winner, couriers: room.couriers,
     events: room.events, messages: room.messages,
     players: room.players.filter(other => finished || room.deadline || present(other)).map(other => ({
@@ -189,9 +232,11 @@ function view(room, p, now) {
       id: p.id, alive: active(p), role: roleCard(p), intel: p.intel ?? [],
       canAct: active(p) && room.phase === "vote",
       selected: room.votes[p.id] ?? null,
-      canChat: !room.deadline || (active(p) && room.phase !== "night") || secretChat,
+      canChat: !room.deadline || (active(p) && !["night", "replay"].includes(room.phase)) || secretChat,
       night: nightPanel(room, p),
       secretChat,
+      replay: room.phase === "replay" ? room.replayEffects?.[p.id] : undefined,
+      morningReport: ["discussion", "finished"].includes(room.phase) ? room.morningReports?.[p.id] : undefined,
       privateMessages: secretChat ? room.darkChat : []
     }
   };
@@ -326,6 +371,10 @@ export function nextRoom(record, now) {
   }
   return serializable(record);
 }
+
+
+
+
 
 
 

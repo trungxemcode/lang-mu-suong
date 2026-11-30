@@ -15,7 +15,7 @@ const roles = {
   survivor: ["Survivor", "Bật khiên tự bảo vệ, tối đa ba lần. Cùng thắng nếu còn sống cuối ván."],
   serial: ["Serial Killer", "Có thể hạ một người mỗi hai đêm. Sống một mình để thắng."],
   thief: ["Thief", "Thử hạ một người đúng một lần. Nếu thành công, nhận vai và phe của người đó. Sống đến cuối nếu vẫn là Thief."],
-  sorcerer: ["Sorcerer", "Đoán đúng vai sẽ hạ mục tiêu xuyên khiên. Đoán sai lần thứ hai sẽ tự bị loại."],
+  sorcerer: ["Sorcerer", "Đoán đúng vai sẽ hạ mục tiêu xuyên khiên. Đoán sai lần thứ ba sẽ tự bị loại."],
   haunter: ["Haunter", "Đặt nến tại một nhà. Thắng nếu tự bị bỏ phiếu loại và có thể ám mục tiêu đã đánh dấu vào đêm sau."],
   shade: ["Kẻ Dập Đèn", "Bỏ phiếu hạ sát cùng Bóng Tối mỗi đêm."],
   keeper: ["Người Giữ Lửa", "Chọn một người để bảo vệ trong đêm."],
@@ -159,27 +159,37 @@ export function appendIntel(player, text) {
   player.intel = [...(player.intel ?? []).slice(-7), text];
 }
 
-function reportFindings(room, action, visits, log) {
+function reportFindings(room, action, visits, log, show) {
   const { actor, target, role } = action;
   const makeBelieve = actor.role === "mad";
-  const visible = visits.filter(v => v.actor.role !== "serial" && (v.actor.role !== "mad" || v.actor.cover === "doctor"));
+  const visible = visits.filter(v => v.actor.role !== "serial");
   const nearby = room.players.filter(p => alive(p) && p !== actor);
   let result;
   if (role === "lookout") {
     const visitors = makeBelieve ? shuffle(nearby).slice(0, randomIndex(3))
-      : [...new Set(visible.filter(v => v.target === target).map(v => v.actor))];
+      : [...new Set(visible.filter(v => v.target === target && (v.actor.role !== "mad" || v.actor.cover === "doctor")).map(v => v.actor))];
+    show(actor, 3, "lookout", target, { count: visitors.length });
     const names = visitors.map(p => p.name + " (" + seatColor(room.players.indexOf(p))[0] + ")");
     result = names.length ? names.length + " lượt ghé: " + names.join(", ") : "Không thấy ai";
   } else if (role === "tracker") {
     const names = makeBelieve ? shuffle(nearby).slice(0, randomIndex(2)).map(p => p.name)
       : [...new Set(visible.filter(v => v.actor === target).map(v => v.target.name))];
     result = names.length ? names.join(", ") : "Không thấy dấu";
+    for (const p of nearby.filter(p => names.includes(p.name))) {
+      show(actor, 3, "trail", p, { from: target.id });
+    }
   } else if (role === "investigator") {
     const apparent = makeBelieve ? pick(roleOptions) : target.framedAs ?? target.role;
-    result = shuffle([apparent, ...shuffle(roleOptions.filter(id => id !== apparent)).slice(0, 2)]).map(roleName).join(", ");
+    const cards = shuffle([apparent, ...shuffle(roleOptions.filter(id => id !== apparent)).slice(0, 2)]).map(roleName);
+    result = cards.join(", ");
+    show(actor, 3, "investigator", target, { cards });
   } else {
     result = makeBelieve ? roleName(pick(roleOptions)) : revealedRole(target);
-    if (!makeBelieve) log(`Snitch công bố vai của ${target.name}: ${result}.`);
+    if (!makeBelieve) {
+      room.snitches ??= [];
+      room.snitches.push({ kind: "snitch", target: target.id, label: result });
+      log(`Snitch công bố vai của ${target.name}: ${result}.`);
+    }
   }
   appendIntel(actor, `Đêm ${room.round} · ${target.name}: ${result}.`);
 }
@@ -198,87 +208,201 @@ function chooseStrike(room, players, blocked) {
   return { actor: ranked[0][1][0], target: players.get(ranked[0][0]), role: "strike" };
 }
 
-export function playNight(room, log) {
+export function playNight(room, log, effect = () => {}) {
   const players = new Map(room.players.filter(alive).map(p => [p.id, p]));
   const actions = [...players.values()].flatMap(actor => {
     if (!canUseSkill(actor, room.round)) return [];
     const choice = room.actions[actor.id];
     const target = players.get(choice?.target);
-    if (!target) return [];
-    return [{ actor, target, role: effectiveRole(actor), guess: choice.guess }];
+    return target ? [{ actor, target, role: effectiveRole(actor), guess: choice.guess }] : [];
   });
+  const traps = new Map();
   const blocked = new Set();
-  const blockable = p => !["serial", "sorcerer"].includes(p.role);
-  const real = a => a.actor.role !== "mad";
-  // Police resolve first and simultaneously, then traps resolve in seat order.
-  for (const a of actions.filter(a => a.role === "police")) {
-    a.actor.lastPoliceTarget = a.target.id;
-    a.actor.lastPoliceRound = room.round;
-    if (real(a) && blockable(a.target)) blocked.add(a.target.id);
-  }
-  let strike = chooseStrike(room, players, blocked);
-  const moves = a => !["survivor", "sorcerer"].includes(a.role);
-  const routes = [...actions, ...(strike ? [strike] : [])].filter(moves);
-  // A trap only catches one visitor at its house. A blocked trap is skipped.
-  for (const a of actions.filter(a => a.role === "trapper" && real(a))) {
-    if (blocked.has(a.actor.id)) continue;
-    const visitor = routes.find(v => v.target === a.target && v.actor !== a.actor &&
-      moves(v) && blockable(v.actor) && !blocked.has(v.actor.id) && (real(v) || v.actor.cover === "doctor"));
-    if (visitor) blocked.add(visitor.actor.id);
-  }
-  if (strike && blocked.has(strike.actor.id)) strike = undefined;
-  const successful = actions.filter(a => !blocked.has(a.actor.id) || a.role === "police");
-  const visits = [...successful, ...(strike ? [strike] : [])].filter(moves);
-  const protectedIds = new Set();
+  const visits = [];
+  const reports = [];
+  room.snitches = [];
+  const announcements = [];
+  const deaths = new Map();
+  const shields = new Map();
   const concealed = new Set();
   room.penalties = {};
-  const strikes = strike ? [strike] : [];
-  const deaths = new Map();
-  const eliminate = (target, source) => { if (!deaths.has(target.id)) deaths.set(target.id, { target, source }); };
-  for (const a of successful) {
-    const { actor, target, role } = a;
-    if (singleUse.includes(role) || role === "survivor") actor.uses = (actor.uses ?? 0) + 1;
-    if (!real(a)) continue;
-    if (role === "doctor" || role === "keeper" || role === "survivor") protectedIds.add(target.id);
-    if (role === "cleaner") concealed.add(target.id);
-    if (role === "blamer") target.framedAs ??= pick([...nativeDark, ...dual]);
-    if (role === "provoker") room.penalties[target.id] = 2;
-    if (role === "haunter") actor.candle = target.id;
-    if (role === "courier") actor.prediction = target.id;
-    if (role === "serial") actor.lastUse = room.round;
-    if (role === "serial" || role === "thief") strikes.push(a);
-    if (role === "sorcerer") {
-      if (target.role === a.guess) eliminate(target, a);
-      else {
-        actor.misses = (actor.misses ?? 0) + 1;
-        appendIntel(actor, `Đêm ${room.round}: đoán sai (${actor.misses}/2).`);
-        if (actor.misses === 2) eliminate(actor, a);
+  const real = a => a.actor.role !== "mad";
+  const tell = (p, text) => appendIntel(p, `Đêm ${room.round}: ${text}`);
+  const show = (p, wave, kind, target, extra) => effect(p.id, { wave, kind, target: target.id, ...extra });
+  const eliminate = (target, source) => {
+    if (!deaths.has(target.id)) deaths.set(target.id, { target, source });
+  };
+  const visit = (a, wave, kind = a.role) => {
+    visits.push(a);
+    show(a.actor, wave, kind, a.target, { from: a.actor.id });
+    if (real(a) && a.actor.role !== "serial" && a.actor !== a.target) show(a.target, wave, "visitor", a.target);
+  };
+  const hitTrap = (a, wave) => {
+    const guard = traps.get(a.target.id);
+    if (!guard || guard.actor === a.actor || !real(a) || a.actor.role === "serial") return false;
+    traps.delete(a.target.id);
+    tell(a.actor, "Bạn dính bẫy và mất hành động.");
+    show(a.actor, wave, "caught", a.actor);
+    show(guard.actor, wave, "caught", a.target);
+    return true;
+  };
+  const canMove = (a, wave) => {
+    if (blocked.has(a.actor.id)) return false;
+    visit(a, wave);
+    return !hitTrap(a, wave);
+  };
+  const spend = a => { a.actor.uses = (a.actor.uses ?? 0) + 1; };
+
+  // 1. Stationary effects do not create visits.
+  for (const a of actions.filter(a => ["survivor", "sorcerer"].includes(a.role))) {
+    if (a.role === "survivor") {
+      spend(a);
+      shields.set(a.actor.id, [a.actor]);
+      show(a.actor, 0, "survivor", a.actor);
+    } else if (a.target.role === a.guess) {
+      eliminate(a.target, a);
+      show(a.actor, 0, "sorcerer", a.target);
+    } else {
+      a.actor.misses = (a.actor.misses ?? 0) + 1;
+      tell(a.actor, `Đoán sai (${a.actor.misses}/3).`);
+      if (a.actor.misses >= 3) {
+        eliminate(a.actor, a);
+        show(a.actor, 0, "sorcerer", a.actor);
       }
     }
   }
-  room.concealed = Object.fromEntries([...concealed].map(id => [id, true]));
-  for (const a of successful.filter(a => [...clues, "snitch"].includes(a.role))) reportFindings(room, a, visits, log);
+
+  // 2. Traps precede Police. Reciprocal Police/Trapper choices cancel both.
+  const police = actions.filter(a => a.role === "police" && real(a));
+  const trappers = actions.filter(a => a.role === "trapper" && real(a));
+  const crossed = new Set();
+  for (const trap of trappers) {
+    for (const officer of police) {
+      if (trap.target === officer.actor && officer.target === trap.actor) {
+        crossed.add(trap);
+        crossed.add(officer);
+      }
+    }
+    if (crossed.has(trap)) {
+      tell(trap.actor, "Bẫy và chặn cửa triệt tiêu lẫn nhau.");
+      show(trap.actor, 1, "blocked", trap.actor);
+      continue;
+    }
+    visit(trap, 1);
+    if (!traps.has(trap.target.id)) traps.set(trap.target.id, trap);
+  }
+  const orders = [];
+  for (const a of police) {
+    a.actor.lastPoliceTarget = a.target.id;
+    a.actor.lastPoliceRound = room.round;
+    if (crossed.has(a)) {
+      tell(a.actor, "Bẫy và chặn cửa triệt tiêu lẫn nhau.");
+      show(a.actor, 1, "caught", a.actor);
+      continue;
+    }
+    if (canMove(a, 1) && !["serial", "sorcerer", "survivor"].includes(a.target.role)) orders.push(a);
+  }
+  for (const a of orders) {
+    blocked.add(a.target.id);
+    tell(a.target, "Cửa nhà bạn bị chặn.");
+    show(a.target, 1, "blocked", a.target);
+  }
+
+  // 3. Reserve surveillance reports until all visits have resolved.
+  for (const a of actions.filter(a => ["lookout", "tracker"].includes(a.role) && real(a))) {
+    if (canMove(a, 1)) reports.push(a);
+  }
+
+  // 4. Main skills and the simulated actions of Mad.
+  const later = new Set(["survivor", "sorcerer", "cleaner", "serial", "thief"]);
+  for (const a of actions) {
+    const { actor, target, role } = a;
+    if (later.has(role) || (real(a) && ["police", "trapper", "lookout", "tracker"].includes(role))) continue;
+    if (!canMove(a, 2)) continue;
+    if (singleUse.includes(role)) spend(a);
+    if (!real(a)) {
+      if (role === "police") {
+        actor.lastPoliceTarget = target.id;
+        actor.lastPoliceRound = room.round;
+      }
+      if ([...clues, "snitch"].includes(role)) reports.push(a);
+      else tell(actor, `Đã chọn ${target.name}.`);
+      continue;
+    }
+    if (role === "doctor" || role === "keeper") {
+      shields.set(target.id, [...(shields.get(target.id) ?? []), actor]);
+    }
+    if (role === "blamer") {
+      target.framedAs ??= pick([...nativeDark, ...dual]);
+      for (const ally of players.values()) {
+        if (ally !== actor && factionOf(ally) === "dark") show(ally, 2, "blamer", target);
+      }
+    }
+    if (role === "provoker") room.penalties[target.id] = 2;
+    if (role === "haunter") actor.candle = target.id;
+    if (role === "courier") actor.prediction = target.id;
+    if ([...clues, "snitch"].includes(role)) reports.push(a);
+  }
+
+  // 5. Concealment, shared strike, neutral attacks and transfers.
+  for (const a of actions.filter(a => a.role === "cleaner")) {
+    if (canMove(a, 3)) concealed.add(a.target.id);
+  }
+  const strikes = [];
+  const strike = chooseStrike(room, players, blocked);
+  if (strike && canMove(strike, 3)) strikes.push(strike);
+  for (const a of actions.filter(a => ["serial", "thief"].includes(a.role))) {
+    if (a.role === "thief") spend(a);
+    if (!canMove(a, 3)) continue;
+    if (a.role === "serial") a.actor.lastUse = room.round;
+    strikes.push(a);
+  }
   for (const ghost of room.players.filter(p => p.armed)) {
     const target = players.get(ghost.candle);
-    if (target) eliminate(target, { actor: ghost, role: "haunter" });
+    if (target) {
+      eliminate(target, { actor: ghost, role: "haunter" });
+      show(ghost, 3, "haunter", target, { from: ghost.id });
+    }
     ghost.armed = false;
   }
   for (const a of strikes) {
-    if (!protectedIds.has(a.target.id)) eliminate(a.target, a);
-    else log(`Đêm ${room.round}: ${a.target.name} được cứu (+).`);
+    const protection = shields.get(a.target.id);
+    if (protection) {
+      show(a.actor, 3, "heal", a.target);
+      show(a.target, 3, "heal", a.target);
+      for (const protector of protection) {
+        tell(protector, `${a.target.name} được bảo vệ thành công.`);
+        if (protector !== a.target) show(protector, 3, "heal", a.target);
+      }
+    } else eliminate(a.target, a);
   }
-  for (const { target } of deaths.values()) {
+  room.concealed = Object.fromEntries([...concealed].map(id => [id, true]));
+  for (const a of reports) reportFindings(room, a, visits, text => announcements.push(text), show);
+  room.morning = [];
+  for (const { target, source } of deaths.values()) {
     target.alive = false;
     target.hiddenRole = concealed.has(target.id);
+    show(target, 3, "strike", target);
+    if (source.actor !== target) show(source.actor, 3, "strike", target);
+    room.morning.push({ kind: target.hiddenRole ? "cleaner" : "strike", target: target.id });
     log(`Đêm ${room.round}: ${target.name} bị loại · ${revealedRole(target)}.`);
   }
   for (const { target, source } of deaths.values()) {
     if (source.role !== "thief" || !alive(source.actor) || source.actor.role !== "thief") continue;
     Object.assign(source.actor, { role: target.role, faction: factionOf(target), uses: 0, misses: 0 });
     if (target.cover) source.actor.cover = target.cover;
-    appendIntel(source.actor, `Bạn đã nhận vai ${roleName(target.role)}.`);
+    tell(source.actor, `Bạn đã nhận vai ${roleName(target.role)}.`);
+    show(source.actor, 3, "transfer", source.actor, { from: target.id });
   }
   if (!deaths.size) log(`Đêm ${room.round}: tất cả người còn trong ván đều trở về.`);
+  for (const p of players.values()) {
+    if (shields.has(p.id) && strikes.some(a => a.target === p) && !deaths.has(p.id)) {
+      room.morning.push({ kind: "heal", target: p.id });
+      log(`${p.name} sống sót nhờ được bảo vệ (+).`);
+    }
+  }
+  room.morning.push(...room.snitches);
+  for (const announcement of announcements) log(announcement);
 }
 
 

@@ -47,7 +47,23 @@ test("five mobile clients can join, act privately and finish a match", () => {
       assert.equal(send(p, "night", { target: "skill-skip", round: 1 }).ok, true);
     }
   }
+  assert.equal(room.public.phase, "night");
+  assert.equal(room.public.deadline - now, 30_000);
+  assert.equal(room.public.morning, undefined);
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
+  assert.equal(room.public.phase, "replay");
+  assert.equal(room.public.deadline - now, 6500);
+  assert.equal(room.public.replay, undefined);
+  assert.equal(room.public.morning, undefined);
+  assert.ok(room.private[doctor].view.replay.some(event => event.kind === "heal"));
+  assert.equal(room.private[doctor].view.intel, undefined);
+  assert.equal(send(shade, "night", { target: "kill-skip", round: 1 }).ok, false);
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
   assert.equal(room.public.phase, "discussion");
+  assert.equal(room.private[doctor].view.replay, undefined);
+  assert.ok(room.private[doctor].view.intel.some(line => line.includes("bảo vệ thành công")));
   assert.ok(room.public.players.every(p => p.alive));
   assert.equal(room.public.intel, undefined);
   assert.equal(send(shade, "chat", { text: "Vừa chuyển pha", target: "dark", round: 1 }).ok, false);
@@ -101,4 +117,5 @@ test("room password, capacity of sixteen, admin kick and absence are enforced", 
   assert.equal(nextRoom(structuredClone(room), now + absentTime - 1), undefined);
   assert.equal(nextRoom(room, now + absentTime), null);
 });
+
 

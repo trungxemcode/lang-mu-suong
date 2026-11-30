@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#171a22">
   <meta name="description" content="Làng Mù Sương là game suy luận xã hội online cho nhóm 5 đến 16 người.">
   <title>Làng Mù Sương</title>
-  <link rel="stylesheet" href="./style.css?v=roles-1">
-  <script type="module" src="./app.js?v=roles-1"></script>
+  <link rel="stylesheet" href="./style.css?v=night-1">
+  <script type="module" src="./app.js?v=night-1"></script>
 </head>
 <body>
   <header class="top"><a href="./" class="brand"><span aria-hidden="true">◈</span> Làng Mù Sương</a><span class="tag">5–16 người</span></header>
@@ -44,16 +44,16 @@
     </section>
     <section id="room" hidden>
       <div class="room-head"><div><span class="eyebrow">PHÒNG</span><h1 id="room-code"></h1></div><div class="toolbar"><button id="invite">Sao chép lời mời</button><button id="leave" class="quiet">Rời phòng</button><button id="close-room" class="danger" hidden>Đóng phòng</button></div></div>
-      <p class="error" id="room-error" role="status"></p><p id="connection" role="status"></p>
+      <p class="error" id="room-error" role="status"></p><aside id="morning-report" class="panel" hidden><h2>Báo cáo riêng</h2><ul id="morning-lines" class="log"></ul><button id="dismiss-morning" type="button">Đóng báo cáo</button></aside><p id="connection" role="status"></p>
       <div class="room-grid">
         <div class="main-column">
           <section id="phase-panel" class="panel phase" aria-labelledby="phase-title">
             <span class="eyebrow" id="round"></span>
-            <h2 id="phase-title"></h2><p id="phase-hint"></p><span class="clock" id="clock"></span>
+            <h2 id="phase-title"></h2><p id="phase-hint"></p><span class="clock" id="clock"></span><p id="replay-stage" role="status" hidden></p>
             <button class="primary" id="host-action" hidden></button>
             <div id="actions" class="actions"></div>
           </section>
-          <section class="panel"><h2 id="roster-title">Người chơi</h2><ul id="roster" class="roster"></ul></section>
+          <section class="panel"><h2 id="roster-title">Người chơi</h2><ul id="house-grid" class="roster house-grid"></ul></section>
           <section class="panel" id="role-panel" hidden><span class="eyebrow">VAI CỦA BẠN</span><h2 id="role-title"></h2><p id="role-info"></p><ul id="intel" class="log"></ul></section>
         </div>
         <aside class="side-column">
@@ -66,8 +66,12 @@
       </div>
     </section>
   </main>
+  <svg id="svg-overlay" aria-hidden="true"></svg>
+  <div id="screen-flash" aria-hidden="true"></div>
 </body>
 </html>
+
+
 
 
 

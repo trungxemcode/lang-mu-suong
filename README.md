@@ -32,6 +32,15 @@ cả hai phe trong cùng ván. Kỹ năng của một vai áp dụng giống nha
 Bóng Tối bỏ phiếu riêng để chọn một mục tiêu hạ sát chung trong đêm. Hòa phiếu
 thì đêm đó không có đòn của phe.
 
-Police được xử lý đồng thời trước bẫy. Khi có nhiều hành động đến cùng nhà,
-bẫy xét theo thứ tự chỗ ngồi trong ván. Báo cáo điều tra được xử lý sau việc
-gán vai giả. Đòn thường chịu ảnh hưởng của Doctor hoặc khiên Survivor.
+
+## Xử lý đêm
+
+Người chơi có 30 giây để đổi lựa chọn. Chủ phòng khóa lệnh, chạy 5 tầng
+(tại chỗ, bẫy rồi chặn cửa, giám sát, kỹ năng chính, hạ sát) và phát replay
+riêng theo 4 nhịp trong 6,5 giây. Hòa phiếu hạ sát thì Bóng Tối bỏ lượt.
+Hai vai Police và Trapper chọn chéo nhau sẽ triệt tiêu. Sorcerer bị loại khi
+đoán sai lần thứ ba.
+
+Hiệu ứng mang dữ liệu kín được gửi riêng cho tài khoản có quyền nhìn thấy.
+Hết replay, cả phòng nhận nhật ký sáng, danh tính được công bố và kết quả
+Snitch. Người có báo cáo điều tra hoặc cảnh báo riêng nhận thông báo cá nhân.

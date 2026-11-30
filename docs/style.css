@@ -51,3 +51,33 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 .actions legend{padding:0 5px;color:var(--muted)}
 .action-buttons{display:flex;flex-wrap:wrap;gap:8px}
 .actions select{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px;margin-bottom:8px;max-width:100%}
+.house-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.house-card{position:relative;overflow:hidden}
+.house-visual{flex:0 0 22px;height:21px;background:#776650;color:#e1bd87;position:relative;align-self:center;border-radius:3px}
+.house-visual::before{content:"";position:absolute;inset:-5px -2px auto;height:9px;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.door{position:absolute;bottom:0;left:8px;width:7px;height:13px;background:#312d2a;transform-origin:left center}
+.door-open .door{transform:perspective(60px) rotateY(-58deg);background:#fed28a}
+#svg-overlay,#screen-flash{position:fixed;inset:0;pointer-events:none}
+#svg-overlay{z-index:50;width:100%;height:100%}
+#screen-flash{z-index:90;opacity:0}
+.card-fx-layer{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1}
+.night-path{stroke-width:2;opacity:.65}
+.night-path.trail{stroke-width:3;stroke-dasharray:4 8}
+.night-bolt{stroke-width:4;stroke-linejoin:round;animation:fade-fx 480ms ease-out both}
+.night-badge{padding:3px 7px;max-width:95%;border:1px solid var(--effect-color);border-radius:5px;background:#171a22;color:var(--effect-color);font-size:.82rem;text-align:center;animation:badge-rise 240ms ease-out both}
+.fx-blocked{border-style:double;border-width:3px}
+.fx-heal,.fx-survivor{font-weight:800;box-shadow:0 0 14px #77efaa55}
+.fx-snitch,.fx-investigator{border-radius:10px}
+.fx-cleaner{border-color:#a6a9b4;color:#c1c2c9}
+.lightning-flash,.strike-flash{animation:fade-fx 240ms ease-out both}
+.lightning-flash{background:#f9edce}.strike-flash{background:#6b253c}
+@keyframes fade-fx{from{opacity:.22}to{opacity:0}}
+@keyframes badge-rise{from{transform:translateY(5px) scale(.93);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+#room[data-phase=night] #phase-panel,#room[data-phase=replay] #phase-panel{background:#20283c}
+#room[data-phase=discussion] #phase-panel{background:#34313d}
+@media(prefers-reduced-motion:reduce){
+  .night-badge,.night-bolt{animation:none}
+  #screen-flash,#svg-overlay{display:none}
+}
+#morning-report{margin-bottom:14px;border-color:#61543e}
+#dismiss-morning{margin-top:8px}
