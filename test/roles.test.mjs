@@ -138,3 +138,32 @@ test("role cards use Vietnamese, describe faction-specific goals and preserve a 
   assert.deepEqual(roleCard({ role: "mad", cover: "doctor", faction: "light" }),
     roleCard({ role: "doctor", faction: "light" }));
 });
+test("a successful strike separates approach, attacker confirmation and anonymous victim cues", () => {
+  const attacker = person("attacker", "shade", "dark");
+  const target = person("target", "village");
+  const witness = person("witness", "village");
+  const room = match([attacker, target, witness]);
+  assert.ok(recordNight(room, attacker, "kill-target"));
+  const effects = [];
+  playNight(room, () => {}, (id, event) => effects.push({ id, ...event }));
+  assert.ok(effects.some(e => e.id === attacker.id && e.kind === "approach" && e.from === attacker.id));
+  assert.ok(effects.some(e => e.id === attacker.id && e.kind === "strike-landed" && e.target === target.id));
+  assert.deepEqual(effects.filter(e => e.id === target.id).map(e => e.kind), ["visitor", "strike"]);
+  assert.ok(effects.filter(e => e.id === target.id).every(e => !e.from));
+  assert.equal(effects.some(e => e.id === witness.id), false);
+  assert.ok(room.morning.every(e => !e.from && e.kind !== "strike-landed"));
+});
+
+test("a shielded target never sends a successful hit cue", () => {
+  const attacker = person("attacker", "shade", "dark");
+  const target = person("target", "village");
+  const doctor = person("doctor", "doctor");
+  const room = match([attacker, target, doctor]);
+  assert.ok(recordNight(room, attacker, "kill-target"));
+  assert.ok(recordNight(room, doctor, "skill-target"));
+  const effects = [];
+  playNight(room, () => {}, (id, event) => effects.push({ id, ...event }));
+  assert.equal(target.alive, true);
+  assert.ok(effects.some(e => e.id === attacker.id && e.kind === "heal"));
+  assert.equal(effects.some(e => ["strike-landed", "strike"].includes(e.kind)), false);
+});

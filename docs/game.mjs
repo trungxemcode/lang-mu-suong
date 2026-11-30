@@ -1,5 +1,5 @@
 import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor,
-  nightPanel, recordNight, playNight } from "./roles.mjs?v=role-reveal-1";
+  nightPanel, recordNight, playNight } from "./roles.mjs?v=night-drama-1";
 import { roomTimings } from "./timings.mjs?v=timings-1";
 
 const MIN = 5;

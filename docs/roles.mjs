@@ -254,7 +254,7 @@ export function playNight(room, log, effect = () => {}) {
   };
   const visit = (a, wave, kind = a.role) => {
     visits.push(a);
-    show(a.actor, wave, kind, a.target, { from: a.actor.id });
+    show(a.actor, wave, kind === "strike" ? "approach" : kind, a.target, { from: a.actor.id });
     if (real(a) && a.actor.role !== "serial" && a.actor !== a.target) show(a.target, wave, "visitor", a.target);
   };
   const hitTrap = (a, wave) => {
@@ -403,7 +403,7 @@ export function playNight(room, log, effect = () => {}) {
     target.alive = false;
     target.hiddenRole = concealed.has(target.id);
     show(target, 3, "strike", target);
-    if (source.actor !== target) show(source.actor, 3, "strike", target);
+    if (source.actor !== target) show(source.actor, 3, "strike-landed", target);
     room.morning.push({ kind: target.hiddenRole ? "cleaner" : "strike", target: target.id });
     log(`Đêm ${room.round}: ${target.name} bị loại · ${revealedRole(target)}.`);
   }

@@ -123,3 +123,49 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
   .role-reveal{grid-template-columns:minmax(0,1fr)}
   .role-reveal-art{min-height:138px}
 }
+
+/* Key moments in the night replay. */
+.card-fx-layer{align-content:center;gap:2px}
+#night-cue{
+  position:fixed;z-index:91;inset:auto 14px max(18px,env(safe-area-inset-bottom));
+  width:min(460px,calc(100% - 28px));margin:auto;padding:13px 16px;
+  pointer-events:none;text-align:center;color:#fff2dc;border:1px solid var(--cue-color);
+  border-radius:12px;background:#191722;box-shadow:0 0 24px var(--cue-shadow),0 10px 32px #0b0818bb;
+  animation:night-cue-in 220ms ease-out both
+}
+#night-cue strong{display:block;font:700 clamp(1.25rem,4.5vw,1.75rem)/1.2 Georgia,serif;color:var(--cue-color)}
+#night-cue span{display:block;margin-top:4px;font-size:.9rem}
+#night-cue span:empty{display:none}
+.cue-visitor{--cue-color:#ffca87;--cue-shadow:#c67b304a}
+.cue-victim{--cue-color:#ffc4cb;--cue-shadow:#d43d655f}
+.cue-striker{--cue-color:#ffd5a0;--cue-shadow:#bd6c444a}
+.visitor-flash{background:radial-gradient(ellipse at center,transparent 33%,#8a542d);animation:night-tension var(--flash-time,820ms) ease-out both}
+.victim-flash{background:radial-gradient(ellipse at center,#29152320 22%,#8b153b 82%,#330e24);animation:night-impact var(--flash-time,820ms) ease-out both}
+.striker-flash{background:radial-gradient(ellipse at center,#71334444 8%,transparent 75%);animation:night-impact var(--flash-time,820ms) ease-out both}
+.house-fx-visitor{animation:door-knock var(--impact-time,920ms) ease-out both}
+.house-fx-victim{animation:house-impact var(--impact-time,920ms) cubic-bezier(.2,.7,.25,1) both}
+.house-fx-striker{animation:house-impact var(--impact-time,920ms) ease-out both}
+.house-fx-visitor .house-door{animation:door-rattle var(--impact-time,920ms) ease-out both}
+.fx-visitor,.fx-strike,.fx-strike-landed{font-weight:800}
+.fx-strike,.fx-strike-landed{background:#3a1929}
+@keyframes night-cue-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes night-tension{0%{opacity:0}34%{opacity:.74}100%{opacity:0}}
+@keyframes night-impact{0%{opacity:0}14%{opacity:.78}100%{opacity:0}}
+@keyframes door-knock{
+  0%,64%,100%{transform:translateX(0);box-shadow:none}
+  13%,43%{transform:translateX(-3px);box-shadow:inset 0 0 16px #d98a436c}
+  26%,53%{transform:translateX(2px);box-shadow:inset 0 0 22px #d98a436c}
+}
+@keyframes door-rattle{
+  0%,60%,100%{transform:rotateY(0)}
+  14%,44%{transform:perspective(60px) rotateY(-28deg);background:#fed28a}
+  26%,54%{transform:perspective(60px) rotateY(7deg)}
+}
+@keyframes house-impact{
+  0%,100%{transform:none;box-shadow:none}
+  12%{transform:translateX(-4px) scale(.97);box-shadow:inset 0 0 21px #e36d9cbb}
+  30%{transform:translateX(2px) scale(1.015);box-shadow:inset 0 0 16px #a63c6e99}
+}
+@media(prefers-reduced-motion:reduce){
+  #night-cue,.house-fx-visitor,.house-fx-victim,.house-fx-striker,.house-fx-visitor .house-door{animation:none}
+}

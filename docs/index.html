@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#171a22">
   <meta name="description" content="Làng Mù Sương là game suy luận xã hội online cho nhóm 5 đến 16 người.">
   <title>Làng Mù Sương</title>
-  <link rel="stylesheet" href="./style.css?v=role-reveal-1">
-  <script type="module" src="./app.js?v=role-reveal-1"></script>
+  <link rel="stylesheet" href="./style.css?v=night-drama-1">
+  <script type="module" src="./app.js?v=night-drama-1"></script>
 </head>
 <body>
   <header class="top"><a href="./" class="brand"><span aria-hidden="true">◈</span> Làng Mù Sương</a><span class="tag">5–16 người</span></header>
@@ -47,7 +47,7 @@
       </div>
     </section>
     <section id="room" hidden>
-      <div class="room-head"><div><span class="eyebrow">PHÒNG</span><h1 id="room-code"></h1></div><div class="toolbar"><button id="invite">Sao chép lời mời</button><button id="leave" class="quiet">Rời phòng</button><button id="close-room" class="danger" hidden>Đóng phòng</button></div></div>
+      <div class="room-head"><div><span class="eyebrow">PHÒNG</span><h1 id="room-code"></h1></div><div class="toolbar"><button id="effect-sound" class="quiet" type="button" aria-pressed="false">Âm hiệu: tắt</button><button id="invite">Sao chép lời mời</button><button id="leave" class="quiet">Rời phòng</button><button id="close-room" class="danger" hidden>Đóng phòng</button></div></div>
       <p class="error" id="room-error" role="status"></p><aside id="morning-report" class="panel" hidden><h2>Báo cáo riêng</h2><ul id="morning-lines" class="log"></ul><button id="dismiss-morning" type="button">Đóng báo cáo</button></aside><p id="connection" role="status"></p>
       <section id="role-reveal" class="role-reveal" aria-labelledby="reveal-role" hidden>
         <div class="role-reveal-art" aria-hidden="true">
@@ -89,6 +89,7 @@
   </main>
   <svg id="svg-overlay" aria-hidden="true"></svg>
   <div id="screen-flash" aria-hidden="true"></div>
+  <div id="night-cue" role="status" hidden><strong></strong><span></span></div>
 </body>
 </html>
 

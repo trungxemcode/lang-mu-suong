@@ -6,19 +6,88 @@ const labels = {
   caught: "Dính bẫy", blocked: "Bị khóa cửa", police: "Khóa cửa", lookout: "Canh gác",
   tracker: "Dấu sơn", investigator: "Điều tra", doctor: "Bảo vệ", blamer: "Gán tội",
   snitch: "Công bố vai", provoker: "+2 phiếu", cleaner: "Che danh tính", strike: "Bị loại",
-  serial: "Ám sát", thief: "Trộm vai", transfer: "Đã đổi vai", haunter: "Dấu nến", heal: "+"
+  approach: "Áp sát", "strike-landed": "Đòn đã trúng", serial: "Ám sát", thief: "Trộm vai", transfer: "Đã đổi vai", haunter: "Dấu nến", heal: "+"
 };
 const colors = {
   trail: "#63ead2", tracker: "#63ead2", heal: "#77efaa", survivor: "#6ad6f0",
-  caught: "#f5a16d", strike: "#ea7588", sorcerer: "#ffe0a1", blamer: "#e68dbd",
+  caught: "#f5a16d", strike: "#ea7588", "strike-landed": "#f5a1ad", approach: "#dc7885", visitor: "#f6bf73", sorcerer: "#ffe0a1", blamer: "#e68dbd",
   haunter: "#cfa2ff", transfer: "#cfa2ff"
 };
 
-export function createNightEffects(grid, overlay, flash, stage) {
+function dramaticCue(event, me) {
+  if (event.kind === "visitor" && event.target === me) return "visitor";
+  if (event.kind === "strike" && event.target === me) return "victim";
+  if (event.kind === "strike-landed" && event.target !== me) return "striker";
+  return "";
+}
+
+const cues = {
+  visitor: ["Có tiếng động ngoài cửa", "Ai đó vừa đến nhà bạn."],
+  victim: ["Bạn đã bị hạ", "Mọi âm thanh vụt tắt."],
+  striker: ["Đòn tấn công trúng đích", ""]
+};
+
+export function createNightEffects(grid, overlay, flash, stage, cue, soundButton) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const timers = new Set();
   const animations = new Set();
   let key = "";
+  let cueTimer;
+  let pulseTimer;
+  let audio;
+  let soundOn = false;
+  const AudioContextClass = window.AudioContext ?? window.webkitAudioContext;
+
+  if (soundButton) {
+    soundButton.hidden = !AudioContextClass;
+    soundButton.addEventListener("click", async () => {
+      if (!soundOn) {
+        try {
+          audio ??= new AudioContextClass();
+          await audio.resume();
+          soundOn = true;
+        } catch {
+          return;
+        }
+      } else {
+        soundOn = false;
+      }
+      soundButton.textContent = soundOn ? "Âm hiệu: bật" : "Âm hiệu: tắt";
+      soundButton.setAttribute("aria-pressed", String(soundOn));
+    });
+  }
+
+  function sound(type) {
+    if (!soundOn || document.hidden || audio?.state !== "running") return;
+    const notes = type === "visitor" ? [[90, 49, 0], [80, 44, .21]] :
+      type === "victim" ? [[115, 37, 0], [62, 31, .16]] : [[168, 55, 0]];
+    for (const [start, end, delay] of notes) {
+      const at = audio.currentTime + delay;
+      const tone = audio.createOscillator();
+      const level = audio.createGain();
+      tone.type = "sine";
+      tone.frequency.setValueAtTime(start, at);
+      tone.frequency.exponentialRampToValueAtTime(end, at + .17);
+      level.gain.setValueAtTime(0, at);
+      level.gain.linearRampToValueAtTime(type === "visitor" ? .18 : .27, at + .028);
+      level.gain.exponentialRampToValueAtTime(.001, at + .23);
+      tone.connect(level);
+      level.connect(audio.destination);
+      tone.start(at);
+      tone.stop(at + .24);
+    }
+  }
+
+  function announce(type, name, pace) {
+    if (!cue) return;
+    clearTimeout(cueTimer);
+    cue.className = "cue-" + type;
+    cue.querySelector("strong").textContent = cues[type][0];
+    cue.querySelector("span").textContent = type === "striker" ? (name || "") : cues[type][1];
+    cue.hidden = false;
+    cueTimer = setTimeout(() => { cue.hidden = true; }, 1450 * pace);
+    sound(type);
+  }
 
 
   function after(delay, callback) {
@@ -32,8 +101,13 @@ export function createNightEffects(grid, overlay, flash, stage) {
     animations.clear();
     overlay.replaceChildren();
     grid.querySelectorAll(".card-fx-layer").forEach(layer => layer.replaceChildren());
-    grid.querySelectorAll(".door-open").forEach(card => card.classList.remove("door-open"));
+    grid.querySelectorAll(".door-open,.house-fx-visitor,.house-fx-victim,.house-fx-striker").forEach(card => {
+      card.classList.remove("door-open", "house-fx-visitor", "house-fx-victim", "house-fx-striker");
+    });
     flash.className = "";
+    clearTimeout(pulseTimer);
+    clearTimeout(cueTimer);
+    if (cue) cue.hidden = true;
     stage.hidden = true;
 
     key = "";
@@ -49,10 +123,11 @@ export function createNightEffects(grid, overlay, flash, stage) {
     overlay.append(el);
     return el;
   }
-  function pulse(type) {
+  function pulse(type, duration = 260) {
     if (motion.matches || document.hidden) return;
     flash.className = type;
-    after(260, () => { flash.className = ""; });
+    clearTimeout(pulseTimer);
+    pulseTimer = setTimeout(() => { flash.className = ""; }, duration);
   }
   function route(from, to, color, kind, pace) {
     if (motion.matches || document.hidden || !from || !to || from === to) return;
@@ -82,7 +157,15 @@ export function createNightEffects(grid, overlay, flash, stage) {
     }
     after(1000 * pace, () => path.remove());
   }
-  function show(event, me, pace = 1) {
+  function highlightHouse(tile, kind, pace) {
+    if (motion.matches || document.hidden) return;
+    const className = "house-fx-" + kind;
+    tile.style.setProperty("--impact-time", (920 * pace) + "ms");
+    tile.classList.add(className);
+    after(920 * pace, () => tile.classList.remove(className));
+  }
+
+  function show(event, me, pace = 1, drama = "") {
     const to = card(event.target);
     if (!to) return;
     const from = event.from ? card(event.from) : null;
@@ -99,7 +182,13 @@ export function createNightEffects(grid, overlay, flash, stage) {
         after(480 * pace, () => bolt.remove());
       }
     }
-    if (event.kind === "strike" && event.target === me) pulse("strike-flash");
+    if (drama) {
+      highlightHouse(to, drama, pace);
+      const duration = Math.min(820 * pace, 820);
+      flash.style.setProperty("--flash-time", duration + "ms");
+      pulse(drama + "-flash", duration);
+      announce(drama, to.querySelector(".player-name")?.textContent, pace);
+    }
     if (["strike", "blocked", "caught"].includes(event.kind) && event.target === me && !motion.matches) {
       navigator.vibrate?.(70);
     }
@@ -110,7 +199,7 @@ export function createNightEffects(grid, overlay, flash, stage) {
     badge.className = "night-badge fx-" + event.kind;
     badge.textContent = label;
     badge.style.setProperty("--effect-color", color);
-    layer.replaceChildren(badge);
+    layer.append(badge);
     after(1200 * pace, () => badge.remove());
   }
   function update(state) {
@@ -135,8 +224,20 @@ export function createNightEffects(grid, overlay, flash, stage) {
         after(offsets[wave] - elapsed, () => {
 
           stage.textContent = captions[wave];
-          for (const event of state.me.replay ?? []) {
-            if (event.wave === wave) show(event, state.me.id, pace);
+          const batch = (state.me.replay ?? []).filter(event => event.wave === wave);
+          const visitor = batch.find(event => dramaticCue(event, state.me.id) === "visitor");
+          const impact = batch.find(event => dramaticCue(event, state.me.id) === "victim") ??
+            batch.find(event => dramaticCue(event, state.me.id) === "striker");
+          for (const event of batch) {
+            if (event !== visitor && event !== impact && dramaticCue(event, state.me.id) !== "visitor") {
+              show(event, state.me.id, pace);
+            }
+          }
+          if (visitor) show(visitor, state.me.id, pace, "visitor");
+          if (impact) {
+            const reveal = () => show(impact, state.me.id, pace, dramaticCue(impact, state.me.id));
+            if (visitor) after(620 * pace, reveal);
+            else reveal();
           }
         });
       }

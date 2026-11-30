@@ -1,9 +1,9 @@
 import { timingFields, roomTimings } from "./timings.mjs?v=timings-1";
-import { createNightEffects } from "./night-fx.js?v=timings-1";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=role-reveal-1";
+import { createNightEffects } from "./night-fx.js?v=night-drama-1";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=night-drama-1";
 prepare();
 const $ = id => document.getElementById(id);
-const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"));
+const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"));
 const params = new URL(location.href).searchParams;
 const storeKey = "lang-mu-suong-session-v2";
 const home = new URL("./", location.href);
@@ -190,6 +190,7 @@ function draw(next) {
       avatar.setAttribute("aria-hidden", "true");
       avatar.textContent = Array.from(p.name)[0].toUpperCase();
       const text = document.createElement("div");
+      text.className = "player-name";
       text.textContent = p.name;
       const meta = [p.id === next.me.id && "Bạn", p.id === next.host && "Chủ phòng",
         !p.alive && "Đã loại", p.role, p.ally && !p.role && "Đồng đội"].filter(Boolean);
