@@ -1,4 +1,5 @@
 const svgNS = "http://www.w3.org/2000/svg";
+const replayDefault = 6500;
 const waveTimes = [0, 600, 1400, 2200];
 const labels = {
   visitor: "Có khách", survivor: "Khiên", sorcerer: "Tia sét", trapper: "Đặt bẫy",
@@ -53,7 +54,7 @@ export function createNightEffects(grid, overlay, flash, stage) {
     flash.className = type;
     after(260, () => { flash.className = ""; });
   }
-  function route(from, to, color, kind) {
+  function route(from, to, color, kind, pace) {
     if (motion.matches || document.hidden || !from || !to || from === to) return;
     const a = center(from);
     const b = center(to);
@@ -69,24 +70,24 @@ export function createNightEffects(grid, overlay, flash, stage) {
         const p = path.getPointAtLength(length * i / 10);
         return { transform: `translate(${p.x}px,${p.y}px)` };
       });
-      const animation = orb.animate(points, { duration: 520, easing: "ease-out", fill: "forwards" });
+      const animation = orb.animate(points, { duration: 520 * pace, easing: "ease-out", fill: "forwards" });
       animations.add(animation);
       animation.onfinish = () => {
         animations.delete(animation);
         orb.remove();
         to.classList.add("door-open");
-        after(400, () => to.classList.remove("door-open"));
+        after(400 * pace, () => to.classList.remove("door-open"));
       };
       animation.oncancel = () => animations.delete(animation);
     }
-    after(1000, () => path.remove());
+    after(1000 * pace, () => path.remove());
   }
-  function show(event, me) {
+  function show(event, me, pace = 1) {
     const to = card(event.target);
     if (!to) return;
     const from = event.from ? card(event.from) : null;
     const color = colors[event.kind] || from?.dataset.color || "#fcce88";
-    route(from, to, color, event.kind);
+    route(from, to, color, event.kind, pace);
     const label = event.cards?.length ? event.cards.join(" · ") :
       event.label ?? (Number.isInteger(event.count) ? event.count + " lượt ghé" : labels[event.kind]);
     if (event.kind === "sorcerer") {
@@ -95,7 +96,7 @@ export function createNightEffects(grid, overlay, flash, stage) {
         const { x, y } = center(to);
         const bolt = svg("polyline", { points: `${x + 14},${y - 42} ${x - 8},${y - 8} ${x + 8},${y - 10} ${x - 13},${y + 29}`,
           fill: "none", class: "night-bolt", stroke: color });
-        after(480, () => bolt.remove());
+        after(480 * pace, () => bolt.remove());
       }
     }
     if (event.kind === "strike" && event.target === me) pulse("strike-flash");
@@ -110,7 +111,7 @@ export function createNightEffects(grid, overlay, flash, stage) {
     badge.textContent = label;
     badge.style.setProperty("--effect-color", color);
     layer.replaceChildren(badge);
-    after(1200, () => badge.remove());
+    after(1200 * pace, () => badge.remove());
   }
   function update(state) {
     const phaseKey = [state.code, state.phase, state.round, state.phaseStartedAt].join("/");
@@ -120,21 +121,26 @@ export function createNightEffects(grid, overlay, flash, stage) {
     grid.closest("#room").dataset.phase = state.phase;
     const elapsed = Math.max(0, state.now - (state.phaseStartedAt ?? state.now));
     if (state.phase === "replay") {
+      const duration = state.deadline - state.phaseStartedAt || replayDefault;
+      const scale = duration / replayDefault;
+      const pace = Math.min(1, scale);
+      const offsets = waveTimes.map(time => time * scale);
+      const cleanupAt = 5000 * scale;
       const captions = ["Kích hoạt tại nhà", "Khống chế và theo dõi", "Xử lý kỹ năng", "Phân giải hạ sát"];
       stage.hidden = false;
-      const waveClock = Math.max(0, waveTimes.findLastIndex(t => t <= elapsed));
+      const waveClock = Math.max(0, offsets.findLastIndex(t => t <= elapsed));
       stage.textContent = captions[waveClock];
-      for (let wave = waveClock; wave < waveTimes.length; wave++) {
-        if (waveTimes[wave] + 950 < elapsed) continue;
-        after(waveTimes[wave] - elapsed, () => {
+      for (let wave = waveClock; wave < offsets.length; wave++) {
+        if (offsets[wave] + 950 * pace < elapsed) continue;
+        after(offsets[wave] - elapsed, () => {
 
           stage.textContent = captions[wave];
           for (const event of state.me.replay ?? []) {
-            if (event.wave === wave) show(event, state.me.id);
+            if (event.wave === wave) show(event, state.me.id, pace);
           }
         });
       }
-      if (elapsed < 5000) after(5000 - elapsed, () => {
+      if (elapsed < cleanupAt) after(cleanupAt - elapsed, () => {
         overlay.replaceChildren();
         stage.textContent = "Trời sắp sáng";
       });

@@ -1,11 +1,12 @@
 import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor,
   nightPanel, recordNight, playNight } from "./roles.mjs?v=night-1";
+import { roomTimings } from "./timings.mjs?v=timings-1";
 
 const MIN = 5;
 const MAX = 16;
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const durations = { night: 30_000, replay: 6_500, discussion: 60_000, vote: 30_000 };
+const voteDuration = 30_000;
 function randomIndex(count) {
   const limit = 4294967296 - 4294967296 % count;
   let value;
@@ -35,7 +36,9 @@ function log(room, text) { room.events = [...room.events.slice(-11), text]; }
 
 function setPhase(room, phase, now) {
   room.phase = phase;
-  room.deadline = durations[phase] ? now + durations[phase] : null;
+  const seconds = roomTimings(room.timings)[phase];
+  const duration = phase === "vote" ? voteDuration : (seconds ?? 0) * 1000;
+  room.deadline = duration ? now + duration : null;
   room.phaseStartedAt = now;
 }
 
@@ -247,11 +250,11 @@ export const absentTime = 60 * 60 * 1000;
 
 const actionTime = 25_000;
 
-export function createRoom(code, owner, nickname, now, salt, proof) {
+export function createRoom(code, owner, nickname, now, salt, proof, timings) {
   const host = member(owner, nickname);
   const record = {
     meta: { owner, salt }, presence: { lastSeen: now },
-    core: { code, host: owner, proof, players: [host], phase: "lobby", round: 0 },
+    core: { code, host: owner, proof, timings: roomTimings(timings, true), players: [host], phase: "lobby", round: 0 },
     private: {}
   };
   publish(record, now);

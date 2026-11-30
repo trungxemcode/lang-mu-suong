@@ -81,3 +81,8 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 }
 #morning-report{margin-bottom:14px;border-color:#61543e}
 #dismiss-morning{margin-top:8px}
+#room-timings{margin:14px 0 2px;padding:10px;border:1px solid var(--line);border-radius:8px}
+#room-timings legend{padding:0 5px;color:var(--muted)}
+#timing-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px}
+#timing-fields label{margin:0 0 5px}
+#timing-fields small{color:var(--muted)}

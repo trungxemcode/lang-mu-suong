@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#171a22">
   <meta name="description" content="Làng Mù Sương là game suy luận xã hội online cho nhóm 5 đến 16 người.">
   <title>Làng Mù Sương</title>
-  <link rel="stylesheet" href="./style.css?v=night-1">
-  <script type="module" src="./app.js?v=night-1"></script>
+  <link rel="stylesheet" href="./style.css?v=timings-1">
+  <script type="module" src="./app.js?v=timings-1"></script>
 </head>
 <body>
   <header class="top"><a href="./" class="brand"><span aria-hidden="true">◈</span> Làng Mù Sương</a><span class="tag">5–16 người</span></header>
@@ -29,6 +29,10 @@
           <label for="password">Mật khẩu phòng</label>
           <input id="password" name="password" type="password" maxlength="64" autocomplete="off" placeholder="Mật khẩu do admin đặt">
           <button class="primary" name="mode" value="join">Vào phòng</button>
+          <fieldset id="room-timings" hidden>
+            <legend>Thời gian mỗi lượt</legend>
+            <div id="timing-fields"></div>
+          </fieldset>
           <button class="quiet" name="mode" value="create" hidden>Tạo phòng</button>
           <p class="error" id="entry-error" role="status"></p>
         </form>

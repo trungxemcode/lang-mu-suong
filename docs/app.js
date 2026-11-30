@@ -1,5 +1,6 @@
-import { createNightEffects } from "./night-fx.js?v=night-1";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=night-1";
+import { timingFields, roomTimings } from "./timings.mjs?v=timings-1";
+import { createNightEffects } from "./night-fx.js?v=timings-1";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=timings-1";
 prepare();
 const $ = id => document.getElementById(id);
 const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"));
@@ -238,20 +239,54 @@ function showLanding(note = "") {
   history.replaceState(null, "", home);
 }
 
+for (const [phase, options] of Object.entries(timingFields)) {
+  const field = document.createElement("div");
+  const input = document.createElement("input");
+  input.id = "timing-" + phase;
+  input.type = "number";
+  input.inputMode = options.step === 1 ? "numeric" : "decimal";
+  input.min = options.min;
+  input.max = options.max;
+  input.step = options.step;
+  input.value = options.default;
+  input.disabled = true;
+  const label = document.createElement("label");
+  label.htmlFor = input.id;
+  label.textContent = options.label + " (giây)";
+  const hint = document.createElement("small");
+  hint.id = input.id + "-range";
+  hint.textContent = options.min + "–" + options.max + " giây";
+  input.setAttribute("aria-describedby", hint.id);
+  field.append(label, input, hint);
+  $("timing-fields")?.append(field);
+}
+
+function readRoomTimings() {
+  return roomTimings(Object.fromEntries(Object.keys(timingFields).map(phase => {
+    const input = $("timing-" + phase);
+    return [phase, !input || input.value === "" ? undefined : input.valueAsNumber];
+  })), true);
+}
+
 function showAdminStatus() {
   const admin = client?.admin === true;
   $("admin-signin").hidden = admin;
   $("admin-status").hidden = !admin;
+  const settings = $("room-timings");
+  if (settings) {
+    settings.hidden = !admin;
+    for (const phase of Object.keys(timingFields)) $("timing-" + phase).disabled = !admin;
+  }
   if (admin) $("admin-form").hidden = true;
   $("entry").querySelector("button[value=create]").hidden = !admin;
 }
-async function openRoom(mode, code, name, password = "") {
+async function openRoom(mode, code, name, password = "", timings) {
   busy = true;
   const epoch = ++generation;
   try {
     client ??= await connect();
     showAdminStatus();
-    const identity = await client.enter(mode, code, name, password);
+    const identity = await client.enter(mode, code, name, password, timings);
     $("password").value = "";
     if (generation !== epoch) return;
     const current = { ...identity, name };
@@ -322,7 +357,8 @@ $("entry").addEventListener("submit", async event => {
   buttons.forEach(b => { b.disabled = true; });
   notice.textContent = "Đang kết nối…";
   try {
-    await openRoom(mode, code, name, password);
+    const timings = mode === "create" ? readRoomTimings() : undefined;
+    await openRoom(mode, code, name, password, timings);
     notice.textContent = "";
   } catch (error) {
     notice.textContent = error.message || "Kết nối bị gián đoạn.";

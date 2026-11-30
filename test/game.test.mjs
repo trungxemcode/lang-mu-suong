@@ -119,3 +119,55 @@ test("room password, capacity of sixteen, admin kick and absence are enforced", 
 });
 
 
+
+test("custom room timing drives each phase and persists across matches", () => {
+  let now = 100_000;
+  const timings = { night: 18, replay: 3.5, discussion: 95 };
+  let room = wire(createRoom("ABC234", "host", "An", now, "salt", "proof", timings));
+  const run = commands => {
+    room.commands = commands;
+    room = wire(nextRoom(room, now));
+  };
+  for (const id of ["b", "c", "d", "e"]) {
+    run({ [id]: { id, action: "join", name: id, proof: "proof", sent: now } });
+  }
+  run({ host: { id: "s", action: "start", sent: now } });
+  assert.equal(room.public.deadline - room.public.phaseStartedAt, 18000);
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
+  assert.equal(room.public.phase, "replay");
+  assert.equal(room.public.deadline - room.public.phaseStartedAt, 3500);
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
+  assert.equal(room.public.phase, "discussion");
+  assert.equal(room.public.deadline - room.public.phaseStartedAt, 95000);
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
+  assert.equal(room.public.phase, "vote");
+  assert.equal(room.public.deadline - room.public.phaseStartedAt, 30000);
+  const darkId = room.core.players.find(p => p.faction === "dark").id;
+  run(Object.fromEntries(room.core.players.map(p => [p.id, {
+    id: p.id, action: "vote", round: 1, target: p.id === darkId ? "skip" : darkId, sent: now
+  }])));
+  assert.equal(room.public.phase, "finished");
+  run({ host: { id: "r", action: "reset", sent: now } });
+  run({ host: { id: "s", action: "start", sent: now } });
+  assert.deepEqual(room.core.timings, timings);
+  assert.equal(room.public.deadline - room.public.phaseStartedAt, 18000);
+});
+
+test("room timing bounds reject invalid overrides and old rooms use defaults", () => {
+  const now = 100_000;
+  for (const bad of [{ night: 0 }, { discussion: 301 }, { replay: 2.25 }, { night: null }]) {
+    assert.throws(() => createRoom("ABC234", "host", "An", now, "salt", "proof", bad), RangeError);
+  }
+  let room = wire(createRoom("ABC234", "host", "An", now, "salt", "proof"));
+  delete room.core.timings;
+  for (const id of ["b", "c", "d", "e"]) {
+    room.commands = { [id]: { id, action: "join", name: id, proof: "proof", sent: now } };
+    room = wire(nextRoom(room, now));
+  }
+  room.commands = { host: { id: "s", action: "start", sent: now } };
+  room = wire(nextRoom(room, now));
+  assert.equal(room.public.deadline - now, 30_000);
+});
