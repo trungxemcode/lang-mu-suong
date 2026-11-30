@@ -117,7 +117,7 @@ function makeClient(sdk, db, uid, admin) {
     if (mode === "create") {
       if (!admin) throw new Error("Chỉ admin có quyền tạo phòng.");
       if (password.length < 6) throw new Error("Mật khẩu phòng cần ít nhất 6 ký tự.");
-      const { createRoom, makeCode } = await import("./game.mjs?v=mad-reports-1");
+      const { createRoom, makeCode } = await import("./game.mjs?v=mad-cover-1");
       const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
       const proof = await passwordProof(password, salt);
       const newCode = makeCode();
@@ -207,7 +207,7 @@ function makeClient(sdk, db, uid, admin) {
   }
 
   async function coordinate(code, callbacks) {
-    const { nextRoom } = await import("./game.mjs?v=mad-reports-1");
+    const { nextRoom } = await import("./game.mjs?v=mad-cover-1");
     const roomRef = path(code);
     const presenceRef = path(code, "/presence");
     let disposed = false;

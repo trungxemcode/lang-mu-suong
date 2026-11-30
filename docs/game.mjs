@@ -1,5 +1,5 @@
 import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor, selectVillageSkills, restoreVillageSkills, villageLineup,
-  nightPanel, recordNight, playNight } from "./roles.mjs?v=mad-reports-1";
+  nightPanel, recordNight, playNight } from "./roles.mjs?v=mad-cover-1";
 import { roomTimings } from "./timings.mjs?v=timings-1";
 
 const MIN = 5;

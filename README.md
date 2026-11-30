@@ -19,10 +19,15 @@ Chạy `npm test` bằng Node.js 24 để kiểm tra logic ván đấu, mật kh
 
 ## Đội hình sân làng
 
-Chủ phòng chọn bốn vai kỹ năng theo thứ tự. Mỗi vai kỹ năng Ánh Sáng trong
-đội hình có một Người Mộng Du dùng thẻ đó làm vỏ bọc. Phòng 12 người có bốn
-cặp như vậy, hai Bóng Tối và hai Trung lập. Phòng 13–16 người lặp một hoặc
-hai vai đã chọn để đủ năm hoặc sáu cặp. Phòng 7–14 người có hai Bóng Tối, phòng 15–16 người có ba và phòng 5–6 người có một. Số vai Trung lập điều chỉnh theo sĩ số để ghép đủ cặp Ánh Sáng và Mộng Du.
+Chủ phòng chọn bốn vai kỹ năng theo thứ tự. Số Người Mộng Du luôn bằng số
+vai Ánh Sáng có kỹ năng. Mỗi Người Mộng Du bốc độc lập một thẻ giả từ các
+vai Ánh Sáng có kỹ năng đã được chia trong ván. Nhiều người có thể bốc cùng
+một thẻ và giữ thẻ đó suốt ván.
+
+Phòng 12 người có bốn vai Ánh Sáng có kỹ năng, bốn Người Mộng Du, hai
+Bóng Tối và hai Trung lập. Phòng 13–16 người lặp một hoặc hai vai Ánh Sáng
+đã chọn. Phòng 5–6 người có một Bóng Tối, phòng 7–14 người có hai và phòng
+15–16 người có ba.
 
 Ba vai Trung lập là Sát Nhân, Kẻ Trộm Vai và Pháp Sư. Người chơi chọn mục
 tiêu trực tiếp trên bản đồ. Lượt di chuyển của bản thân hiện màu trắng,

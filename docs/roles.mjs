@@ -88,11 +88,15 @@ export function villageLineup(size, skills) {
 
 export function dealRoles(size, skills) {
   const lineup = villageLineup(size, skills);
+  const covers = [...new Set(lineup.skills)];
+  const sleepwalkers = Array.from({ length: lineup.mad }, () => ({
+    role: "mad", faction: "light", cover: pick(covers)
+  }));
   return shuffle([
     ...shuffle([...nativeDark, ...dual]).slice(0, lineup.dark).map(role => ({ role, faction: "dark" })),
     ...shuffle(neutrals).slice(0, lineup.neutral).map(role => ({ role, faction: "neutral" })),
     ...lineup.skills.map(role => ({ role, faction: "light" })),
-    ...lineup.skills.map(cover => ({ role: "mad", faction: "light", cover }))
+    ...sleepwalkers
   ]);
 }
 

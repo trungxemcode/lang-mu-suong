@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { dealRoles, playNight, recordNight, nightPanel, factionOf, roleCard, restoreVillageSkills } from "../docs/roles.mjs";
 
-test("skill roles pair with Mad covers and preserve faction sizes", () => {
+test("Mad covers use active Light skills and preserve faction sizes", () => {
   const skills = ["doctor", "police", "investigator", "snitch"];
   for (let count = 5; count <= 16; count++) {
     const deck = dealRoles(count, skills);
@@ -13,7 +13,8 @@ test("skill roles pair with Mad covers and preserve faction sizes", () => {
     assert.equal(deck.length, count);
     assert.equal(dark.length, count >= 15 ? 3 : count < 7 ? 1 : 2);
     assert.equal(neutral.length, count < 7 ? count - 5 : 2 - (count - dark.length) % 2);
-    assert.deepEqual(special.map(p => p.role).sort(), covers.sort());
+    assert.equal(special.length, covers.length);
+    assert.ok(covers.every(cover => special.some(p => p.role === cover)));
     assert.equal(special.length + covers.length + dark.length + neutral.length, count);
     assert.ok(neutral.every(p => ["serial", "thief", "sorcerer"].includes(p.role)));
     assert.ok(deck.every(p => !["village", "trapper", "provoker", "survivor", "haunter"].includes(p.role)));
@@ -25,6 +26,16 @@ test("skill roles pair with Mad covers and preserve faction sizes", () => {
   assert.throws(() => dealRoles(12, ["doctor", "trapper", "tracker", "police"]));
   assert.deepEqual(restoreVillageSkills(["trapper", "snitch", "provoker", "doctor"]),
     ["snitch", "doctor", "police", "lookout"]);
+});
+
+test("Mad covers are drawn independently and can duplicate Police", t => {
+  const draws = [1, 1, 0, 2];
+  t.mock.method(crypto, "getRandomValues", values => values.fill(draws.shift() ?? 0));
+  const deck = dealRoles(12);
+  assert.equal(deck.filter(p => p.role === "police" && p.faction === "light").length, 1);
+  assert.equal(deck.filter(p => p.role === "mad" && p.cover === "police").length, 2);
+  assert.deepEqual(deck.filter(p => p.role === "mad").map(p => p.cover).sort(),
+    ["doctor", "lookout", "police", "police"]);
 });
 
 const person = (id, role, faction = "light") => ({ id, name: id, role, faction, alive: true });
