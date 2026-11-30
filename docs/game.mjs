@@ -268,7 +268,7 @@ export function createRoom(code, owner, nickname, now, salt, proof, timings, ski
   return serializable(record);
 }
 
-export { makeCode };
+export { makeCode, view as playerRoomView };
 
 function serializable(record) {
   return JSON.parse(JSON.stringify(record));

@@ -7,7 +7,7 @@
   <meta name="description" content="Làng Mù Co là game suy luận xã hội online cho nhóm 5 đến 16 người.">
   <title>Làng Mù Co</title>
   <link rel="stylesheet" href="./style.css?v=san-lang-1">
-  <script type="module" src="./app.js?v=san-lang-1"></script>
+  <script type="module" src="./app.js?v=solo-demo-1"></script>
 </head>
 <body>
   <header class="top"><a href="./" class="brand"><span aria-hidden="true">◈</span> Làng Mù Co</a><span class="tag">5–16 người</span></header>
@@ -36,6 +36,7 @@
           <button class="quiet" name="mode" value="create" hidden>Tạo phòng</button>
           <p class="error" id="entry-error" role="status"></p>
         </form>
+        <button class="primary" id="play-demo" type="button">Chơi thử với 11 bot</button>
         <button class="quiet" id="admin-signin">Đăng nhập admin</button>
         <form id="admin-form" hidden>
           <label for="admin-email">Email admin</label>
@@ -47,7 +48,7 @@
       </div>
     </section>
     <section id="room" hidden>
-      <div class="room-head"><div><span class="eyebrow">PHÒNG</span><h1 id="room-code"></h1></div><div class="toolbar"><button id="effect-sound" class="quiet" type="button" aria-pressed="false">Âm hiệu: tắt</button><button id="invite">Sao chép lời mời</button><button id="leave" class="quiet">Rời phòng</button><button id="close-room" class="danger" hidden>Đóng phòng</button></div></div>
+      <div class="room-head"><div><span class="eyebrow">PHÒNG</span><h1 id="room-code"></h1></div><div class="toolbar"><button id="effect-sound" class="quiet" type="button" aria-pressed="false">Âm hiệu: tắt</button><button id="demo-step" hidden type="button">Sang pha tiếp</button><button id="invite">Sao chép lời mời</button><button id="leave" class="quiet">Rời phòng</button><button id="close-room" class="danger" hidden>Đóng phòng</button></div></div>
       <p class="error" id="room-error" role="status"></p><aside id="morning-report" class="panel" hidden><h2>Báo cáo riêng</h2><ul id="morning-lines" class="log"></ul><button id="dismiss-morning" type="button">Đóng báo cáo</button></aside><p id="connection" role="status"></p>
       <section id="role-reveal" class="role-reveal" aria-labelledby="reveal-role" hidden>
         <div class="role-reveal-art" aria-hidden="true">

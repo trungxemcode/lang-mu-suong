@@ -2,7 +2,6 @@ import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=san
 import { timingFields, roomTimings } from "./timings.mjs?v=timings-1";
 import { createNightEffects } from "./night-fx.js?v=san-lang-1";
 import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=san-lang-1";
-prepare();
 const $ = id => document.getElementById(id);
 const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"));
 const params = new URL(location.href).searchParams;
@@ -12,6 +11,7 @@ let session = readSession();
 let state;
 let stopListening;
 let client;
+let demo;
 let busy = false;
 let generation = 0;
 let receivedAt;
@@ -171,7 +171,9 @@ function draw(next) {
     next.deadline && !next.me.alive ? "Bạn đã bị loại và có thể theo dõi phần còn lại." : hint;
   clock();
   const host = session.owner && next.host === next.me.id;
-  $("close-room").hidden = !host;
+  $("close-room").hidden = !host || !!demo;
+  $("invite").hidden = !!demo;
+  $("demo-step").hidden = !demo || !next.deadline;
   const lobby = next.phase === "lobby";
   const hostAction = $("host-action");
   hostAction.hidden = !(host && (lobby || next.phase === "finished"));
@@ -233,7 +235,7 @@ function draw(next) {
       house.style.setProperty("--seat-color", p.id === next.me.id ? "#fff" : p.color ?? "#fcce88");
       pickHouse.append(house, text);
       li.append(avatar, pickHouse, layers);
-      if (host && p.id !== next.me.id && !p.left) {
+      if (host && !demo && p.id !== next.me.id && !p.left) {
         const kick = button("Kick", () => {
           if (confirm("Mời " + p.name + " ra khỏi phòng?")) command("kick", { target: p.id });
         });
@@ -282,7 +284,13 @@ function showLanding(note = "") {
   generation++;
   stopListening?.();
   stopListening = undefined;
-  keepSession(null);
+  if (demo) {
+    demo.stop();
+    demo = undefined;
+    session = readSession();
+  } else {
+    keepSession(null);
+  }
   state = undefined;
   lastRender = {};
   $("chat-text").value = "";
@@ -293,6 +301,34 @@ function showLanding(note = "") {
   $("entry-error").textContent = note;
   history.replaceState(null, "", home);
 }
+
+async function openDemo() {
+  if (busy || demo) return;
+  busy = true;
+  try {
+    const { createDemo } = await import("./demo.mjs?v=solo-demo-1");
+    generation++;
+    stopListening?.();
+    stopListening = undefined;
+    effects.clear();
+    lastRender = {};
+    session = { code: "DEMO", name: "Bạn", owner: true };
+    demo = createDemo(draw);
+    const url = new URL(home);
+    url.searchParams.set("demo", "1");
+    history.replaceState(null, "", url);
+    demo.render();
+  } catch {
+    $("entry-error").textContent = "Không tải được ván chơi thử. Hãy mở lại trang.";
+  } finally {
+    busy = false;
+  }
+}
+
+$("play-demo").addEventListener("click", openDemo);
+$("demo-step").addEventListener("click", () => {
+  if (!busy) demo?.step();
+});
 
 for (const [phase, options] of Object.entries(timingFields)) {
   const field = document.createElement("div");
@@ -389,7 +425,10 @@ async function command(action, data = {}) {
   const notice = $("room-error");
   notice.textContent = "";
   try {
-    if (action === "leave" || action === "close") {
+    if (demo) {
+      if (action === "leave") showLanding();
+      else demo.send(action, data);
+    } else if (action === "leave" || action === "close") {
       if (action === "close") await client.close(session);
       else await client.leave(session);
       showLanding();
@@ -508,21 +547,25 @@ $("chat").addEventListener("submit", async event => {
 document.addEventListener("visibilitychange", clock);
 setInterval(clock, 500);
 
-const invite = params.get("room")?.toUpperCase();
+const solo = params.get("demo") === "1";
+if (!solo) prepare();
+const invite = solo ? undefined : params.get("room")?.toUpperCase();
 if (invite) {
   $("code").value = invite;
   $("entry").querySelector("button[value=join]").classList.add("primary");
   $("entry").querySelector("button[value=create]").classList.remove("primary");
 }
 if (session?.name) $("name").value = session.name;
-if (params.has("oobCode") || params.has("apiKey")) {
+if (solo) {
+  openDemo();
+} else if (params.has("oobCode") || params.has("apiKey")) {
   isAdminLink(location.href).then(valid => {
     if (valid) return finishAdminLogin(location.href);
   }).catch(error => { $("entry-error").textContent = error.message; });
 } else if (!session?.code) {
   connect().then(connected => { if (!client) client = connected; showAdminStatus(); }).catch(() => {});
 }
-if (!params.has("oobCode") && !params.has("apiKey") && session?.code && (!invite || invite === session.code)) {
+if (!solo && !params.has("oobCode") && !params.has("apiKey") && session?.code && (!invite || invite === session.code)) {
   $("entry-error").textContent = "Đang kết nối lại với phòng…";
   openRoom("resume", session.code, session.name).then(() => {
     $("entry-error").textContent = "";
