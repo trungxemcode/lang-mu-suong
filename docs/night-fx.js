@@ -87,7 +87,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     clearTimeout(cueTimer);
     cue.className = "cue-" + type;
     cue.querySelector("strong").textContent = cues[type][0];
-    cue.querySelector("span").textContent = type === "visitor" && name ? name + " vừa tới nhà bạn." : type === "striker" ? (name || "") : cues[type][1];
+    cue.querySelector("span").textContent = type === "striker" ? (name || "") : cues[type][1];
     cue.hidden = false;
     cueTimer = setTimeout(() => { cue.hidden = true; }, 1450 * pace);
     sound(type);
@@ -160,7 +160,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     return actor;
   }
 
-  function visitorRoute(to, color, pace, index) {
+  function visitorRoute(to, pace, index) {
     const end = position(to, ".house-door", true);
     const width = overlay.clientWidth;
     const height = overlay.clientHeight;
@@ -176,7 +176,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     }
     animateNode(light, [{ opacity: 0 }, { opacity: 1, offset: .36 }, { opacity: 0 }],
       (visitorReveal + 420) * pace, 0);
-    const actor = walker(color);
+    const actor = walker("#c5c5d2");
     const at = (x, y, scale, opacity, offset) => ({ transform: `translate(${x}px,${y}px) scale(${scale})`, opacity, offset });
     animateNode(actor, [
       at(start.x, start.y - 10, .4, 0, 0),
@@ -189,7 +189,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
 
   function route(from, to, color, kind, pace, index) {
     if (motion.matches || document.hidden) return;
-    if (kind === "visitor") return visitorRoute(to, color, pace, index);
+    if (kind === "visitor") return visitorRoute(to, pace, index);
     if (!from || from === to) return;
     const a = position(from, ".house-door", true);
     const b = position(to, ".house-door", true);
@@ -220,11 +220,11 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
   function show(event, me, pace = 1, drama = "", visitorIndex = 0) {
     const to = card(event.target);
     if (!to) return;
-    const from = event.from ? card(event.from) : null;
+    const from = event.kind !== "visitor" && event.from ? card(event.from) : null;
     const color = colors[event.kind] || from?.dataset.color || "#fcce88";
     const walkColor = event.from === me ? "#ffffff" : from?.dataset.color ?? color;
     route(from, to, walkColor, event.kind, pace, visitorIndex);
-    const reveal = () => revealEffect(event, me, to, from, color, pace, drama);
+    const reveal = () => revealEffect(event, me, to, color, pace, drama);
     if (event.kind === "visitor" && !motion.matches && !document.hidden) {
       after((visitorReveal + visitorWalk) * pace, reveal);
     } else {
@@ -232,9 +232,9 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     }
   }
 
-  function revealEffect(event, me, to, from, color, pace, drama) {
-    const label = event.cards?.length ? event.cards.join(" · ") :
-      event.label ?? (Number.isInteger(event.count) ? event.count + " lượt ghé" : labels[event.kind]);
+  function revealEffect(event, me, to, color, pace, drama) {
+    const label = event.kind === "visitor" ? labels.visitor :
+      event.cards?.join(" · ") || (event.label ?? (Number.isInteger(event.count) ? event.count + " lượt ghé" : labels[event.kind]));
     if (event.kind === "sorcerer") {
       pulse("lightning-flash");
       if (!motion.matches && !document.hidden) {
@@ -249,7 +249,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       const duration = Math.min(820 * pace, 820);
       flash.style.setProperty("--flash-time", duration + "ms");
       pulse(drama + "-flash", duration);
-      announce(drama, drama === "visitor" ? from?.querySelector(".player-name")?.title : to.querySelector(".player-name")?.title, pace);
+      announce(drama, drama === "striker" ? to.querySelector(".player-name")?.title : "", pace);
     }
     if (["strike", "blocked", "caught"].includes(event.kind) && event.target === me && !motion.matches) {
       navigator.vibrate?.(70);

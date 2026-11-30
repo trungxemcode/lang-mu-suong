@@ -97,7 +97,8 @@ test("Tracker can follow Mad while its visits stay hidden", () => {
   playNight(room, () => {}, (id, event) => effects.push({ id, ...event }));
   assert.ok(effects.some(e => e.id === tracker.id && e.kind === "trail" && e.from === mad.id && e.target === target.id));
   assert.ok(effects.some(e => e.id === lookout.id && e.kind === "lookout" && e.count === 1));
-  assert.ok(effects.filter(e => e.kind === "visitor").every(e => e.from !== mad.id));
+  assert.equal(effects.filter(e => e.kind === "visitor" && e.id === target.id).length, 1);
+  assert.ok(lookout.intel.some(line => line.includes(lookout.name)));
 });
 
 test("stationary lightning pierces protection and the third miss eliminates Sorcerer", () => {
@@ -139,7 +140,8 @@ test("a successful strike separates approach, attacker confirmation and private 
   assert.ok(effects.some(e => e.id === attacker.id && e.kind === "approach" && e.from === attacker.id));
   assert.ok(effects.some(e => e.id === attacker.id && e.kind === "strike-landed" && e.target === target.id));
   assert.deepEqual(effects.filter(e => e.id === target.id).map(e => e.kind), ["visitor", "strike"]);
-  assert.equal(effects.find(e => e.id === target.id && e.kind === "visitor").from, attacker.id);
+  const visit = effects.find(e => e.id === target.id && e.kind === "visitor");
+  assert.deepEqual(visit, { id: target.id, wave: visit.wave, kind: "visitor", target: target.id });
   assert.equal(effects.find(e => e.id === target.id && e.kind === "strike").from, undefined);
   assert.equal(effects.some(e => e.id === witness.id), false);
   assert.ok(room.morning.every(e => !e.from && e.kind !== "strike-landed"));

@@ -1,5 +1,5 @@
 import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor, selectVillageSkills, villageLineup,
-  nightPanel, recordNight, playNight } from "./roles.mjs?v=san-lang-1";
+  nightPanel, recordNight, playNight } from "./roles.mjs?v=anonymous-visits-1";
 import { roomTimings } from "./timings.mjs?v=timings-1";
 
 const MIN = 5;
@@ -245,7 +245,8 @@ function view(room, p, now) {
       canChat: !room.deadline || (active(p) && !["preparation", "night", "replay"].includes(room.phase)) || secretChat,
       night: nightPanel(room, p),
       secretChat,
-      replay: room.phase === "replay" ? room.replayEffects?.[p.id] : undefined,
+      replay: room.phase === "replay" ? room.replayEffects?.[p.id]?.map(event =>
+        event.kind === "visitor" ? { wave: event.wave, kind: "visitor", target: p.id } : event) : undefined,
       morningReport: ["discussion", "finished"].includes(room.phase) ? room.morningReports?.[p.id] : undefined,
       privateMessages: secretChat ? room.darkChat : []
     }

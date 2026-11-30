@@ -263,7 +263,7 @@ export function playNight(room, log, effect = () => {}) {
   const visit = (a, wave, kind = a.role) => {
     visits.push(a);
     show(a.actor, wave, kind === "strike" ? "approach" : kind, a.target, { from: a.actor.id });
-    if (real(a) && a.actor.role !== "serial" && a.actor !== a.target) show(a.target, wave, "visitor", a.target, { from: a.actor.id });
+    if (real(a) && a.actor.role !== "serial" && a.actor !== a.target) show(a.target, wave, "visitor", a.target);
   };
   const hitTrap = (a, wave) => {
     const guard = traps.get(a.target.id);

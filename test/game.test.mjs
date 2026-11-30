@@ -71,8 +71,18 @@ test("five mobile clients can join, act privately and finish a match", () => {
   assert.equal(room.public.replay, undefined);
   assert.equal(room.public.morning, undefined);
   assert.ok(room.private[doctor].view.replay.some(event => event.kind === "heal"));
+  const residentReplay = room.private[protectedId].view.replay;
+  const visits = residentReplay.filter(event => event.kind === "visitor");
+  assert.equal(visits.length, 2);
+  for (const event of visits) {
+    assert.deepEqual(event, { wave: event.wave, kind: "visitor", target: protectedId });
+  }
   assert.equal(room.private[doctor].view.intel, undefined);
+  // Rooms already replaying may contain the old event format.
+  const legacyVisit = room.core.replayEffects[protectedId].find(event => event.kind === "visitor");
+  Object.assign(legacyVisit, { from: shade, label: "Thông tin cũ" });
   assert.equal(send(shade, "night", { target: "kill-skip", round: 1 }).ok, false);
+  assert.deepEqual(room.private[protectedId].view.replay.filter(event => event.kind === "visitor"), visits);
   now = room.public.deadline;
   room = wire(nextRoom(room, now));
   assert.equal(room.public.phase, "discussion");
