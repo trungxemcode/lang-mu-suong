@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dealRoles, playNight, recordNight, nightPanel, factionOf, roleCard } from "../docs/roles.mjs";
+import { dealRoles, playNight, recordNight, nightPanel, factionOf, roleCard, restoreVillageSkills } from "../docs/roles.mjs";
 
 test("skill roles pair with Mad covers and preserve faction sizes", () => {
-  const skills = ["doctor", "trapper", "investigator", "snitch"];
+  const skills = ["doctor", "police", "investigator", "snitch"];
   for (let count = 5; count <= 16; count++) {
     const deck = dealRoles(count, skills);
     const dark = deck.filter(p => p.faction === "dark");
@@ -11,13 +11,20 @@ test("skill roles pair with Mad covers and preserve faction sizes", () => {
     const special = deck.filter(p => p.faction === "light" && skills.includes(p.role));
     const covers = deck.filter(p => p.role === "mad").map(p => p.cover);
     assert.equal(deck.length, count);
-    assert.equal(dark.length, count < 8 ? 1 : 2);
-    assert.equal(neutral.length, count < 7 ? 0 : count === 7 ? 1 : 2);
+    assert.equal(dark.length, count < 7 ? 1 : 2);
+    assert.equal(neutral.length, count === 5 ? 0 : count === 6 || count % 2 ? 1 : 2);
     assert.deepEqual(special.map(p => p.role).sort(), covers.sort());
-    if (count >= 12) assert.equal(covers.length, 4);
+    assert.equal(special.length + covers.length + dark.length + neutral.length, count);
+    assert.ok(neutral.every(p => ["serial", "thief", "sorcerer"].includes(p.role)));
+    assert.ok(deck.every(p => !["village", "trapper", "provoker", "survivor", "haunter"].includes(p.role)));
+    if (count === 12) assert.equal(covers.length, 4);
+    if (count === 16) assert.equal(covers.length, 6);
     assert.ok(deck.filter(p => ["snitch", "doctor", "mad"].includes(p.role)).every(p => p.faction === "light"));
   }
   assert.throws(() => dealRoles(12, ["doctor", "doctor", "tracker", "police"]));
+  assert.throws(() => dealRoles(12, ["doctor", "trapper", "tracker", "police"]));
+  assert.deepEqual(restoreVillageSkills(["trapper", "snitch", "provoker", "doctor"]),
+    ["snitch", "doctor", "police", "lookout"]);
 });
 
 const person = (id, role, faction = "light") => ({ id, name: id, role, faction, alive: true });
@@ -127,7 +134,7 @@ test("Tracker can follow Mad while its visits stay hidden", () => {
   assert.ok(lookout.intel.some(line => line.includes(lookout.name)));
 });
 
-test("stationary lightning pierces protection and the third miss eliminates Sorcerer", () => {
+test("stationary lightning pierces protection and the second miss eliminates Sorcerer", () => {
   const wizard = person("wizard", "sorcerer", "neutral");
   const doctor = person("doctor", "doctor");
   const target = person("target", "village");
@@ -138,10 +145,21 @@ test("stationary lightning pierces protection and the third miss eliminates Sorc
   playNight(room, () => {}, (id, event) => effects.push({ id, ...event }));
   assert.equal(target.alive, false);
   assert.ok(effects.some(e => e.kind === "sorcerer" && e.wave === 1));
-  const misses = match([{ ...person("wizard", "sorcerer", "neutral"), misses: 2 }, person("safe", "village")]);
-  assert.ok(recordNight(misses, misses.players[0], "skill-safe--role-doctor"));
+  const wrong = person("wizard", "sorcerer", "neutral");
+  const safe = person("safe", "tracker");
+  const misses = match([wrong, safe]);
+  assert.equal(nightPanel(misses, wrong).guesses.some(guess => guess.id === "survivor"), false);
+  assert.ok(recordNight(misses, wrong, "skill-safe--role-doctor"));
   playNight(misses, () => {});
-  assert.equal(misses.players[0].alive, false);
+  assert.equal(wrong.misses, 1);
+  assert.equal(wrong.alive, true);
+  assert.equal(safe.alive, true);
+  misses.round++;
+  assert.ok(recordNight(misses, wrong, "skill-safe--role-doctor"));
+  playNight(misses, () => {});
+  assert.equal(wrong.misses, 2);
+  assert.equal(wrong.alive, false);
+  assert.equal(safe.alive, true);
 });
 
 test("role cards use Vietnamese, describe faction-specific goals and preserve a Mad cover", () => {

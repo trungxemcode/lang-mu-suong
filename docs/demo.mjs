@@ -1,5 +1,5 @@
-import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=night-priority-1";
-import { factionOf, nightPanel } from "./roles.mjs?v=night-priority-1";
+import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=role-roster-1";
+import { factionOf, nightPanel } from "./roles.mjs?v=role-roster-1";
 
 const host = "demo-player";
 const names = ["An", "Bích", "Chi", "Dũng", "Giang", "Hà", "Khôi", "Lan", "Minh", "Ngọc", "Phúc"];

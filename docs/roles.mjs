@@ -1,9 +1,9 @@
 export const factions = { light: "Ánh Sáng", dark: "Bóng Tối", neutral: "Trung lập" };
 const roles = {
   village: ["Dân Làng", "Ban đêm bạn ở nhà. Ban ngày hãy so sánh lời kể, tìm điểm mâu thuẫn và bỏ phiếu loại người bạn nghi thuộc Bóng Tối."],
-  doctor: ["Thầy Thuốc", "Mỗi đêm chọn một người khác để bảo vệ khỏi đòn hạ sát thường. Bạn không thể tự cứu mình. Sáng hôm sau, bạn nhận báo cáo nếu đã cứu được mục tiêu. Đòn sét và đòn ám của Hồn Ma xuyên qua bảo vệ."],
+  doctor: ["Thầy Thuốc", "Mỗi đêm chọn một người khác để bảo vệ khỏi đòn hạ sát thường. Bạn không thể tự cứu mình. Sáng hôm sau, bạn nhận báo cáo nếu đã cứu được mục tiêu. Đòn sét của Pháp Sư xuyên qua bảo vệ."],
   mad: ["Người Mộng Du", "Bạn được cấp thẻ của một vai Ánh Sáng khác và thao tác theo kỹ năng trên thẻ đó."],
-  police: ["Người Khóa Cửa", "Bạn khóa cửa trước khi các vai khác hành động. Người bị khóa mất kỹ năng đêm đó, kể cả đặt bẫy hay tham gia hạ sát của Bóng Tối. Bạn không được khóa cùng người hai đêm liên tiếp. Sát Nhân và kỹ năng tại chỗ vẫn hoạt động. Hai Người Khóa Cửa chọn lẫn nhau sẽ cùng mất lượt."],
+  police: ["Người Khóa Cửa", "Bạn khóa cửa trước khi các vai khác hành động. Người bị khóa mất kỹ năng đêm đó, kể cả tham gia hạ sát của Bóng Tối. Bạn không được khóa cùng người hai đêm liên tiếp. Sát Nhân và kỹ năng tại chỗ vẫn hoạt động. Hai Người Khóa Cửa chọn lẫn nhau sẽ cùng mất lượt."],
   lookout: ["Người Canh Nhà", "Mỗi đêm chọn một nhà để theo dõi. Báo cáo sáng hôm sau cho biết số người ghé, tên và màu của họ. Bạn không thấy Sát Nhân và thường không thấy Người Mộng Du. Người Mộng Du mang thẻ Thầy Thuốc vẫn có thể bị nhìn thấy."],
   investigator: ["Điều Tra Viên", "Mỗi đêm chọn một người để điều tra. Bạn nhận ba vai có thể xảy ra. Nếu mục tiêu đã bị gán tội, danh sách chứa vai Bóng Tối giả thay cho vai thật. Vai xuất hiện trong báo cáo không tự xác nhận phe của người đó."],
   trapper: ["Thợ Bẫy", "Mỗi đêm đặt bẫy tại nhà một người. Người ghé đầu tiên đủ điều kiện sẽ mắc bẫy và mất hành động. Bẫy được đặt sau khi khóa cửa đã phân giải. Sát Nhân và Người Mộng Du không kích hoạt bẫy thật."],
@@ -13,9 +13,9 @@ const roles = {
   cleaner: ["Kẻ Xóa Dấu", "Mỗi đêm chọn một người. Nếu họ bị loại trong đêm đó hoặc ở phiên bỏ phiếu kế tiếp, vai công bố sẽ là Không rõ. Dấu che vai được ưu tiên khi người đó cũng đã bị gán tội."],
   blamer: ["Kẻ Gán Tội", "Mỗi đêm chọn một người để gán cho họ một vai Bóng Tối giả. Dấu này tồn tại đến hết ván và có thể đánh lạc hướng báo cáo điều tra, Người Chỉ Điểm hoặc kết quả công bố khi mục tiêu bị loại."],
   survivor: ["Người Sống Sót", "Bạn có ba lượt dựng khiên cho mình. Hãy giữ khiên cho những đêm bạn dễ bị nhắm tới. Khiên chặn đòn thường, nhưng sét và đòn ám của Hồn Ma vẫn xuyên qua."],
-  serial: ["Sát Nhân", "Chọn một mục tiêu để hạ sát. Sau mỗi lần ra tay, bạn phải nghỉ một đêm. Bạn vượt qua khóa cửa và bẫy, đồng thời không bị phát hiện bởi Người Canh Nhà hay Người Lần Dấu. Thầy Thuốc và khiên vẫn có thể cứu mục tiêu của bạn."],
-  thief: ["Kẻ Trộm Vai", "Bạn có một lượt ám sát duy nhất và có thể để dành. Nếu đòn của bạn trực tiếp loại mục tiêu và bạn còn sống, bạn nhận vai và phe của người đó. Dính bẫy hoặc gặp bảo vệ vẫn tính là đã dùng lượt. Bị khóa cửa thì giữ lượt cho đêm sau."],
-  sorcerer: ["Pháp Sư", "Chọn một người và đoán vai thật của họ. Đoán đúng thì sét loại mục tiêu, xuyên qua mọi bảo vệ. Sai lần thứ ba sẽ khiến chính bạn bị loại. Bạn có thể bỏ qua khi chưa đủ manh mối."],
+  serial: ["Sát Nhân", "Chọn một mục tiêu để hạ sát. Sau mỗi lần ra tay, bạn phải nghỉ một đêm. Bạn vượt qua khóa cửa, đồng thời không bị phát hiện bởi Người Canh Nhà hay Người Lần Dấu. Thầy Thuốc vẫn có thể cứu mục tiêu của bạn."],
+  thief: ["Kẻ Trộm Vai", "Bạn có một lượt ám sát duy nhất và có thể để dành. Nếu đòn của bạn trực tiếp loại mục tiêu và bạn còn sống, bạn nhận vai và phe của người đó. Gặp bảo vệ vẫn tính là đã dùng lượt. Bị khóa cửa thì giữ lượt cho đêm sau."],
+  sorcerer: ["Pháp Sư", "Chọn một người và đoán vai thật của họ. Đoán đúng thì sét loại mục tiêu, xuyên qua mọi bảo vệ. Bạn được sai một lần. Đoán sai lần thứ hai thì chính bạn bị loại. Bạn có thể bỏ qua khi chưa đủ manh mối."],
   haunter: ["Hồn Ma", "Mỗi đêm đặt hoặc đổi nến sang nhà một người. Nếu ban ngày cả làng bỏ phiếu loại bạn, đêm kế tiếp bạn ám mục tiêu đã đánh dấu nếu họ còn sống. Đòn ám xuyên qua bảo vệ."],
   shade: ["Kẻ Dập Đèn", "Bỏ phiếu hạ sát cùng phe Bóng Tối mỗi đêm."],
   keeper: ["Người Giữ Lửa", "Chọn một người để bảo vệ khỏi đòn thường trong đêm."],
@@ -32,12 +32,14 @@ const neutralGoals = {
   courier: "Bạn cùng thắng nếu từng dự đoán đúng người bị bỏ phiếu loại và còn sống đến cuối."
 };
 
-const dual = ["police", "lookout", "investigator", "trapper", "tracker", "provoker"];
+const dual = ["police", "lookout", "investigator", "tracker"];
 const nativeDark = ["cleaner", "blamer"];
 const clues = ["lookout", "investigator", "tracker"];
-const neutrals = ["survivor", "serial", "thief", "sorcerer", "haunter"];
+const neutrals = ["serial", "thief", "sorcerer"];
+// Existing matches can finish with roles dealt before this roster change.
+const retired = ["village", "trapper", "provoker", "survivor", "haunter"];
 const legacyIds = ["shade", "keeper", "courier", "bell"];
-const roleOptions = Object.keys(roles).filter(id => !legacyIds.includes(id));
+const roleOptions = Object.keys(roles).filter(id => !legacyIds.includes(id) && !retired.includes(id));
 
 function randomIndex(count) {
   const ceiling = 2 ** 32 - 2 ** 32 % count;
@@ -68,13 +70,20 @@ export function selectVillageSkills(skills = defaultVillageSkills) {
   return [...skills];
 }
 
+export function restoreVillageSkills(skills) {
+  const allowed = Array.isArray(skills) ? skills.filter(role => villageSkills.includes(role)) : [];
+  return [...new Set([...allowed, ...defaultVillageSkills])].slice(0, 4);
+}
+
 export function villageLineup(size, skills) {
   const pool = selectVillageSkills(skills);
-  const dark = size >= 8 ? 2 : 1;
-  const neutral = size >= 8 ? 2 : size === 7 ? 1 : 0;
-  const paired = Math.min(pool.length, Math.floor((size - dark - neutral) / 2));
-  return { skills: pool.slice(0, paired), mad: paired, dark, neutral,
-    villagers: size - dark - neutral - 2 * paired };
+  const dark = size >= 7 ? 2 : 1;
+  const neutral = size < 7 ? size - 5 : 2 - size % 2;
+  const pairs = (size - dark - neutral) / 2;
+  return {
+    skills: Array.from({ length: pairs }, (_, index) => pool[index % pool.length]),
+    mad: pairs, dark, neutral
+  };
 }
 
 export function dealRoles(size, skills) {
@@ -83,14 +92,13 @@ export function dealRoles(size, skills) {
     ...shuffle([...nativeDark, ...dual]).slice(0, lineup.dark).map(role => ({ role, faction: "dark" })),
     ...shuffle(neutrals).slice(0, lineup.neutral).map(role => ({ role, faction: "neutral" })),
     ...lineup.skills.map(role => ({ role, faction: "light" })),
-    ...lineup.skills.map(cover => ({ role: "mad", faction: "light", cover })),
-    ...Array.from({ length: lineup.villagers }, () => ({ role: "village", faction: "light" }))
+    ...lineup.skills.map(cover => ({ role: "mad", faction: "light", cover }))
   ]);
 }
 
 export function factionOf(player) {
   return player.faction ?? (["shade", "cleaner", "blamer"].includes(player.role) ? "dark" :
-    [...neutrals, "courier"].includes(player.role) ? "neutral" : "light");
+    [...neutrals, "survivor", "haunter", "courier"].includes(player.role) ? "neutral" : "light");
 }
 
 const colors = [
@@ -142,12 +150,14 @@ export function nightPanel(room, player) {
   const targets = room.players.filter(target => alive(target) &&
     (role === "survivor" ? target === player : target !== player || role === "keeper") &&
     (role !== "police" || player.lastPoliceTarget !== target.id || player.lastPoliceRound !== room.round - 1));
+  const guessable = role === "sorcerer" && room.players.some(p => retired.includes(p.role))
+    ? [...roleOptions, ...retired] : roleOptions;
   return {
     skill, kill, targets: skill ? targets.map(p => p.id) : [],
     skillSelected: room.actions[player.id]?.target ?? null,
     guessSelected: room.actions[player.id]?.guess ?? null,
     killSelected: room.kills[player.id] ?? null,
-    guesses: role === "sorcerer" ? roleOptions.map(id => ({ id, name: roleName(id) })) : []
+    guesses: role === "sorcerer" ? guessable.map(id => ({ id, name: roleName(id) })) : []
   };
 }
 
@@ -325,8 +335,8 @@ export function playNight(room, log, effect = () => {}) {
       show(a.actor, 1, "sorcerer", a.target);
     } else {
       a.actor.misses = (a.actor.misses ?? 0) + 1;
-      tell(a.actor, `Đoán sai (${a.actor.misses}/3).`);
-      if (a.actor.misses >= 3) {
+      tell(a.actor, `Đoán sai (${a.actor.misses}/2).`);
+      if (a.actor.misses >= 2) {
         eliminate(a.actor, a);
         show(a.actor, 1, "sorcerer", a.actor);
       }

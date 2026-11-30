@@ -1,5 +1,5 @@
-import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor, selectVillageSkills, villageLineup,
-  nightPanel, recordNight, playNight } from "./roles.mjs?v=night-priority-1";
+import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor, selectVillageSkills, restoreVillageSkills, villageLineup,
+  nightPanel, recordNight, playNight } from "./roles.mjs?v=role-roster-1";
 import { roomTimings } from "./timings.mjs?v=timings-1";
 
 const MIN = 5;
@@ -292,6 +292,7 @@ function member(uid, nickname) {
 }
 
 function normalizeRoom(room) {
+  room.villageSkills = restoreVillageSkills(room.villageSkills);
   room.players ??= [];
   for (const p of room.players) p.intel ??= [];
   room.actions ??= {};

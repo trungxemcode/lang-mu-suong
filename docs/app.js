@@ -1,7 +1,7 @@
-import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=night-priority-1";
+import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=role-roster-1";
 import { timingFields, roomTimings } from "./timings.mjs?v=timings-1";
 import { createNightEffects } from "./night-fx.js?v=night-priority-1";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=night-priority-1";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=role-roster-1";
 const $ = id => document.getElementById(id);
 const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"), $("visitor-summary"));
 const params = new URL(location.href).searchParams;
@@ -254,11 +254,12 @@ function draw(next) {
   const lineup = next.lineup;
   update("lineup", lineup, () => {
     if (!lineup) return;
+    const skills = new Map();
+    for (const role of lineup.skills ?? []) skills.set(role, (skills.get(role) ?? 0) + 1);
     $("lineup").replaceChildren(
-      ...(lineup.skills ?? []).map(role => item(roleName(role))),
+      ...[...skills].map(([role, count]) => item(roleName(role) + (count > 1 ? " × " + count : ""))),
       item("Mộng Du × " + lineup.mad), item("Bóng Tối × " + lineup.dark),
-      item("Trung lập × " + lineup.neutral),
-      ...((lineup.villagers ?? 0) ? [item("Dân thường × " + lineup.villagers)] : [])
+      ...(lineup.neutral ? [item("Trung lập × " + lineup.neutral)] : [])
     );
   });
   update("roster", [next.players, next.host, next.me.id, host], () => {
@@ -377,7 +378,7 @@ async function openDemo() {
   if (busy || demo) return;
   busy = true;
   try {
-    const { createDemo } = await import("./demo.mjs?v=night-priority-1");
+    const { createDemo } = await import("./demo.mjs?v=role-roster-1");
     generation++;
     stopListening?.();
     stopListening = undefined;

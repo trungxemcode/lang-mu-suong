@@ -19,24 +19,21 @@ Chạy `npm test` bằng Node.js 24 để kiểm tra logic ván đấu, mật kh
 
 ## Đội hình sân làng
 
-Chủ phòng chọn bốn vai kỹ năng theo thứ tự tại màn hình tạo phòng. Đội hình
-12 người có bốn vai kỹ năng Ánh Sáng, bốn Người Mộng Du mang các vai đó làm
-vỏ bọc, hai Bóng Tối và hai Trung lập. Ghế dư là Dân Làng. Với nhóm nhỏ,
-game lấy các vai đầu danh sách và giảm theo từng cặp để vẫn giữ số vai kỹ năng
-Ánh Sáng bằng số Người Mộng Du. Phòng 5–7 người dùng một Bóng Tối và chỉ thêm
-một Trung lập khi có 7 người.
+Chủ phòng chọn bốn vai kỹ năng theo thứ tự. Mỗi vai kỹ năng Ánh Sáng trong
+đội hình có một Người Mộng Du dùng thẻ đó làm vỏ bọc. Phòng 12 người có bốn
+cặp như vậy, hai Bóng Tối và hai Trung lập. Phòng 13–16 người lặp một hoặc
+hai vai đã chọn để đủ năm hoặc sáu cặp. Từ 7 người, mỗi ván có hai Bóng Tối
+và một hoặc hai Trung lập tùy sĩ số. Phòng 5–6 người có một Bóng Tối.
 
-Có thể chọn mục tiêu ngay trên nhà hoặc trong danh sách kỹ năng. Lượt di
-chuyển hiện màu trắng trên máy của người di chuyển và theo màu ghế trên máy
-chủ nhà bị ghé. Các ngoại lệ ẩn thân của từng vai vẫn áp dụng.
+Ba vai Trung lập là Sát Nhân, Kẻ Trộm Vai và Pháp Sư. Người chơi chọn mục
+tiêu trực tiếp trên bản đồ. Lượt di chuyển của bản thân hiện màu trắng,
+còn khách đến nhà được hiển thị ẩn danh.
 
 ## Xử lý đêm
 
-Người chơi có 30 giây để đổi lựa chọn. Chủ phòng khóa lệnh, chạy 5 tầng
-(tại chỗ, bẫy rồi chặn cửa, giám sát, kỹ năng chính, hạ sát) và phát replay
-riêng theo 4 nhịp trong 6,5 giây. Hòa phiếu hạ sát thì Bóng Tối bỏ lượt.
-Hai vai Police và Trapper chọn chéo nhau sẽ triệt tiêu. Sorcerer bị loại khi
-đoán sai lần thứ ba.
+Người Khóa Cửa hành động trước. Các lượt ban đêm được chiếu riêng cho
+từng người. Hòa phiếu hạ sát thì Bóng Tối bỏ lượt. Pháp Sư được phép sai
+một lần và sẽ bị loại nếu đoán sai lần thứ hai.
 
 Hiệu ứng mang dữ liệu kín được gửi riêng cho tài khoản có quyền nhìn thấy.
 Hết replay, cả phòng nhận nhật ký sáng, danh tính được công bố và kết quả
