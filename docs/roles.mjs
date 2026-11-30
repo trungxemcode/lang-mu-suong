@@ -3,10 +3,10 @@ const roles = {
   village: ["Dân Làng", "Ban đêm bạn ở nhà. Ban ngày hãy so sánh lời kể, tìm điểm mâu thuẫn và bỏ phiếu loại người bạn nghi thuộc Bóng Tối."],
   doctor: ["Thầy Thuốc", "Mỗi đêm chọn một người khác để bảo vệ khỏi đòn hạ sát thường. Bạn không thể tự cứu mình. Sáng hôm sau, bạn nhận báo cáo nếu đã cứu được mục tiêu. Đòn sét và đòn ám của Hồn Ma xuyên qua bảo vệ."],
   mad: ["Người Mộng Du", "Bạn được cấp thẻ của một vai Ánh Sáng khác và thao tác theo kỹ năng trên thẻ đó."],
-  police: ["Người Khóa Cửa", "Mỗi đêm chọn một người để khóa cửa, ngăn họ rời nhà làm nhiệm vụ. Bạn không được khóa cùng người hai đêm liên tiếp. Kỹ năng tại chỗ và Sát Nhân vẫn hoạt động. Nếu bạn và Thợ Bẫy chọn chéo nhau, cả hai kỹ năng triệt tiêu."],
+  police: ["Người Khóa Cửa", "Bạn khóa cửa trước khi các vai khác hành động. Người bị khóa mất kỹ năng đêm đó, kể cả đặt bẫy hay tham gia hạ sát của Bóng Tối. Bạn không được khóa cùng người hai đêm liên tiếp. Sát Nhân và kỹ năng tại chỗ vẫn hoạt động. Hai Người Khóa Cửa chọn lẫn nhau sẽ cùng mất lượt."],
   lookout: ["Người Canh Nhà", "Mỗi đêm chọn một nhà để theo dõi. Báo cáo sáng hôm sau cho biết số người ghé, tên và màu của họ. Bạn không thấy Sát Nhân và thường không thấy Người Mộng Du. Người Mộng Du mang thẻ Thầy Thuốc vẫn có thể bị nhìn thấy."],
   investigator: ["Điều Tra Viên", "Mỗi đêm chọn một người để điều tra. Bạn nhận ba vai có thể xảy ra. Nếu mục tiêu đã bị gán tội, danh sách chứa vai Bóng Tối giả thay cho vai thật. Vai xuất hiện trong báo cáo không tự xác nhận phe của người đó."],
-  trapper: ["Thợ Bẫy", "Mỗi đêm đặt bẫy tại nhà một người. Người ghé đầu tiên đủ điều kiện sẽ mắc bẫy và mất hành động. Bẫy đặt trước khi khóa cửa. Sát Nhân và Người Mộng Du không kích hoạt bẫy thật."],
+  trapper: ["Thợ Bẫy", "Mỗi đêm đặt bẫy tại nhà một người. Người ghé đầu tiên đủ điều kiện sẽ mắc bẫy và mất hành động. Bẫy được đặt sau khi khóa cửa đã phân giải. Sát Nhân và Người Mộng Du không kích hoạt bẫy thật."],
   tracker: ["Người Lần Dấu", "Mỗi đêm chọn một người để theo dõi dấu chân. Báo cáo cho biết họ đã tới nhà nào. Bạn có thể lần dấu Người Mộng Du, nhưng Sát Nhân không để lại dấu."],
   snitch: ["Người Chỉ Điểm", "Một lần mỗi ván, chọn một người vào ban đêm để công bố tên vai của họ với cả làng khi trời sáng. Nếu họ đã bị gán tội, cả làng sẽ thấy vai giả. Biết tên vai chưa chắc biết phe."],
   provoker: ["Người Khiêu Khích", "Một lần mỗi ván, chọn một người vào ban đêm. Phiên bỏ phiếu kế tiếp, người đó bắt đầu với hai phiếu bất lợi. Các phiếu này được cộng cùng phiếu do người chơi bỏ."],
@@ -14,7 +14,7 @@ const roles = {
   blamer: ["Kẻ Gán Tội", "Mỗi đêm chọn một người để gán cho họ một vai Bóng Tối giả. Dấu này tồn tại đến hết ván và có thể đánh lạc hướng báo cáo điều tra, Người Chỉ Điểm hoặc kết quả công bố khi mục tiêu bị loại."],
   survivor: ["Người Sống Sót", "Bạn có ba lượt dựng khiên cho mình. Hãy giữ khiên cho những đêm bạn dễ bị nhắm tới. Khiên chặn đòn thường, nhưng sét và đòn ám của Hồn Ma vẫn xuyên qua."],
   serial: ["Sát Nhân", "Chọn một mục tiêu để hạ sát. Sau mỗi lần ra tay, bạn phải nghỉ một đêm. Bạn vượt qua khóa cửa và bẫy, đồng thời không bị phát hiện bởi Người Canh Nhà hay Người Lần Dấu. Thầy Thuốc và khiên vẫn có thể cứu mục tiêu của bạn."],
-  thief: ["Kẻ Trộm Vai", "Bạn có một lượt ám sát duy nhất và có thể để dành. Nếu đòn của bạn trực tiếp loại mục tiêu và bạn còn sống, bạn nhận vai và phe của người đó. Đòn bị chặn, dính bẫy hoặc gặp bảo vệ có thể khiến bạn mất cơ hội."],
+  thief: ["Kẻ Trộm Vai", "Bạn có một lượt ám sát duy nhất và có thể để dành. Nếu đòn của bạn trực tiếp loại mục tiêu và bạn còn sống, bạn nhận vai và phe của người đó. Dính bẫy hoặc gặp bảo vệ vẫn tính là đã dùng lượt. Bị khóa cửa thì giữ lượt cho đêm sau."],
   sorcerer: ["Pháp Sư", "Chọn một người và đoán vai thật của họ. Đoán đúng thì sét loại mục tiêu, xuyên qua mọi bảo vệ. Sai lần thứ ba sẽ khiến chính bạn bị loại. Bạn có thể bỏ qua khi chưa đủ manh mối."],
   haunter: ["Hồn Ma", "Mỗi đêm đặt hoặc đổi nến sang nhà một người. Nếu ban ngày cả làng bỏ phiếu loại bạn, đêm kế tiếp bạn ám mục tiêu đã đánh dấu nếu họ còn sống. Đòn ám xuyên qua bảo vệ."],
   shade: ["Kẻ Dập Đèn", "Bỏ phiếu hạ sát cùng phe Bóng Tối mỗi đêm."],
@@ -247,6 +247,7 @@ export function playNight(room, log, effect = () => {}) {
   const traps = new Map();
   const blocked = new Set();
   const visits = [];
+  const visitorPairs = new Map();
   const reports = [];
   room.snitches = [];
   const announcements = [];
@@ -263,7 +264,14 @@ export function playNight(room, log, effect = () => {}) {
   const visit = (a, wave, kind = a.role) => {
     visits.push(a);
     show(a.actor, wave, kind === "strike" ? "approach" : kind, a.target, { from: a.actor.id });
-    if (real(a) && a.actor.role !== "serial" && a.actor !== a.target) show(a.target, wave, "visitor", a.target);
+    if (real(a) && a.actor.role !== "serial" && a.actor !== a.target) {
+      if (!visitorPairs.has(a.target.id)) visitorPairs.set(a.target.id, new Set());
+      const seen = visitorPairs.get(a.target.id);
+      if (!seen.has(a.actor.id)) {
+        seen.add(a.actor.id);
+        show(a.target, wave, "visitor", a.target);
+      }
+    }
   };
   const hitTrap = (a, wave) => {
     const guard = traps.get(a.target.id);
@@ -281,59 +289,53 @@ export function playNight(room, log, effect = () => {}) {
   };
   const spend = a => { a.actor.uses = (a.actor.uses ?? 0) + 1; };
 
-  // 1. Stationary effects do not create visits.
+  // 1. Resolve door locks before a blocked player can act or visit.
+  function lockDoor(target) {
+    if (blocked.has(target.id)) return;
+    blocked.add(target.id);
+    tell(target, "Cửa nhà bạn bị khóa. Bạn mất hành động đêm nay.");
+    show(target, 0, "blocked", target);
+  }
+  let officers = actions.filter(a => a.role === "police" && real(a));
+  while (officers.length) {
+    const targeted = new Set(officers.map(a => a.target.id));
+    const ready = officers.filter(a => !targeted.has(a.actor.id));
+    if (!ready.length) {
+      // Reciprocal locks cancel the officers' actions without creating visits.
+      for (const a of officers) lockDoor(a.actor);
+      break;
+    }
+    for (const a of ready) {
+      a.actor.lastPoliceTarget = a.target.id;
+      a.actor.lastPoliceRound = room.round;
+      visit(a, 0);
+      if (!["serial", "sorcerer", "survivor"].includes(a.target.role)) lockDoor(a.target);
+    }
+    officers = officers.filter(a => targeted.has(a.actor.id) && !blocked.has(a.actor.id));
+  }
+
+  // 2. Stationary effects are immune to the door lock.
   for (const a of actions.filter(a => ["survivor", "sorcerer"].includes(a.role))) {
     if (a.role === "survivor") {
       spend(a);
       shields.set(a.actor.id, [a.actor]);
-      show(a.actor, 0, "survivor", a.actor);
+      show(a.actor, 1, "survivor", a.actor);
     } else if (a.target.role === a.guess) {
       eliminate(a.target, a);
-      show(a.actor, 0, "sorcerer", a.target);
+      show(a.actor, 1, "sorcerer", a.target);
     } else {
       a.actor.misses = (a.actor.misses ?? 0) + 1;
       tell(a.actor, `Đoán sai (${a.actor.misses}/3).`);
       if (a.actor.misses >= 3) {
         eliminate(a.actor, a);
-        show(a.actor, 0, "sorcerer", a.actor);
+        show(a.actor, 1, "sorcerer", a.actor);
       }
     }
   }
 
-  // 2. Traps precede Police. Reciprocal Police/Trapper choices cancel both.
-  const police = actions.filter(a => a.role === "police" && real(a));
-  const trappers = actions.filter(a => a.role === "trapper" && real(a));
-  const crossed = new Set();
-  for (const trap of trappers) {
-    for (const officer of police) {
-      if (trap.target === officer.actor && officer.target === trap.actor) {
-        crossed.add(trap);
-        crossed.add(officer);
-      }
-    }
-    if (crossed.has(trap)) {
-      tell(trap.actor, "Bẫy và chặn cửa triệt tiêu lẫn nhau.");
-      show(trap.actor, 1, "blocked", trap.actor);
-      continue;
-    }
-    visit(trap, 1);
-    if (!traps.has(trap.target.id)) traps.set(trap.target.id, trap);
-  }
-  const orders = [];
-  for (const a of police) {
-    a.actor.lastPoliceTarget = a.target.id;
-    a.actor.lastPoliceRound = room.round;
-    if (crossed.has(a)) {
-      tell(a.actor, "Bẫy và chặn cửa triệt tiêu lẫn nhau.");
-      show(a.actor, 1, "caught", a.actor);
-      continue;
-    }
-    if (canMove(a, 1) && !["serial", "sorcerer", "survivor"].includes(a.target.role)) orders.push(a);
-  }
-  for (const a of orders) {
-    blocked.add(a.target.id);
-    tell(a.target, "Cửa nhà bạn bị chặn.");
-    show(a.target, 1, "blocked", a.target);
+  for (const a of actions.filter(a => a.role === "trapper" && real(a) && !blocked.has(a.actor.id))) {
+    visit(a, 1);
+    if (!traps.has(a.target.id)) traps.set(a.target.id, a);
   }
 
   // 3. Reserve surveillance reports until all visits have resolved.
@@ -379,7 +381,7 @@ export function playNight(room, log, effect = () => {}) {
   const strikes = [];
   const strike = chooseStrike(room, players, blocked);
   if (strike && canMove(strike, 3)) strikes.push(strike);
-  for (const a of actions.filter(a => ["serial", "thief"].includes(a.role))) {
+  for (const a of actions.filter(a => ["serial", "thief"].includes(a.role) && !blocked.has(a.actor.id))) {
     if (a.role === "thief") spend(a);
     if (!canMove(a, 3)) continue;
     if (a.role === "serial") a.actor.lastUse = room.round;

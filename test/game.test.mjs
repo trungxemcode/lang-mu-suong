@@ -87,6 +87,9 @@ test("five mobile clients can join, act privately and finish a match", () => {
   room = wire(nextRoom(room, now));
   assert.equal(room.public.phase, "discussion");
   assert.equal(room.private[doctor].view.replay, undefined);
+  assert.equal(room.private[protectedId].view.nightVisitors, 2);
+  assert.equal(room.private[doctor].view.nightVisitors, 0);
+  assert.equal(room.public.nightVisitors, undefined);
   assert.ok(room.private[doctor].view.intel.some(line => line.includes("bảo vệ thành công")));
   assert.ok(room.public.players.every(p => p.alive));
   assert.equal(room.public.intel, undefined);
@@ -94,6 +97,7 @@ test("five mobile clients can join, act privately and finish a match", () => {
   now = room.public.deadline + 1;
   room = wire(nextRoom(room, now));
   assert.equal(room.public.phase, "vote");
+  assert.equal(room.private[protectedId].view.nightVisitors, 2);
   for (const p of room.public.players) {
     assert.equal(send(p.id, "vote", { target: p.id === shade ? "skip" : shade, round: 1 }).ok, true);
   }

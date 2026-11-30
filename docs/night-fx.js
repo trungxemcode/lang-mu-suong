@@ -31,7 +31,7 @@ const cues = {
   striker: ["Đòn tấn công trúng đích", ""]
 };
 
-export function createNightEffects(grid, overlay, flash, stage, cue, soundButton) {
+export function createNightEffects(grid, overlay, flash, stage, cue, soundButton, visitorSummary) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const timers = new Set();
   const animations = new Set();
@@ -113,6 +113,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     clearTimeout(cueTimer);
     if (cue) cue.hidden = true;
     stage.hidden = true;
+    visitorSummary.hidden = true;
 
     key = "";
   }
@@ -264,12 +265,18 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     layer.append(badge);
     after(1200 * pace, () => badge.remove());
   }
+  function showVisitorTotal(count, past = false) {
+    visitorSummary.textContent = count ? `Đêm ${past ? "qua" : "nay"} có ${count} người ghé nhà bạn.` : "Đêm qua không có ai ghé nhà bạn.";
+    visitorSummary.hidden = false;
+  }
+
   function update(state) {
     const phaseKey = [state.code, state.phase, state.round, state.phaseStartedAt].join("/");
     if (phaseKey === key) return;
     clear();
     key = phaseKey;
     grid.closest("#room").dataset.phase = state.phase;
+    if (Number.isInteger(state.me.nightVisitors)) showVisitorTotal(state.me.nightVisitors, true);
     const elapsed = Math.max(0, state.now - (state.phaseStartedAt ?? state.now));
     if (state.phase === "replay") {
       const duration = state.deadline - state.phaseStartedAt || replayDefault;
@@ -277,7 +284,20 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       const pace = Math.min(1, scale);
       const offsets = waveTimes.map(time => time * scale);
       const cleanupAt = 5000 * scale;
-      const captions = ["Kích hoạt tại nhà", "Khống chế và theo dõi", "Xử lý kỹ năng", "Phân giải hạ sát"];
+      const captions = ["Khóa cửa", "Đặt bẫy và theo dõi", "Xử lý kỹ năng", "Phân giải hạ sát"];
+      const replay = state.me.replay ?? [];
+      let arrived = 0;
+      for (const [wave, offset] of offsets.entries()) {
+        const visitors = replay.filter(event => event.wave === wave && dramaticCue(event, state.me.id) === "visitor").length;
+        if (!visitors) continue;
+        const remaining = offset + (visitorReveal + visitorWalk) * pace - elapsed;
+        const addVisitors = () => {
+          arrived += visitors;
+          showVisitorTotal(arrived);
+        };
+        if (remaining <= 0) addVisitors();
+        else after(remaining, addVisitors);
+      }
       stage.hidden = false;
       const waveClock = Math.max(0, offsets.findLastIndex(t => t <= elapsed));
       stage.textContent = captions[waveClock];
@@ -286,7 +306,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
         after(offsets[wave] - elapsed, () => {
 
           stage.textContent = captions[wave];
-          const batch = (state.me.replay ?? []).filter(event => event.wave === wave);
+          const batch = replay.filter(event => event.wave === wave);
           const visitors = batch.filter(event => dramaticCue(event, state.me.id) === "visitor");
           const impact = batch.find(event => dramaticCue(event, state.me.id) === "victim") ??
             batch.find(event => dramaticCue(event, state.me.id) === "striker");

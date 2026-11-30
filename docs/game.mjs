@@ -1,5 +1,5 @@
 import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor, selectVillageSkills, villageLineup,
-  nightPanel, recordNight, playNight } from "./roles.mjs?v=anonymous-visits-1";
+  nightPanel, recordNight, playNight } from "./roles.mjs?v=night-priority-1";
 import { roomTimings } from "./timings.mjs?v=timings-1";
 
 const MIN = 5;
@@ -64,6 +64,7 @@ function checkWinner(room, now) {
 function begin(room, now) {
   room.players = room.players.filter(present);
   const deck = dealRoles(room.players.length, room.villageSkills);
+  delete room.nightVisitTotals;
   room.players.forEach((p, i) => Object.assign(p, deck[i], { alive: true, intel: [] }));
   Object.assign(room, { round: 1, morning: [], morningReports: {}, winner: null, couriers: [], actions: {}, kills: {}, votes: {},
     penalties: {}, concealed: {}, darkChat: [], events: [], messages: [] });
@@ -105,6 +106,13 @@ function finishNight(room, now) {
     room.morning = result.morning ?? [];
     room.morningReports = result.reports ?? {};
   }
+  room.nightVisitTotals = {
+    round: room.round,
+    counts: Object.fromEntries(Object.entries(room.replayEffects ?? {}).flatMap(([id, events]) => {
+      const count = events.filter(event => event.kind === "visitor").length;
+      return count ? [[id, count]] : [];
+    }))
+  };
   delete room.pendingNight;
   delete room.replayEffects;
   if (!checkWinner(room, now)) setPhase(room, "discussion", now);
@@ -247,6 +255,8 @@ function view(room, p, now) {
       secretChat,
       replay: room.phase === "replay" ? room.replayEffects?.[p.id]?.map(event =>
         event.kind === "visitor" ? { wave: event.wave, kind: "visitor", target: p.id } : event) : undefined,
+      nightVisitors: ["discussion", "vote", "finished"].includes(room.phase) && room.nightVisitTotals?.round === room.round
+        ? room.nightVisitTotals.counts?.[p.id] ?? 0 : undefined,
       morningReport: ["discussion", "finished"].includes(room.phase) ? room.morningReports?.[p.id] : undefined,
       privateMessages: secretChat ? room.darkChat : []
     }

@@ -248,6 +248,7 @@ main:has(#room:not([hidden])){padding-top:12px;padding-bottom:calc(72px + env(sa
 .village-board{padding:10px}
 .village-heading{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
 .village-heading .lineup{margin:0}
+#visitor-summary{margin:0;padding:4px 8px;border:1px solid #947540;border-radius:6px;color:#ffdf9d;background:#30281d;font-size:.86rem}
 .village-board .house-grid{margin-top:8px}
 .village-board .house-grid:not(:empty)::before{inset:50% auto auto 50%;width:clamp(22px,4vw,66px);height:clamp(32px,6vh,60px);translate:-50% -50%}
 .chat-dock{
