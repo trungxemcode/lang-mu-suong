@@ -113,15 +113,15 @@ function makeClient(sdk, db, uid, admin) {
     }));
   }
 
-  async function enter(mode, code, name, password, timings) {
+  async function enter(mode, code, name, password, timings, skills) {
     if (mode === "create") {
       if (!admin) throw new Error("Chỉ admin có quyền tạo phòng.");
       if (password.length < 6) throw new Error("Mật khẩu phòng cần ít nhất 6 ký tự.");
-      const { createRoom, makeCode } = await import("./game.mjs?v=night-drama-1");
+      const { createRoom, makeCode } = await import("./game.mjs?v=san-lang-1");
       const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
       const proof = await passwordProof(password, salt);
       const newCode = makeCode();
-      const record = createRoom(newCode, uid, name, now(), salt, proof, timings);
+      const record = createRoom(newCode, uid, name, now(), salt, proof, timings, skills);
       record.presence = { lastSeen: serverTimestamp(), online: true };
       await set(path(newCode), record);
       return { code: newCode, owner: true };
@@ -207,7 +207,7 @@ function makeClient(sdk, db, uid, admin) {
   }
 
   async function coordinate(code, callbacks) {
-    const { nextRoom } = await import("./game.mjs?v=night-drama-1");
+    const { nextRoom } = await import("./game.mjs?v=san-lang-1");
     const roomRef = path(code);
     const presenceRef = path(code, "/presence");
     let disposed = false;

@@ -2,32 +2,22 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { dealRoles, playNight, recordNight, nightPanel, factionOf, roleCard } from "../docs/roles.mjs";
 
-test("random decks fit all room sizes and respect exclusive factions", () => {
-  const styles = new Set();
-  let crossFactionPolice = false;
-  const originalDark = new Set(["cleaner", "blamer"]);
-  const dual = new Set(["police", "lookout", "investigator", "trapper", "tracker", "provoker"]);
+test("skill roles pair with Mad covers and preserve faction sizes", () => {
+  const skills = ["doctor", "trapper", "investigator", "snitch"];
   for (let count = 5; count <= 16; count++) {
-    for (let attempt = 0; attempt < 180; attempt++) {
-      const deck = dealRoles(count);
-      const dark = deck.filter(p => p.faction === "dark");
-      const neutral = deck.filter(p => p.faction === "neutral");
-      assert.equal(deck.length, count);
-      assert.equal(dark.length, count < 8 ? 1 : count < 12 ? 2 : 3);
-      assert.ok(dark.every(p => originalDark.has(p.role) || dual.has(p.role)));
-      assert.ok(deck.filter(p => ["snitch", "doctor", "mad"].includes(p.role)).every(p => p.faction === "light"));
-      assert.equal(deck.filter(p => p.role === "doctor").length, 1);
-      assert.ok(neutral.length <= (count < 8 ? 0 : count < 13 ? 1 : 2));
-      if (count === 16) {
-        const originals = dark.filter(p => originalDark.has(p.role)).length;
-        styles.add(originals === 0 ? "dual" : originals === dark.length ? "original" : "mixed");
-      }
-      crossFactionPolice ||= deck.some(p => p.role === "police" && p.faction === "light")
-        && dark.some(p => p.role === "police");
-    }
+    const deck = dealRoles(count, skills);
+    const dark = deck.filter(p => p.faction === "dark");
+    const neutral = deck.filter(p => p.faction === "neutral");
+    const special = deck.filter(p => p.faction === "light" && skills.includes(p.role));
+    const covers = deck.filter(p => p.role === "mad").map(p => p.cover);
+    assert.equal(deck.length, count);
+    assert.equal(dark.length, count < 8 ? 1 : 2);
+    assert.equal(neutral.length, count < 7 ? 0 : count === 7 ? 1 : 2);
+    assert.deepEqual(special.map(p => p.role).sort(), covers.sort());
+    if (count >= 12) assert.equal(covers.length, 4);
+    assert.ok(deck.filter(p => ["snitch", "doctor", "mad"].includes(p.role)).every(p => p.faction === "light"));
   }
-  assert.equal(styles.size, 3);
-  assert.ok(crossFactionPolice);
+  assert.throws(() => dealRoles(12, ["doctor", "doctor", "tracker", "police"]));
 });
 
 const person = (id, role, faction = "light") => ({ id, name: id, role, faction, alive: true });
@@ -94,7 +84,7 @@ test("traps resolve before Police, and opposing reciprocal actions cancel", () =
   assert.ok(cross.players.slice(0, 2).every(p => p.intel.some(line => line.includes("triệt tiêu"))));
 });
 
-test("Tracker can follow Mad while Lookout and visitors do not expose the path", () => {
+test("Tracker can follow Mad while its visits stay hidden", () => {
   const mad = { ...person("mad", "mad"), cover: "investigator" };
   const tracker = person("track", "tracker");
   const lookout = person("look", "lookout");
@@ -107,7 +97,7 @@ test("Tracker can follow Mad while Lookout and visitors do not expose the path",
   playNight(room, () => {}, (id, event) => effects.push({ id, ...event }));
   assert.ok(effects.some(e => e.id === tracker.id && e.kind === "trail" && e.from === mad.id && e.target === target.id));
   assert.ok(effects.some(e => e.id === lookout.id && e.kind === "lookout" && e.count === 1));
-  assert.ok(effects.filter(e => e.kind === "visitor").every(e => !e.from));
+  assert.ok(effects.filter(e => e.kind === "visitor").every(e => e.from !== mad.id));
 });
 
 test("stationary lightning pierces protection and the third miss eliminates Sorcerer", () => {
@@ -138,7 +128,7 @@ test("role cards use Vietnamese, describe faction-specific goals and preserve a 
   assert.deepEqual(roleCard({ role: "mad", cover: "doctor", faction: "light" }),
     roleCard({ role: "doctor", faction: "light" }));
 });
-test("a successful strike separates approach, attacker confirmation and anonymous victim cues", () => {
+test("a successful strike separates approach, attacker confirmation and private visit and victim cues", () => {
   const attacker = person("attacker", "shade", "dark");
   const target = person("target", "village");
   const witness = person("witness", "village");
@@ -149,7 +139,8 @@ test("a successful strike separates approach, attacker confirmation and anonymou
   assert.ok(effects.some(e => e.id === attacker.id && e.kind === "approach" && e.from === attacker.id));
   assert.ok(effects.some(e => e.id === attacker.id && e.kind === "strike-landed" && e.target === target.id));
   assert.deepEqual(effects.filter(e => e.id === target.id).map(e => e.kind), ["visitor", "strike"]);
-  assert.ok(effects.filter(e => e.id === target.id).every(e => !e.from));
+  assert.equal(effects.find(e => e.id === target.id && e.kind === "visitor").from, attacker.id);
+  assert.equal(effects.find(e => e.id === target.id && e.kind === "strike").from, undefined);
   assert.equal(effects.some(e => e.id === witness.id), false);
   assert.ok(room.morning.every(e => !e.from && e.kind !== "strike-landed"));
 });

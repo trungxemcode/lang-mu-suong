@@ -83,7 +83,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     clearTimeout(cueTimer);
     cue.className = "cue-" + type;
     cue.querySelector("strong").textContent = cues[type][0];
-    cue.querySelector("span").textContent = type === "striker" ? (name || "") : cues[type][1];
+    cue.querySelector("span").textContent = type === "visitor" && name ? name + " vừa tới nhà bạn." : type === "striker" ? (name || "") : cues[type][1];
     cue.hidden = false;
     cueTimer = setTimeout(() => { cue.hidden = true; }, 1450 * pace);
     sound(type);
@@ -114,7 +114,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
   }
   function card(id) { return grid.querySelector('[data-player="' + CSS.escape(id) + '"]'); }
   function center(element) {
-    const r = element.getBoundingClientRect();
+    const r = (element.querySelector(".house-visual") ?? element).getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
   function svg(tag, attrs) {
@@ -140,12 +140,17 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     });
     if (kind !== "trail" && typeof path.getPointAtLength === "function" && typeof path.animate === "function") {
       const length = path.getTotalLength();
-      const orb = svg("circle", { r: 5, fill: color });
+      const orb = svg("g", { "aria-hidden": "true" });
+      const sprite = document.createElementNS(svgNS, "g");
+      sprite.setAttribute("class", "character-step");
+      sprite.innerHTML = '<path class="character-body" d="M-8 7V0a8 8 0 0 1 16 0v7l-4 4-4-3-4 3Z"/><circle class="character-eyes" cx="-2.5" cy="1" r="1"/><circle class="character-eyes" cx="2.5" cy="1" r="1"/>';
+      sprite.setAttribute("fill", color);
+      orb.append(sprite);
       const points = Array.from({ length: 11 }, (_, i) => {
         const p = path.getPointAtLength(length * i / 10);
         return { transform: `translate(${p.x}px,${p.y}px)` };
       });
-      const animation = orb.animate(points, { duration: 520 * pace, easing: "ease-out", fill: "forwards" });
+      const animation = orb.animate(points, { duration: 700 * pace, easing: "ease-out", fill: "forwards" });
       animations.add(animation);
       animation.onfinish = () => {
         animations.delete(animation);
@@ -170,7 +175,8 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     if (!to) return;
     const from = event.from ? card(event.from) : null;
     const color = colors[event.kind] || from?.dataset.color || "#fcce88";
-    route(from, to, color, event.kind, pace);
+    const walkColor = event.from === me ? "#ffffff" : from?.dataset.color ?? color;
+    route(from, to, walkColor, event.kind, pace);
     const label = event.cards?.length ? event.cards.join(" · ") :
       event.label ?? (Number.isInteger(event.count) ? event.count + " lượt ghé" : labels[event.kind]);
     if (event.kind === "sorcerer") {
@@ -187,7 +193,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       const duration = Math.min(820 * pace, 820);
       flash.style.setProperty("--flash-time", duration + "ms");
       pulse(drama + "-flash", duration);
-      announce(drama, to.querySelector(".player-name")?.textContent, pace);
+      announce(drama, drama === "visitor" ? from?.querySelector(".player-name")?.title : to.querySelector(".player-name")?.title, pace);
     }
     if (["strike", "blocked", "caught"].includes(event.kind) && event.target === me && !motion.matches) {
       navigator.vibrate?.(70);
@@ -229,7 +235,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
           const impact = batch.find(event => dramaticCue(event, state.me.id) === "victim") ??
             batch.find(event => dramaticCue(event, state.me.id) === "striker");
           for (const event of batch) {
-            if (event !== visitor && event !== impact && dramaticCue(event, state.me.id) !== "visitor") {
+            if (event !== visitor && event !== impact) {
               show(event, state.me.id, pace);
             }
           }

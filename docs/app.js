@@ -1,6 +1,7 @@
+import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=san-lang-1";
 import { timingFields, roomTimings } from "./timings.mjs?v=timings-1";
-import { createNightEffects } from "./night-fx.js?v=night-drama-1";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=night-drama-1";
+import { createNightEffects } from "./night-fx.js?v=san-lang-1";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=san-lang-1";
 prepare();
 const $ = id => document.getElementById(id);
 const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"));
@@ -78,7 +79,9 @@ function actionGroup(title, choices, selected, onSelect, selectField) {
   const buttons = document.createElement("div");
   buttons.className = "action-buttons";
   for (const p of [...choices, { id: "skip", name: "Bỏ qua" }]) {
-    buttons.append(button(p.name, () => onSelect(p.id), p.id === selected));
+    const control = button(p.name, () => onSelect(p.id), p.id === selected);
+    control.dataset.target = p.id;
+    buttons.append(control);
   }
   field.append(buttons);
   return field;
@@ -122,6 +125,12 @@ function drawActions(next) {
       target => command("vote", { target, round: next.round })));
     $("actions").replaceChildren(...groups);
   });
+  for (const house of $("house-grid").querySelectorAll(".choose-house")) {
+    const id = house.closest("[data-player]").dataset.player;
+    const control = $("actions").querySelector('[data-target="' + CSS.escape(id) + '"]');
+    house.disabled = !control;
+    house.setAttribute("aria-pressed", control?.getAttribute("aria-pressed") ?? "false");
+  }
 }
 
 function drawRole(next) {
@@ -169,11 +178,25 @@ function draw(next) {
   hostAction.disabled = busy || (lobby && next.players.length < next.min);
   hostAction.textContent = lobby ? "Bắt đầu ván" : "Mở ván mới";
   $("roster-title").textContent = "Người chơi · " + next.players.filter(p => !p.left).length + "/" + next.max;
+  const lineup = next.lineup;
+  update("lineup", lineup, () => {
+    if (!lineup) return;
+    $("lineup").replaceChildren(
+      ...(lineup.skills ?? []).map(role => item(roleName(role))),
+      item("Mộng Du × " + lineup.mad), item("Bóng Tối × " + lineup.dark),
+      item("Trung lập × " + lineup.neutral),
+      ...((lineup.villagers ?? 0) ? [item("Dân thường × " + lineup.villagers)] : [])
+    );
+  });
   update("roster", [next.players, next.phase, next.host, next.me.id, host], () => {
-    $("house-grid").replaceChildren(...next.players.map(p => {
+    $("house-grid").replaceChildren(...next.players.map((p, index) => {
       const li = document.createElement("li");
       li.className = p.alive ? "house-card" : "house-card out";
       li.dataset.player = p.id;
+      li.classList.toggle("own-house", p.id === next.me.id);
+      const angle = 2 * Math.PI * index / next.players.length - Math.PI / 2;
+      li.style.setProperty("--lot-x", (50 + 40 * Math.cos(angle)) + "%");
+      li.style.setProperty("--lot-y", (50 + 39 * Math.sin(angle)) + "%");
       li.dataset.color = p.color ?? "#fcce88";
       const layers = document.createElement("div");
       layers.className = "card-fx-layer";
@@ -191,6 +214,7 @@ function draw(next) {
       avatar.textContent = Array.from(p.name)[0].toUpperCase();
       const text = document.createElement("div");
       text.className = "player-name";
+      text.title = p.name;
       text.textContent = p.name;
       const meta = [p.id === next.me.id && "Bạn", p.id === next.host && "Chủ phòng",
         !p.alive && "Đã loại", p.role, p.ally && !p.role && "Đồng đội"].filter(Boolean);
@@ -199,7 +223,16 @@ function draw(next) {
         small.textContent = meta.join(" · ");
         text.append(small);
       }
-      li.append(avatar, house, text, layers);
+      const pickHouse = button("", () => {
+        const target = document.getElementById("actions").querySelector(
+          '[data-target="' + CSS.escape(p.id) + '"]');
+        if (target) target.click();
+      });
+      pickHouse.className = "choose-house";
+      pickHouse.setAttribute("aria-label", "Chọn nhà " + p.name);
+      house.style.setProperty("--seat-color", p.id === next.me.id ? "#fff" : p.color ?? "#fcce88");
+      pickHouse.append(house, text);
+      li.append(avatar, pickHouse, layers);
       if (host && p.id !== next.me.id && !p.left) {
         const kick = button("Kick", () => {
           if (confirm("Mời " + p.name + " ra khỏi phòng?")) command("kick", { target: p.id });
@@ -290,6 +323,17 @@ function readRoomTimings() {
   })), true);
 }
 
+for (const [index, preferred] of defaultVillageSkills.entries()) {
+  const label = document.createElement("label");
+  label.textContent = "Vai kỹ năng " + (index + 1);
+  const select = document.createElement("select");
+  select.name = "village-skill";
+  for (const role of villageSkills) select.add(new Option(roleName(role), role));
+  select.value = preferred;
+  label.append(select);
+  $("village-skills").append(label);
+}
+
 function showAdminStatus() {
   const admin = client?.admin === true;
   $("admin-signin").hidden = admin;
@@ -302,13 +346,13 @@ function showAdminStatus() {
   if (admin) $("admin-form").hidden = true;
   $("entry").querySelector("button[value=create]").hidden = !admin;
 }
-async function openRoom(mode, code, name, password = "", timings) {
+async function openRoom(mode, code, name, password = "", timings, skills) {
   busy = true;
   const epoch = ++generation;
   try {
     client ??= await connect();
     showAdminStatus();
-    const identity = await client.enter(mode, code, name, password, timings);
+    const identity = await client.enter(mode, code, name, password, timings, skills);
     $("password").value = "";
     if (generation !== epoch) return;
     const current = { ...identity, name };
@@ -380,7 +424,8 @@ $("entry").addEventListener("submit", async event => {
   notice.textContent = "Đang kết nối…";
   try {
     const timings = mode === "create" ? readRoomTimings() : undefined;
-    await openRoom(mode, code, name, password, timings);
+    const skills = mode === "create" ? Array.from(document.querySelectorAll("[name=village-skill]"), el => el.value) : undefined;
+    await openRoom(mode, code, name, password, timings, skills);
     notice.textContent = "";
   } catch (error) {
     notice.textContent = error.message || "Kết nối bị gián đoạn.";

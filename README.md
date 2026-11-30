@@ -17,21 +17,18 @@ Phòng hết hiệu lực sau 1 giờ kể từ tín hiệu hiện diện cuối
 
 Chạy `npm test` bằng Node.js 24 để kiểm tra logic ván đấu, mật khẩu, giới hạn chỗ và thời hạn phòng.
 
-## Chia vai tự động
+## Đội hình sân làng
 
-| Số người | Bóng Tối | Trung lập |
-| --- | --- | --- |
-| 5–7 | 1 | 0 |
-| 8–11 | 2 | 1 |
-| 12 | 3 | 1 |
-| 13–16 | 3 | 1–2 |
+Chủ phòng chọn bốn vai kỹ năng theo thứ tự tại màn hình tạo phòng. Đội hình
+12 người có bốn vai kỹ năng Ánh Sáng, bốn Người Mộng Du mang các vai đó làm
+vỏ bọc, hai Bóng Tối và hai Trung lập. Ghế dư là Dân Làng. Với nhóm nhỏ,
+game lấy các vai đầu danh sách và giảm theo từng cặp để vẫn giữ số vai kỹ năng
+Ánh Sáng bằng số Người Mộng Du. Phòng 5–7 người dùng một Bóng Tối và chỉ thêm
+một Trung lập khi có 7 người.
 
-Doctor, Mad/Insane và Snitch thuộc Ánh Sáng. Cleaner và Blamer thuộc Bóng Tối.
-Police, Lookout, Investigator, Trapper, Tracker và Provoker có thể được bốc ở
-cả hai phe trong cùng ván. Kỹ năng của một vai áp dụng giống nhau ở cả hai phe.
-Bóng Tối bỏ phiếu riêng để chọn một mục tiêu hạ sát chung trong đêm. Hòa phiếu
-thì đêm đó không có đòn của phe.
-
+Có thể chọn mục tiêu ngay trên nhà hoặc trong danh sách kỹ năng. Lượt di
+chuyển hiện màu trắng trên máy của người di chuyển và theo màu ghế trên máy
+chủ nhà bị ghé. Các ngoại lệ ẩn thân của từng vai vẫn áp dụng.
 
 ## Xử lý đêm
 

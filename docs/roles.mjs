@@ -57,27 +57,35 @@ function shuffle(items) {
   return copy;
 }
 
-export function dealRoles(size) {
-  const darkCount = size <= 7 ? 1 : size <= 11 ? 2 : 3;
-  const nativeCount = randomIndex(darkCount + 1);
-  const dark = [
-    ...shuffle(nativeDark).slice(0, nativeCount),
-    ...(nativeCount === 3 ? [pick(nativeDark)] : []),
-    ...shuffle(dual).slice(0, darkCount - nativeCount)
-  ];
-  const neutral = size >= 8 ? [pick(neutrals)] : [];
-  if (size >= 13 && neutral[0] !== "survivor") neutral.push("survivor");
-  const lightCount = size - dark.length - neutral.length;
-  const light = ["doctor", pick(clues)];
-  const reserve = size >= 7 ? 1 : 0;
-  const pool = [...dual, "snitch", ...(size >= 8 ? ["mad"] : [])].filter(role => !light.includes(role));
-  light.push(...shuffle(pool).slice(0, lightCount - light.length - reserve));
-  while (light.length < lightCount) light.push("village");
+export const villageSkills = ["doctor", ...dual, "snitch"];
+export const defaultVillageSkills = ["doctor", "police", "lookout", "tracker"];
+
+export function selectVillageSkills(skills = defaultVillageSkills) {
+  if (!Array.isArray(skills) || skills.length !== 4 || new Set(skills).size !== 4 ||
+      !skills.every(role => villageSkills.includes(role))) {
+    throw new Error("Hãy chọn 4 vai kỹ năng khác nhau.");
+  }
+  return [...skills];
+}
+
+export function villageLineup(size, skills) {
+  const pool = selectVillageSkills(skills);
+  const dark = size >= 8 ? 2 : 1;
+  const neutral = size >= 8 ? 2 : size === 7 ? 1 : 0;
+  const paired = Math.min(pool.length, Math.floor((size - dark - neutral) / 2));
+  return { skills: pool.slice(0, paired), mad: paired, dark, neutral,
+    villagers: size - dark - neutral - 2 * paired };
+}
+
+export function dealRoles(size, skills) {
+  const lineup = villageLineup(size, skills);
   return shuffle([
-    ...dark.map(role => ({ role, faction: "dark" })),
-    ...neutral.map(role => ({ role, faction: "neutral" })),
-    ...light.map(role => ({ role, faction: "light" }))
-  ]).map(card => card.role === "mad" ? { ...card, cover: pick(["doctor", ...dual, "snitch"]) } : card);
+    ...shuffle([...nativeDark, ...dual]).slice(0, lineup.dark).map(role => ({ role, faction: "dark" })),
+    ...shuffle(neutrals).slice(0, lineup.neutral).map(role => ({ role, faction: "neutral" })),
+    ...lineup.skills.map(role => ({ role, faction: "light" })),
+    ...lineup.skills.map(cover => ({ role: "mad", faction: "light", cover })),
+    ...Array.from({ length: lineup.villagers }, () => ({ role: "village", faction: "light" }))
+  ]);
 }
 
 export function factionOf(player) {
@@ -255,7 +263,7 @@ export function playNight(room, log, effect = () => {}) {
   const visit = (a, wave, kind = a.role) => {
     visits.push(a);
     show(a.actor, wave, kind === "strike" ? "approach" : kind, a.target, { from: a.actor.id });
-    if (real(a) && a.actor.role !== "serial" && a.actor !== a.target) show(a.target, wave, "visitor", a.target);
+    if (real(a) && a.actor.role !== "serial" && a.actor !== a.target) show(a.target, wave, "visitor", a.target, { from: a.actor.id });
   };
   const hitTrap = (a, wave) => {
     const guard = traps.get(a.target.id);

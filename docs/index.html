@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#171a22">
   <meta name="description" content="Làng Mù Co là game suy luận xã hội online cho nhóm 5 đến 16 người.">
   <title>Làng Mù Co</title>
-  <link rel="stylesheet" href="./style.css?v=night-drama-1">
-  <script type="module" src="./app.js?v=night-drama-1"></script>
+  <link rel="stylesheet" href="./style.css?v=san-lang-1">
+  <script type="module" src="./app.js?v=san-lang-1"></script>
 </head>
 <body>
   <header class="top"><a href="./" class="brand"><span aria-hidden="true">◈</span> Làng Mù Co</a><span class="tag">5–16 người</span></header>
@@ -31,7 +31,7 @@
           <button class="primary" name="mode" value="join">Vào phòng</button>
           <fieldset id="room-timings" hidden>
             <legend>Thời gian mỗi lượt</legend>
-            <div id="timing-fields"></div>
+            <div id="timing-fields"></div><div id="village-skills" aria-label="Bốn vai kỹ năng của làng"></div>
           </fieldset>
           <button class="quiet" name="mode" value="create" hidden>Tạo phòng</button>
           <p class="error" id="entry-error" role="status"></p>
@@ -74,7 +74,7 @@
             <button class="primary" id="host-action" hidden></button>
             <div id="actions" class="actions"></div>
           </section>
-          <section class="panel"><h2 id="roster-title">Người chơi</h2><ul id="house-grid" class="roster house-grid"></ul></section>
+          <section class="panel village-board"><h2 id="roster-title">Người chơi</h2><ul id="lineup" class="lineup" aria-label="Đội hình"></ul><ul id="house-grid" class="roster house-grid"></ul></section>
           <section class="panel" id="role-panel" hidden><span class="eyebrow">VAI CỦA BẠN</span><h2 id="role-title"></h2><p id="role-info"></p><p id="role-win"></p><ul id="intel" class="log"></ul></section>
         </div>
         <aside class="side-column">

@@ -1,5 +1,5 @@
-import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor,
-  nightPanel, recordNight, playNight } from "./roles.mjs?v=night-drama-1";
+import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor, selectVillageSkills, villageLineup,
+  nightPanel, recordNight, playNight } from "./roles.mjs?v=san-lang-1";
 import { roomTimings } from "./timings.mjs?v=timings-1";
 
 const MIN = 5;
@@ -63,7 +63,7 @@ function checkWinner(room, now) {
 
 function begin(room, now) {
   room.players = room.players.filter(present);
-  const deck = dealRoles(room.players.length);
+  const deck = dealRoles(room.players.length, room.villageSkills);
   room.players.forEach((p, i) => Object.assign(p, deck[i], { alive: true, intel: [] }));
   Object.assign(room, { round: 1, morning: [], morningReports: {}, winner: null, couriers: [], actions: {}, kills: {}, votes: {},
     penalties: {}, concealed: {}, darkChat: [], events: [], messages: [] });
@@ -229,6 +229,7 @@ function view(room, p, now) {
     code: room.code, host: room.host, phase: room.phase, round: room.round, deadline: room.deadline,
     phaseStartedAt: room.phaseStartedAt, morning: room.phase === "discussion" || finished ? room.morning : [],
     voteEffects: room.phase === "vote" ? Object.keys(room.penalties).map(target => ({ kind: "provoker", target })) : [],
+    lineup: villageLineup(Math.max(MIN, room.players.filter(present).length), room.villageSkills),
     now, min: MIN, max: MAX, winner: room.winner, couriers: room.couriers,
     events: room.events, messages: room.messages,
     players: room.players.filter(other => finished || room.deadline || present(other)).map(other => ({
@@ -256,11 +257,11 @@ export const absentTime = 60 * 60 * 1000;
 
 const actionTime = 25_000;
 
-export function createRoom(code, owner, nickname, now, salt, proof, timings) {
+export function createRoom(code, owner, nickname, now, salt, proof, timings, skills) {
   const host = member(owner, nickname);
   const record = {
     meta: { owner, salt }, presence: { lastSeen: now },
-    core: { code, host: owner, proof, timings: roomTimings(timings, true), players: [host], phase: "lobby", round: 0 },
+    core: { code, host: owner, proof, villageSkills: selectVillageSkills(skills), timings: roomTimings(timings, true), players: [host], phase: "lobby", round: 0 },
     private: {}
   };
   publish(record, now);
