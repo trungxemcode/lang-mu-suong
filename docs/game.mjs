@@ -4,12 +4,12 @@ const MAX = 12;
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const durations = { night: 40_000, discussion: 60_000, vote: 30_000 };
 const roles = {
-  village: ["D�n L�ng", "L�ng", "T�m ra nh?ng K? D?p D�n qua th?o lu?n v� b? phi?u."],
-  shade: ["K? D?p D�n", "B�ng T?i", "M?i d�m ch?n ngu?i d? lo?i. N?u d?ng d?i ch?n kh�c nhau, d�m d� th?t b?i."],
-  keeper: ["Ngu?i Gi? L?a", "L�ng", "B?o v? m?t ngu?i m?i d�m. B?n c� th? ch?n ch�nh m�nh."],
-  tracker: ["Ngu?i Nghe Suong", "L�ng", "Theo doi m?t ngu?i d? bi?t h? c� h�nh d?ng trong d�m hay kh�ng."],
-  courier: ["Ngu?i Dua Tin", "D?c l?p", "D? do�n ai b? lo?i khi b? phi?u. D? do�n d�ng �t nh?t m?t l?n v� s?ng t?i cu?i d? c�ng th?ng."],
-  bell: ["Ngu?i G�c Chu�ng", "L�ng", "M?i d�m d�nh d?u m?t ngu?i. N?u h? b? lo?i trong d�m, danh t�nh phe c?a h? s? du?c c�ng b?."]
+  village: ["Dân Làng", "Làng", "Tìm ra những Kẻ Dập Đèn qua thảo luận và bỏ phiếu."],
+  shade: ["Kẻ Dập Đèn", "Bóng Tối", "Mỗi đêm chọn người để loại. Nếu đồng đội chọn khác nhau, đêm đó thất bại."],
+  keeper: ["Người Giữ Lửa", "Làng", "Bảo vệ một người mỗi đêm. Bạn có thể chọn chính mình."],
+  tracker: ["Người Nghe Sương", "Làng", "Theo dõi một người để biết họ có hành động trong đêm hay không."],
+  courier: ["Người Đưa Tin", "Độc lập", "Dự đoán ai bị loại khi bỏ phiếu. Dự đoán đúng ít nhất một lần và sống tới cuối để cùng thắng."],
+  bell: ["Người Gác Chuông", "Làng", "Mỗi đêm đánh dấu một người. Nếu họ bị loại trong đêm, danh tính phe của họ sẽ được công bố."]
 };
 
 function randomIndex(count) {
@@ -56,7 +56,7 @@ function checkWinner(room, now) {
   const alive = room.players.filter(active);
   const shadows = alive.filter(p => p.role === "shade").length;
   if (shadows && shadows < alive.length - shadows) return false;
-  room.winner = !alive.length ? "H�a" : shadows ? "B�ng T?i" : "L�ng";
+  room.winner = !alive.length ? "Hòa" : shadows ? "Bóng Tối" : "Làng";
   room.couriers = alive.filter(p => p.role === "courier" && p.seal).map(p => p.name);
   setPhase(room, "finished", now);
   return true;
@@ -72,7 +72,7 @@ function begin(room, now) {
   shuffle(deck);
   room.players.forEach((p, i) => Object.assign(p, { role: deck[i], alive: true, intel: [], seal: false }));
   Object.assign(room, { round: 1, winner: null, couriers: [], actions: {}, votes: {}, events: [], messages: [] });
-  log(room, "D�n trong l�ng t?t d?n. D�m d?u ti�n b?t d?u.");
+  log(room, "Đèn trong làng tắt dần. Đêm đầu tiên bắt đầu.");
   setPhase(room, "night", now);
 }
 
@@ -85,14 +85,14 @@ function resolveNight(room, now) {
   const protectedPlayer = target && selected("keeper").some(p => targetOf(p) === target);
   for (const watcher of selected("tracker")) {
     const watched = targetOf(watcher);
-    if (watched) watcher.intel = [...watcher.intel.slice(-7), `D�m ${room.round}: ${watched.name} ${room.actions[watched.id] && targetOf(watched) ? "da s? d?ng nang l?c" : "kh�ng s? d?ng nang l?c"}.`];
+    if (watched) watcher.intel = [...watcher.intel.slice(-7), `Đêm ${room.round}: ${watched.name} ${room.actions[watched.id] && targetOf(watched) ? "đã sử dụng năng lực" : "không sử dụng năng lực"}.`];
   }
   if (target && !protectedPlayer) {
     target.alive = false;
     const revealed = selected("bell").some(p => targetOf(p) === target);
-    log(room, `D�m ${room.round}: ${target.name} b? lo?i.${revealed ? " Chu�ng vang. Phe c?a h? l� " + roles[target.role][1] + "." : ""}`);
+    log(room, `Đêm ${room.round}: ${target.name} bị loại.${revealed ? " Chuông vang. Phe của họ là " + roles[target.role][1] + "." : ""}`);
   } else {
-    log(room, `D�m ${room.round}: t?t c? d?u tr? v?.`);
+    log(room, `Đêm ${room.round}: tất cả đều trở về.`);
   }
   if (!checkWinner(room, now)) setPhase(room, "discussion", now);
 }
@@ -113,12 +113,12 @@ function resolveVote(room, now) {
     for (const p of alive) {
       if (active(p) && p.role === "courier" && room.actions[p.id] === target.id) {
         p.seal = true;
-        p.intel = [...p.intel.slice(-7), `Ng�y ${room.round}: d? do�n d�ng ${target.name}.`];
+        p.intel = [...p.intel.slice(-7), `Ngày ${room.round}: dự đoán đúng ${target.name}.`];
       }
     }
-    log(room, `Ng�y ${room.round}: ${target.name} b? lo?i v?i ${highest} phi?u.`);
+    log(room, `Ngày ${room.round}: ${target.name} bị loại với ${highest} phiếu.`);
   } else {
-    log(room, `Ng�y ${room.round}: kh�ng c� ai b? lo?i.`);
+    log(room, `Ngày ${room.round}: không có ai bị loại.`);
   }
   if (!checkWinner(room, now)) {
     room.round++;
@@ -150,17 +150,17 @@ function modify(room, p, input, now) {
   const host = room.host === p.id;
   switch (input.action) {
     case "start":
-      if (!host || room.phase !== "lobby") fail("Ch? ch? ph�ng c� th? b?t d?u t? ph�ng ch?.");
-      if (room.players.filter(present).length < MIN) fail("C?n �t nh?t 5 ngu?i d? b?t d?u.");
+      if (!host || room.phase !== "lobby") fail("Chỉ chủ phòng có thể bắt đầu từ phòng chờ.");
+      if (room.players.filter(present).length < MIN) fail("Cần ít nhất 5 người để bắt đầu.");
       begin(room, now);
       break;
     case "reset":
-      if (!host || room.phase !== "finished") fail("Ch? ch? ph�ng c� th? m? v�n m?i sau khi k?t th�c.");
+      if (!host || room.phase !== "finished") fail("Chỉ chủ phòng có thể mở ván mới sau khi kết thúc.");
       room.players = room.players.filter(present).map(({ id, token, name, lastChat }) => ({ id, token, name, lastChat, alive: true }));
       Object.assign(room, { phase: "lobby", deadline: null, round: 0, events: [], messages: [], actions: {}, votes: {}, winner: null, couriers: [] });
       break;
     case "leave":
-      if (inMatch) { p.left = true; p.alive = false; log(room, `${p.name} da r?i v�n.`); }
+      if (inMatch) { p.left = true; p.alive = false; log(room, `${p.name} đã rời ván.`); }
       else if (room.phase === "finished") p.left = true;
       else room.players = room.players.filter(other => other !== p);
       if (host) room.host = room.players.find(present)?.id ?? null;
@@ -170,25 +170,25 @@ function modify(room, p, input, now) {
     case "vote": {
       const night = input.action === "night";
       if (room.phase !== input.action || room.round !== input.round || !active(p) || (night && !ability(p))) {
-        fail("Pha n�y da k?t th�c ho?c b?n chua th? h�nh d?ng.");
+        fail("Pha này đã kết thúc hoặc bạn chưa thể hành động.");
       }
       const target = room.players.find(other => other.id === input.target && active(other));
       if (input.target !== "skip" && (!target || (target === p && (!night || p.role !== "keeper")) ||
-          (night && p.role === "shade" && target.role === "shade"))) fail("Ngu?i n�y kh�ng ph?i m?c ti�u h?p l?.");
+          (night && p.role === "shade" && target.role === "shade"))) fail("Người này không phải mục tiêu hợp lệ.");
       const actions = night ? room.actions : room.votes;
       actions[p.id] = input.target;
       break;
     }
     case "chat": {
-      if (inMatch && (!active(p) || room.phase === "night")) fail("B?n c� th? tr� chuy?n v�o ban ng�y n?u c�n trong v�n.");
+      if (inMatch && (!active(p) || room.phase === "night")) fail("Bạn có thể trò chuyện vào ban ngày nếu còn trong ván.");
       const message = clean(input.text, 200);
-      if (!message) fail("Hay nh?p tin nh?n.");
-      if ((p.lastChat ?? 0) + 900 > now) fail("Hay ch? m?t ch�t r?i g?i ti?p.", 429);
+      if (!message) fail("Hãy nhập tin nhắn.");
+      if ((p.lastChat ?? 0) + 900 > now) fail("Hãy chờ một chút rồi gửi tiếp.", 429);
       p.lastChat = now;
       room.messages = [...room.messages.slice(-39), { id: crypto.randomUUID(), name: p.name, text: message }];
       break;
     }
-    default: fail("Y�u c?u kh�ng h?p l?.");
+    default: fail("Yêu cầu không hợp lệ.");
   }
 }
 
@@ -238,7 +238,7 @@ function serializable(record) {
 
 function member(uid, nickname) {
   const name = clean(nickname, 22);
-  if (!name) fail("Hay nh?p bi?t danh.");
+  if (!name) fail("Hãy nhập biệt danh.");
   return { id: uid, name, alive: true };
 }
 
@@ -282,17 +282,17 @@ export function nextRoom(record, now) {
     const receipt = { id: command.id, ok: true };
     const p = room.players.find(person => person.id === uid && present(person));
     try {
-      if (command.sent < now - actionTime) fail("Y�u c?u da h?t h?n. Hay th? l?i.");
+      if (command.sent < now - actionTime) fail("Yêu cầu đã hết hạn. Hãy thử lại.");
       if (command.action === "join") {
         if (!p) {
-          if (room.phase !== "lobby") fail("V�n da b?t d?u.");
-          if (room.players.filter(present).length >= MAX) fail("Ph�ng da d?y.");
+          if (room.phase !== "lobby") fail("Ván đã bắt đầu.");
+          if (room.players.filter(present).length >= MAX) fail("Phòng đã đầy.");
           const guest = member(uid, command.name);
-          if (room.players.some(other => present(other) && other.name.toLowerCase() === guest.name.toLowerCase())) fail("Bi?t danh n�y da c� ngu?i d�ng.");
+          if (room.players.some(other => present(other) && other.name.toLowerCase() === guest.name.toLowerCase())) fail("Biệt danh này đã có người dùng.");
           room.players.push(guest);
         }
       } else {
-        if (!p) fail("Phi�n choi da k?t th�c. Hay v�o l?i b?ng ma ph�ng.");
+        if (!p) fail("Phiên chơi đã kết thúc. Hãy vào lại bằng mã phòng.");
         if (command.action === "leave" && p.id === room.host) return null;
         modify(room, p, command, now);
         if (command.action === "leave") delete record.private[uid];
@@ -317,3 +317,6 @@ export function nextRoom(record, now) {
   }
   return serializable(record);
 }
+
+
+

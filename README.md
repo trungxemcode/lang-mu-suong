@@ -1,24 +1,24 @@
-# L�ng M� Suong tr�n GitHub Pages
+# Làng Mù Sương trên GitHub Pages
 
-Game suy lu?n xa h?i 5-12 ngu?i. GitHub Pages ph?c v? web tinh. Firebase Authentication c?p phi�n ?n danh cho t?ng ngu?i choi. Firebase Realtime Database g?i tr?ng th�i ph�ng theo th?i gian th?c. B?n b� m? link b?ng Safari ho?c Chrome v� d�ng bi?t danh.
+Game suy luận xã hội 5–12 người. GitHub Pages phục vụ web tĩnh. Firebase Authentication cấp phiên ẩn danh cho từng người chơi. Firebase Realtime Database gửi trạng thái phòng theo thời gian thực. Bạn bè mở link bằng Safari hoặc Chrome và dùng biệt danh.
 
-## K?t n?i Firebase
+## Kết nối Firebase
 
-1. T?o d? �n ri�ng tr�n Firebase ? g�i Spark. Th�m ?ng d?ng Web v� b?t Authentication  Sign-in method  Anonymous.
-2. T?o Realtime Database ? ch? d? Locked. Trong th? Rules, d�n n?i dung `database.rules.json` r?i Publish. C� th? tri?n khai t? d�ng l?nh b?ng `firebase deploy --only database --project ID-DU-AN`.
-3. Di?n c?u h�nh Web t? Firebase Project settings v�o `docs/firebase-config.js`, g?m URL ch�nh x�c c?a Realtime Database. D�ng d�ng c?u h�nh Web c�ng khai c?a d? �n. T�i kho?n d?ch v? v� kh�a b� m?t kh�ng d�ng trong web.
+1. Tạo dự án riêng trên Firebase ở gói Spark. Thêm ứng dụng Web và bật Authentication → Sign-in method → Anonymous.
+2. Tạo Realtime Database ở chế độ Locked. Trong thẻ Rules, dán nội dung `database.rules.json` rồi Publish. Có thể triển khai từ dòng lệnh bằng `firebase deploy --only database --project ID-DU-AN`.
+3. Điền cấu hình Web từ Firebase Project settings vào `docs/firebase-config.js`, gồm URL chính xác của Realtime Database. Dùng đúng cấu hình Web công khai của dự án. Tài khoản dịch vụ và khóa bí mật không dùng trong web.
 
-## M? link choi
+## Mở link chơi
 
-1. D?y ma v�o m?t repo GitHub d�nh cho game. V�o Settings  Pages, ch?n Deploy from a branch, nh�nh `main` v� thu m?c `/docs`.
-2. Ch? GitHub Pages b�o d?a ch? da ho?t d?ng. M? d?a ch? d� tr�n di?n tho?i, nh?p t�n, ch?n **T?o ph�ng** r?i b?m **Sao ch�p l?i m?i**. B?n b� d�ng link ho?c nh?p ma 6 ky t?.
-3. Ch? ph�ng gi? tab ho?t d?ng d? x? ly lu?t choi. C� th? th?o lu?n b?ng cu?c g?i nh�m Discord, Zalo ho?c Messenger v� d�ng chat ch? trong game. N?u tr�nh duy?t treo tab c?a ch? ph�ng, v�n ch? d?n khi ch? ph�ng m? l?i. T?i l?i trang b?ng c�ng tr�nh duy?t v� c�ng phi�n ?n danh d? ti?p t?c.
+1. Đẩy mã vào một repo GitHub dành cho game. Vào Settings → Pages, chọn Deploy from a branch, nhánh `main` và thư mục `/docs`.
+2. Chờ GitHub Pages báo địa chỉ đã hoạt động. Mở địa chỉ đó trên điện thoại, nhập tên, chọn **Tạo phòng** rồi bấm **Sao chép lời mời**. Bạn bè dùng link hoặc nhập mã 6 ký tự.
+3. Chủ phòng giữ tab hoạt động để xử lý lượt chơi. Có thể thảo luận bằng cuộc gọi nhóm Discord, Zalo hoặc Messenger và dùng chat chữ trong game. Nếu trình duyệt treo tab của chủ phòng, ván chờ đến khi chủ phòng mở lại. Tải lại trang bằng cùng trình duyệt và cùng phiên ẩn danh để tiếp tục.
 
-## V�ng d?i ph�ng
+## Vòng đời phòng
 
-- Ch? ph�ng b?m **R?i ph�ng** d? d�ng ph�ng ngay. Sau v�n, c� 5 ph�t d? xem k?t qu? ho?c m? v�n m?i.
-- Ph�ng h?t h?n sau 2 gi? k? t? thao t�c h?p l? g?n nh?t. N?u v?n c� ngu?i k?t n?i ho?c c� ai m? l?i l?i m?i, tr�nh duy?t s? y�u c?u Firebase x�a ph�ng da h?t h?n.
-- Khi m?i thi?t b? da d�ng tab, b?n web tinh kh�ng c� ti?n tr�nh ch?y n?n d? x�a d�ng gi?. Ph�ng h?t h?n b? t? ch?i khi truy c?p l?i. Mu?n d?m b?o x�a v?t ly d�ng l?ch cho c? ph�ng kh�ng du?c m? l?i, c?n m?t ti?n tr�nh d?n d?nh k? b�n ngo�i tr�nh duy?t.
-- Firebase gi?i h?n ngu?i choi ch? d?c vai ri�ng v� tr?ng th�i c�ng khai c?a ph�ng. M�y ch? ph�ng ch?y trong tr�nh duy?t c?a ch? ph�ng, v� v?y ch? ph�ng c� th? xem d? li?u b� m?t c?a v�n. N�n d�ng cho nh�m tin nhau.
+- Chủ phòng bấm **Rời phòng** để đóng phòng ngay. Sau ván, có 5 phút để xem kết quả hoặc mở ván mới.
+- Phòng hết hạn sau 2 giờ kể từ thao tác hợp lệ gần nhất. Nếu vẫn có người kết nối hoặc có ai mở lại lời mời, trình duyệt sẽ yêu cầu Firebase xóa phòng đã hết hạn.
+- Khi mọi thiết bị đã đóng tab, bản web tĩnh không có tiến trình chạy nền để xóa đúng giờ. Phòng hết hạn bị từ chối khi truy cập lại. Muốn đảm bảo xóa vật lý đúng lịch cho cả phòng không được mở lại, cần một tiến trình dọn định kỳ bên ngoài trình duyệt.
+- Firebase giới hạn người chơi chỉ đọc vai riêng và trạng thái công khai của phòng. Máy chủ phòng chạy trong trình duyệt của chủ phòng, vì vậy chủ phòng có thể xem dữ liệu bí mật của ván. Nên dùng cho nhóm tin nhau.
 
-`npm test` ki?m tra logic ph�ng b?ng Node.js 24. C�c ki?m th? n�y kh�ng c?n k?t n?i Firebase.
+`npm test` kiểm tra logic phòng bằng Node.js 24. Các kiểm thử này không cần kết nối Firebase.

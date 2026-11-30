@@ -48,11 +48,11 @@ function update(key, value, render) {
 }
 
 const phases = {
-  lobby: ["Ph�ng ch?", "G?i ma ho?c l?i m?i cho b?n b�. Ch? ph�ng c� th? b?t d?u khi d? 5 ngu?i."],
-  night: ["D�m xu?ng", "C�c vai c� nang l?c s? ch?n m?c ti�u b� m?t."],
-  discussion: ["Tr?i s�ng", "D?c nh?t ky r?i c�ng trao d?i manh m?i tru?c khi b? phi?u."],
-  vote: ["B? phi?u", "Ch?n ngu?i b?n nghi ng? ho?c b? qua. H�a phi?u th� m?i ngu?i ? l?i."],
-  finished: ["K?t th�c", ""]
+  lobby: ["Phòng chờ", "Gửi mã hoặc lời mời cho bạn bè. Chủ phòng có thể bắt đầu khi đủ 5 người."],
+  night: ["Đêm xuống", "Các vai có năng lực sẽ chọn mục tiêu bí mật."],
+  discussion: ["Trời sáng", "Đọc nhật ký rồi cùng trao đổi manh mối trước khi bỏ phiếu."],
+  vote: ["Bỏ phiếu", "Chọn người bạn nghi ngờ hoặc bỏ qua. Hòa phiếu thì mọi người ở lại."],
+  finished: ["Kết thúc", ""]
 };
 
 function clock() {
@@ -67,21 +67,21 @@ function draw(next) {
   $("landing").hidden = true;
   $("room").hidden = false;
   $("room-code").textContent = next.code;
-  $("round").textContent = next.round > 0 ? "VONG " + next.round : "CH? NGU?I CHOI";
+  $("round").textContent = next.round > 0 ? "VÒNG " + next.round : "CHỜ NGƯỜI CHƠI";
   const [title, hint] = phases[next.phase];
   $("phase-title").textContent = title;
   $("phase-hint").textContent = next.winner ?
-    (next.winner === "H�a" ? "V�n d?u h�a." : "Phe " + next.winner + " th?ng!") +
-      (next.couriers.length ? " C�ng th?ng: " + next.couriers.join(", ") + "." : "") :
-    next.deadline && !next.me.alive ? "B?n da b? lo?i v� c� th? theo doi ph?n c�n l?i." : hint;
+    (next.winner === "Hòa" ? "Ván đấu hòa." : "Phe " + next.winner + " thắng!") +
+      (next.couriers.length ? " Cùng thắng: " + next.couriers.join(", ") + "." : "") :
+    next.deadline && !next.me.alive ? "Bạn đã bị loại và có thể theo dõi phần còn lại." : hint;
   clock();
   const host = next.host === next.me.id;
   const lobby = next.phase === "lobby";
   const hostAction = $("host-action");
   hostAction.hidden = !(host && (lobby || next.phase === "finished"));
   hostAction.disabled = busy || (lobby && next.players.length < next.min);
-  hostAction.textContent = lobby ? "B?t d?u v�n" : "M? v�n m?i";
-  $("roster-title").textContent = "Ngu?i choi � " + next.players.length + "/" + next.max;
+  hostAction.textContent = lobby ? "Bắt đầu ván" : "Mở ván mới";
+  $("roster-title").textContent = "Người chơi · " + next.players.length + "/" + next.max;
   update("roster", [next.players, next.phase, next.host, next.me.id], () => {
     $("roster").replaceChildren(...next.players.map(p => {
       const li = document.createElement("li");
@@ -92,11 +92,11 @@ function draw(next) {
       avatar.textContent = Array.from(p.name)[0].toUpperCase();
       const text = document.createElement("div");
       text.textContent = p.name;
-      const meta = [p.id === next.me.id && "B?n", p.id === next.host && "Ch? ph�ng",
-        !p.alive && "Da lo?i", p.role, p.ally && !p.role && "D?ng d?i"].filter(Boolean);
+      const meta = [p.id === next.me.id && "Bạn", p.id === next.host && "Chủ phòng",
+        !p.alive && "Đã loại", p.role, p.ally && !p.role && "Đồng đội"].filter(Boolean);
       if (meta.length) {
         const small = document.createElement("small");
-        small.textContent = meta.join(" � ");
+        small.textContent = meta.join(" · ");
         text.append(small);
       }
       li.append(avatar, text);
@@ -106,32 +106,32 @@ function draw(next) {
   const targets = next.players.filter(p => p.alive &&
     (p.id !== next.me.id || next.me.selfTarget) && (!p.ally || next.phase !== "night"));
   update("actions", [next.me.canAct, next.me.selected, next.phase, next.round, targets], () => {
-    const options = next.me.canAct ? [...targets, { id: "skip", name: "B? qua" }] : [];
+    const options = next.me.canAct ? [...targets, { id: "skip", name: "Bỏ qua" }] : [];
     $("actions").replaceChildren(...options.map(p => button(p.name,
       () => command(next.phase, { target: p.id, round: next.round }), p.id === next.me.selected)));
   });
   $("role-panel").hidden = !next.me.role;
   if (next.me.role) {
-    $("role-title").textContent = next.me.role[0] + " � " + next.me.role[1];
+    $("role-title").textContent = next.me.role[0] + " · " + next.me.role[1];
     $("role-info").textContent = next.me.role[2];
   }
   update("intel", next.me.intel, () => $("intel").replaceChildren(...next.me.intel.map(item)));
-  update("events", next.events, () => $("events").replaceChildren(...(next.events.length ? next.events : ["S? ki?n trong v�n s? hi?n t?i d�y."]).slice().reverse().map(item)));
+  update("events", next.events, () => $("events").replaceChildren(...(next.events.length ? next.events : ["Sự kiện trong ván sẽ hiện tại đây."]).slice().reverse().map(item)));
   update("messages", next.messages, () => {
     const list = $("messages");
     const atBottom = list.scrollHeight - list.clientHeight - list.scrollTop < 28;
     list.replaceChildren(...(next.messages.length ? next.messages.map(msg => {
       const li = item(" " + msg.text);
       const name = document.createElement("strong");
-      name.textContent = msg.name + " �";
+      name.textContent = msg.name + " ·";
       li.prepend(name);
       return li;
-    }) : [item("Chua c� tin nh?n.")]));
+    }) : [item("Chưa có tin nhắn.")]));
     if (atBottom) list.scrollTop = list.scrollHeight;
   });
   $("chat").hidden = !next.me.canChat;
   $("chat-hint").hidden = next.me.canChat;
-  $("chat-hint").textContent = next.me.alive ? "Tr� chuy?n m? l?i v�o ban ng�y." : "Ngu?i b? lo?i c� th? theo doi cu?c tr� chuy?n.";
+  $("chat-hint").textContent = next.me.alive ? "Trò chuyện mở lại vào ban ngày." : "Người bị loại có thể theo dõi cuộc trò chuyện.";
 }
 
 
@@ -200,7 +200,7 @@ async function command(action, data = {}) {
     }
     return true;
   } catch (error) {
-    notice.textContent = error.message || "K?t n?i b? gi�n do?n.";
+    notice.textContent = error.message || "Kết nối bị gián đoạn.";
     return false;
   } finally {
     busy = false;
@@ -216,18 +216,18 @@ $("entry").addEventListener("submit", async event => {
   const mode = event.submitter?.value ?? (code ? "join" : "create");
   const notice = $("entry-error");
   if (mode === "join" && !/^[A-HJ-NP-Z2-9]{6}$/.test(code)) {
-    notice.textContent = "Nh?p ma ph�ng g?m 6 ky t?.";
+    notice.textContent = "Nhập mã phòng gồm 6 ký tự.";
     $("code").focus();
     return;
   }
   const buttons = [...event.currentTarget.querySelectorAll("button")];
   buttons.forEach(b => { b.disabled = true; });
-  notice.textContent = "Dang k?t n?i.";
+  notice.textContent = "Đang kết nối…";
   try {
     await openRoom(mode, code, name);
     notice.textContent = "";
   } catch (error) {
-    notice.textContent = error.message || "K?t n?i b? gi�n do?n.";
+    notice.textContent = error.message || "Kết nối bị gián đoạn.";
   } finally {
     buttons.forEach(b => { b.disabled = false; });
   }
@@ -235,8 +235,8 @@ $("entry").addEventListener("submit", async event => {
 
 $("host-action").addEventListener("click", () => command(state.phase === "lobby" ? "start" : "reset"));
 $("leave").addEventListener("click", () => {
-  if (session.owner && !confirm("D�ng ph�ng cho t?t c? ngu?i choi?")) return;
-  if (!session.owner && state.deadline && !confirm("R?i v�n dang di?n ra?")) return;
+  if (session.owner && !confirm("Đóng phòng cho tất cả người chơi?")) return;
+  if (!session.owner && state.deadline && !confirm("Rời ván đang diễn ra?")) return;
   command("leave");
 });
 $("invite").addEventListener("click", async () => {
@@ -244,10 +244,10 @@ $("invite").addEventListener("click", async () => {
   url.searchParams.set("room", state.code);
   try {
     await navigator.clipboard.writeText(url.href);
-    $("invite").textContent = "Da sao ch�p";
-    setTimeout(() => { $("invite").textContent = "Sao ch�p l?i m?i"; }, 1600);
+    $("invite").textContent = "Đã sao chép";
+    setTimeout(() => { $("invite").textContent = "Sao chép lời mời"; }, 1600);
   } catch {
-    window.prompt("Sao ch�p du?ng d?n m?i", url.href);
+    window.prompt("Sao chép đường dẫn mời", url.href);
   }
 });
 $("chat").addEventListener("submit", async event => {
@@ -267,7 +267,7 @@ if (invite) {
 }
 if (session?.name) $("name").value = session.name;
 if (session?.code && (!invite || invite === session.code)) {
-  $("entry-error").textContent = "Dang k?t n?i l?i v?i ph�ng.";
+  $("entry-error").textContent = "Đang kết nối lại với phòng…";
   openRoom("resume", session.code, session.name).then(() => {
     $("entry-error").textContent = "";
   }).catch(error => {

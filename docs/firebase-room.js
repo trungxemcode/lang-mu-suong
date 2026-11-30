@@ -9,7 +9,7 @@ export function connect() {
   opening ??= initialize().catch(error => {
     opening = undefined;
     if (error.code === "auth/operation-not-allowed") {
-      throw new Error("Firebase chua b?t phuong th?c dang nh?p ?n danh.");
+      throw new Error("Firebase chưa bật phương thức đăng nhập ẩn danh.");
     }
     throw error;
   });
@@ -18,7 +18,7 @@ export function connect() {
 
 async function initialize() {
   if (![firebaseConfig.apiKey, firebaseConfig.projectId, firebaseConfig.databaseURL].every(Boolean)) {
-    throw new Error("Game chua du?c k?t n?i Firebase. C?n c?u h�nh Firebase c?a d? �n tru?c khi t?o ph�ng.");
+    throw new Error("Game chưa được kết nối Firebase. Cần cấu hình Firebase của dự án trước khi tạo phòng.");
   }
   const [{ initializeApp, getApps }, authModule, dbModule] = await Promise.all([
     import(moduleUrl("app")), import(moduleUrl("auth")), import(moduleUrl("database"))
@@ -41,11 +41,11 @@ function makeClient(sdk, db, uid) {
   const now = () => Date.now() + offset;
 
   async function getMeta(code) {
-    if (!validCode.test(code)) throw new Error("Nh?p ma ph�ng g?m 6 ky t? h?p l?.");
+    if (!validCode.test(code)) throw new Error("Nhập mã phòng gồm 6 ký tự hợp lệ.");
     const meta = (await get(path(code, "/meta"))).val();
     if (meta?.expires > now()) return meta;
     if (meta) remove(path(code)).catch(() => {});
-    throw Object.assign(new Error("Ph�ng da d�ng ho?c ma ph�ng kh�ng t?n t?i."), { closed: true });
+    throw Object.assign(new Error("Phòng đã đóng hoặc mã phòng không tồn tại."), { closed: true });
   }
 
   function awaitReceipt(code, id, write) {
@@ -57,7 +57,7 @@ function makeClient(sdk, db, uid) {
         callback(value);
       };
       const fail = finish(reject);
-      const timer = setTimeout(() => fail(new Error("Ch? ph�ng chua ph?n h?i. Hay nh? ch? ph�ng m? l?i tab game r?i th? l?i.")), 12_000);
+      const timer = setTimeout(() => fail(new Error("Chủ phòng chưa phản hồi. Hãy nhờ chủ phòng mở lại tab game rồi thử lại.")), 12_000);
       unsubscribe = onValue(path(code, privatePath + "/receipt"), snap => {
         const receipt = snap.val();
         if (receipt?.id !== id) return;
@@ -69,7 +69,7 @@ function makeClient(sdk, db, uid) {
   }
 
   function send(code, action, data = {}) {
-    if (!connected) return Promise.reject(new Error("Dang k?t n?i Firebase. Hay th? l?i sau v�i gi�y."));
+    if (!connected) return Promise.reject(new Error("Đang kết nối Firebase. Hãy thử lại sau vài giây."));
     const id = crypto.randomUUID();
     const command = { ...data, id, action, sent: serverTimestamp() };
     return awaitReceipt(code, id, set(path(code, "/commands/" + uid), command));
@@ -86,7 +86,7 @@ function makeClient(sdk, db, uid) {
     const owner = meta.owner === uid;
     const personal = (await get(path(code, privatePath + "/view"))).val();
     if (!personal) {
-      if (mode === "resume") throw Object.assign(new Error("Phi�n choi da d�ng. Hay v�o l?i b?ng ma ph�ng."), { closed: true });
+      if (mode === "resume") throw Object.assign(new Error("Phiên chơi đã đóng. Hãy vào lại bằng mã phòng."), { closed: true });
       await send(code, "join", { name });
     }
     return { code, owner };
@@ -115,25 +115,25 @@ function makeClient(sdk, db, uid) {
       unsubscribe.push(onValue(path(code, tail), snap => {
         if (!disposed) handle(snap.val());
       }, () => {
-        if (!disposed) callbacks.connection("Dang ch? d?ng b? d? li?u ph�ng.");
+        if (!disposed) callbacks.connection("Đang chờ đồng bộ dữ liệu phòng…");
       }));
     };
     const report = () => callbacks.connection(owner
-      ? (connected ? "" : "Dang k?t n?i l?i v?i Firebase.")
-      : (live && connected ? "" : "Dang ch? ch? ph�ng m? l?i tab game."));
+      ? (connected ? "" : "Đang kết nối lại với Firebase…")
+      : (live && connected ? "" : "Đang chờ chủ phòng mở lại tab game…"));
 
     if (owner) unsubscribe.push(await coordinate(code, callbacks));
     observe("/meta", value => {
       meta = value;
       clearTimeout(expiryTimer);
       if (!meta) {
-        callbacks.closed("Ph�ng da d�ng.");
+        callbacks.closed("Phòng đã đóng.");
         return;
       }
       expiryTimer = setTimeout(() => {
         if (meta.expires > now()) return;
         remove(path(code)).catch(() => {});
-        callbacks.closed("Ph�ng da h?t h?n.");
+        callbacks.closed("Phòng đã hết hạn.");
       }, Math.max(50, meta.expires - now() + 100));
     });
     observe("/online", value => { live = value === true; report(); });
@@ -167,7 +167,7 @@ function makeClient(sdk, db, uid) {
           { applyLocally: false }).then(result => {
           latest = result.snapshot.val();
         }).catch(() => {
-          callbacks.connection("Ch? ph�ng dang k?t n?i l?i v?i Firebase.");
+          callbacks.connection("Chủ phòng đang kết nối lại với Firebase…");
         }).finally(() => {
           working = false;
           if (!disposed) timer = setTimeout(schedule, 250);
@@ -185,7 +185,7 @@ function makeClient(sdk, db, uid) {
         if (!disposed) await set(onlineRef, true);
         schedule();
       } catch {
-        if (!disposed && latest?.meta) callbacks.connection("Chua x�c nh?n du?c k?t n?i c?a ch? ph�ng.");
+        if (!disposed && latest?.meta) callbacks.connection("Chưa xác nhận được kết nối của chủ phòng.");
       }
     });
     return () => {
