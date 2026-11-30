@@ -1,7 +1,8 @@
-import { connect } from "./firebase-room.js?v=2";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=room-admin-1";
+prepare();
 const $ = id => document.getElementById(id);
 const params = new URL(location.href).searchParams;
-const storeKey = "lang-mu-suong-session";
+const storeKey = "lang-mu-suong-session-v2";
 const home = new URL("./", location.href);
 let session = readSession();
 let state;
@@ -75,14 +76,15 @@ function draw(next) {
       (next.couriers.length ? " Cùng thắng: " + next.couriers.join(", ") + "." : "") :
     next.deadline && !next.me.alive ? "Bạn đã bị loại và có thể theo dõi phần còn lại." : hint;
   clock();
-  const host = next.host === next.me.id;
+  const host = session.owner && next.host === next.me.id;
+  $("close-room").hidden = !host;
   const lobby = next.phase === "lobby";
   const hostAction = $("host-action");
   hostAction.hidden = !(host && (lobby || next.phase === "finished"));
   hostAction.disabled = busy || (lobby && next.players.length < next.min);
   hostAction.textContent = lobby ? "Bắt đầu ván" : "Mở ván mới";
-  $("roster-title").textContent = "Người chơi · " + next.players.length + "/" + next.max;
-  update("roster", [next.players, next.phase, next.host, next.me.id], () => {
+  $("roster-title").textContent = "Người chơi · " + next.players.filter(p => !p.left).length + "/" + next.max;
+  update("roster", [next.players, next.phase, next.host, next.me.id, host], () => {
     $("roster").replaceChildren(...next.players.map(p => {
       const li = document.createElement("li");
       if (!p.alive) li.className = "out";
@@ -100,6 +102,14 @@ function draw(next) {
         text.append(small);
       }
       li.append(avatar, text);
+      if (host && p.id !== next.me.id && !p.left) {
+        const kick = button("Kick", () => {
+          if (confirm("Mời " + p.name + " ra khỏi phòng?")) command("kick", { target: p.id });
+        });
+        kick.className = "kick danger";
+        kick.setAttribute("aria-label", "Kick " + p.name);
+        li.append(kick);
+      }
       return li;
     }));
   });
@@ -151,12 +161,21 @@ function showLanding(note = "") {
   history.replaceState(null, "", home);
 }
 
-async function openRoom(mode, code, name) {
+function showAdminStatus() {
+  const admin = client?.admin === true;
+  $("admin-signin").hidden = admin;
+  $("admin-status").hidden = !admin;
+  if (admin) $("admin-form").hidden = true;
+  $("entry").querySelector("button[value=create]").hidden = !admin;
+}
+async function openRoom(mode, code, name, password = "") {
   busy = true;
   const epoch = ++generation;
   try {
     client ??= await connect();
-    const identity = await client.enter(mode, code, name);
+    showAdminStatus();
+    const identity = await client.enter(mode, code, name, password);
+    $("password").value = "";
     if (generation !== epoch) return;
     const current = { ...identity, name };
     keepSession(current);
@@ -192,8 +211,9 @@ async function command(action, data = {}) {
   const notice = $("room-error");
   notice.textContent = "";
   try {
-    if (action === "leave") {
-      await client.leave(session);
+    if (action === "leave" || action === "close") {
+      if (action === "close") await client.close(session);
+      else await client.leave(session);
       showLanding();
     } else {
       await client.send(session.code, action, data);
@@ -213,7 +233,8 @@ $("entry").addEventListener("submit", async event => {
   if (busy) return;
   const code = $("code").value.trim().toUpperCase();
   const name = $("name").value.trim();
-  const mode = event.submitter?.value ?? (code ? "join" : "create");
+  const mode = event.submitter?.value ?? "join";
+  const password = $("password").value;
   const notice = $("entry-error");
   if (mode === "join" && !/^[A-HJ-NP-Z2-9]{6}$/.test(code)) {
     notice.textContent = "Nhập mã phòng gồm 6 ký tự.";
@@ -224,7 +245,7 @@ $("entry").addEventListener("submit", async event => {
   buttons.forEach(b => { b.disabled = true; });
   notice.textContent = "Đang kết nối…";
   try {
-    await openRoom(mode, code, name);
+    await openRoom(mode, code, name, password);
     notice.textContent = "";
   } catch (error) {
     notice.textContent = error.message || "Kết nối bị gián đoạn.";
@@ -235,9 +256,56 @@ $("entry").addEventListener("submit", async event => {
 
 $("host-action").addEventListener("click", () => command(state.phase === "lobby" ? "start" : "reset"));
 $("leave").addEventListener("click", () => {
-  if (session.owner && !confirm("Đóng phòng cho tất cả người chơi?")) return;
+
   if (!session.owner && state.deadline && !confirm("Rời ván đang diễn ra?")) return;
   command("leave");
+});
+$("close-room").addEventListener("click", () => {
+  if (session.owner && confirm("Đóng phòng cho tất cả người chơi?")) command("close");
+});
+let pendingAdminLink = "";
+$("admin-signin").addEventListener("click", () => {
+  $("admin-form").hidden = !$("admin-form").hidden;
+  if (!$("admin-form").hidden) $("admin-email").focus();
+});
+
+async function finishAdminLogin(link, email = "") {
+  try {
+    client = await connect(link, email);
+    showAdminStatus();
+    $("entry-error").textContent = "Đã đăng nhập admin.";
+    pendingAdminLink = "";
+    history.replaceState(null, "", home.href);
+  } catch (error) {
+    $("entry-error").textContent = error.message || "Không đăng nhập được admin.";
+    if (error.needsEmail || error.code === "auth/invalid-email") {
+      pendingAdminLink = link;
+      $("admin-form").hidden = false;
+      $("admin-email-submit").textContent = "Xác nhận email";
+      $("admin-email").focus();
+    }
+  }
+}
+
+$("admin-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (busy) return;
+  busy = true;
+  $("admin-email-submit").disabled = true;
+  const email = $("admin-email").value.trim();
+  try {
+    if (pendingAdminLink) await finishAdminLogin(pendingAdminLink, email);
+    else {
+      await sendAdminLink(email, home.href);
+      $("entry-error").textContent = "Kiểm tra hộp thư và mở link đăng nhập trên trình duyệt này.";
+      $("admin-form").hidden = true;
+    }
+  } catch (error) {
+    $("entry-error").textContent = error.message || "Không gửi được link đăng nhập.";
+  } finally {
+    $("admin-email-submit").disabled = false;
+    busy = false;
+  }
 });
 $("invite").addEventListener("click", async () => {
   const url = new URL(home);
@@ -266,7 +334,14 @@ if (invite) {
   $("entry").querySelector("button[value=create]").classList.remove("primary");
 }
 if (session?.name) $("name").value = session.name;
-if (session?.code && (!invite || invite === session.code)) {
+if (params.has("oobCode") || params.has("apiKey")) {
+  isAdminLink(location.href).then(valid => {
+    if (valid) return finishAdminLogin(location.href);
+  }).catch(error => { $("entry-error").textContent = error.message; });
+} else if (!session?.code) {
+  connect().then(connected => { if (!client) client = connected; showAdminStatus(); }).catch(() => {});
+}
+if (!params.has("oobCode") && !params.has("apiKey") && session?.code && (!invite || invite === session.code)) {
   $("entry-error").textContent = "Đang kết nối lại với phòng…";
   openRoom("resume", session.code, session.name).then(() => {
     $("entry-error").textContent = "";
@@ -275,3 +350,5 @@ if (session?.code && (!invite || invite === session.code)) {
     else $("entry-error").textContent = error.message;
   });
 }
+
+

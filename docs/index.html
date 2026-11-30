@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171a22">
-  <meta name="description" content="Làng Mù Sương là game suy luận xã hội online cho nhóm 5 đến 12 người.">
+  <meta name="description" content="Làng Mù Sương là game suy luận xã hội online cho nhóm 5 đến 16 người.">
   <title>Làng Mù Sương</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js?v=2"></script>
+  <link rel="stylesheet" href="./style.css?v=room-admin-1">
+  <script type="module" src="./app.js?v=room-admin-1"></script>
 </head>
 <body>
-  <header class="top"><a href="./" class="brand"><span aria-hidden="true">◈</span> Làng Mù Sương</a><span class="tag">5–12 người</span></header>
+  <header class="top"><a href="./" class="brand"><span aria-hidden="true">◈</span> Làng Mù Sương</a><span class="tag">5–16 người</span></header>
   <main>
     <section id="landing" class="landing">
       <div class="cover">
@@ -22,18 +22,28 @@
       <div class="door">
         <h2>Vào làng</h2>
         <form id="entry">
-          <label for="name">Biệt danh</label>
-          <input id="name" name="name" autocomplete="nickname" maxlength="44" placeholder="Tên của bạn" required>
-          <button class="primary" name="mode" value="create">Tạo phòng</button>
-          <div class="divider"><span>hoặc vào bằng mã</span></div>
-          <div class="joined"><input id="code" name="code" aria-label="Mã phòng" placeholder="ABC234" maxlength="6" spellcheck="false" autocapitalize="characters"><button name="mode" value="join">Vào phòng</button></div>
+          <label for="name">Tên hiển thị</label>
+          <input id="name" name="name" autocomplete="nickname" maxlength="44" placeholder="Tên của bạn trong ván" required>
+          <label for="code">Mã phòng</label>
+          <input id="code" name="code" placeholder="ABC234" maxlength="6" spellcheck="false" autocapitalize="characters">
+          <label for="password">Mật khẩu phòng</label>
+          <input id="password" name="password" type="password" maxlength="64" autocomplete="off" placeholder="Mật khẩu do admin đặt">
+          <button class="primary" name="mode" value="join">Vào phòng</button>
+          <button class="quiet" name="mode" value="create" hidden>Tạo phòng</button>
           <p class="error" id="entry-error" role="status"></p>
         </form>
+        <button class="quiet" id="admin-signin">Đăng nhập admin</button>
+        <form id="admin-form" hidden>
+          <label for="admin-email">Email admin</label>
+          <input id="admin-email" type="email" autocomplete="email" required>
+          <button id="admin-email-submit" type="submit">Gửi link đăng nhập</button>
+        </form>
+        <p class="tag" id="admin-status" hidden>Bạn là admin</p>
         <details><summary>Cách chơi</summary><p>Đêm xuống, mỗi vai thực hiện năng lực bí mật. Ban ngày, cả làng trao đổi manh mối rồi bỏ phiếu loại người bị nghi ngờ. Làng thắng khi loại hết Bóng Tối. Bóng Tối thắng khi quân số của họ bằng hoặc vượt số người còn lại.</p><p>Có thể gọi nhóm bằng Discord, Zalo hoặc Messenger. Chủ phòng giữ tab game mở để ván tiếp tục.</p></details>
       </div>
     </section>
     <section id="room" hidden>
-      <div class="room-head"><div><span class="eyebrow">PHÒNG</span><h1 id="room-code"></h1></div><div class="toolbar"><button id="invite">Sao chép lời mời</button><button id="leave" class="quiet">Rời phòng</button></div></div>
+      <div class="room-head"><div><span class="eyebrow">PHÒNG</span><h1 id="room-code"></h1></div><div class="toolbar"><button id="invite">Sao chép lời mời</button><button id="leave" class="quiet">Rời phòng</button><button id="close-room" class="danger" hidden>Đóng phòng</button></div></div>
       <p class="error" id="room-error" role="status"></p><p id="connection" role="status"></p>
       <div class="room-grid">
         <div class="main-column">
@@ -58,4 +68,6 @@
   </main>
 </body>
 </html>
+
+
 

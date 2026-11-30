@@ -1,52 +1,89 @@
 import { firebaseConfig } from "./firebase-config.js";
 
-const firebaseVersion = "12.4.0";
-const moduleUrl = name => "https://www.gstatic.com/firebasejs/" + firebaseVersion + "/firebase-" + name + ".js";
+const sdkVersion = "12.4.0";
+const moduleUrl = name => "https://www.gstatic.com/firebasejs/" + sdkVersion + "/firebase-" + name + ".js";
 const validCode = /^[A-HJ-NP-Z2-9]{6}$/;
-let opening;
+const absenceLimit = 3_600_000;
+let modules;
+let currentClient;
 
-export function connect() {
-  opening ??= initialize().catch(error => {
-    opening = undefined;
-    if (error.code === "auth/operation-not-allowed") {
-      throw new Error("Firebase chưa bật phương thức đăng nhập ẩn danh.");
-    }
-    throw error;
-  });
-  return opening;
-}
-
-async function initialize() {
-  if (![firebaseConfig.apiKey, firebaseConfig.projectId, firebaseConfig.databaseURL].every(Boolean)) {
-    throw new Error("Game chưa được kết nối Firebase. Cần cấu hình Firebase của dự án trước khi tạo phòng.");
-  }
+async function loadFirebase() {
   const [{ initializeApp, getApps }, authModule, dbModule] = await Promise.all([
     import(moduleUrl("app")), import(moduleUrl("auth")), import(moduleUrl("database"))
   ]);
   const app = getApps()[0] ?? initializeApp(firebaseConfig);
   const auth = authModule.getAuth(app);
   await auth.authStateReady();
-  const user = auth.currentUser ?? (await authModule.signInAnonymously(auth)).user;
-  return makeClient(dbModule, dbModule.getDatabase(app), user.uid);
+  return { auth, authModule, dbModule, db: dbModule.getDatabase(app) };
 }
 
-function makeClient(sdk, db, uid) {
+function ready() {
+  modules ??= loadFirebase().catch(error => { modules = undefined; throw error; });
+  return modules;
+}
+
+export function prepare() { ready().catch(() => {}); }
+
+const adminEmailKey = "lang-mu-suong-admin-email";
+
+export async function sendAdminLink(email, url) {
+  const { auth, authModule } = await ready();
+  await authModule.sendSignInLinkToEmail(auth, email, { url, handleCodeInApp: true });
+  try { localStorage.setItem(adminEmailKey, email); } catch {}
+}
+
+export async function isAdminLink(url) {
+  const { auth, authModule } = await ready();
+  return authModule.isSignInWithEmailLink(auth, url);
+}
+
+export async function connect(emailLink = "", email = "") {
+  const { auth, authModule, dbModule, db } = await ready();
+  let user;
+  if (emailLink) {
+    let saved;
+    try { saved = localStorage.getItem(adminEmailKey); } catch {}
+    const address = email || saved;
+    if (!address) {
+      throw Object.assign(new Error("Nhập lại email admin để xác nhận đăng nhập."), { needsEmail: true });
+    }
+    user = (await authModule.signInWithEmailLink(auth, address, emailLink)).user;
+    try { localStorage.removeItem(adminEmailKey); } catch {}
+  } else {
+    user = auth.currentUser ?? (await authModule.signInAnonymously(auth)).user;
+  }
+  if (currentClient?.uid !== user.uid || emailLink) {
+    let admin = false;
+    if (!user.isAnonymous) {
+      try { admin = (await dbModule.get(dbModule.ref(db, "adminAccess"))).exists(); } catch {}
+    }
+    currentClient = makeClient(dbModule, db, user.uid, admin);
+  }
+  if (emailLink && !currentClient.admin) throw new Error("Email này chưa có quyền admin.");
+  return currentClient;
+}
+
+function hex(bytes) { return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join(""); }
+
+async function passwordProof(password, salt) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const hash = await crypto.subtle.deriveBits({
+    name: "PBKDF2", hash: "SHA-256", salt: encoder.encode(salt), iterations: 210_000
+  }, key, 256);
+  return hex(new Uint8Array(hash));
+}
+
+function makeClient(sdk, db, uid, admin) {
   const { ref, get, set, remove, onValue, onDisconnect, runTransaction, serverTimestamp } = sdk;
-  const path = (code, tail = "") => ref(db, "rooms/" + code + tail);
+  const path = (code, tail = "") => ref(db, "roomsV2/" + code + tail);
   const privatePath = "/private/" + uid;
   let offset = 0;
   let connected = false;
   onValue(ref(db, ".info/serverTimeOffset"), snap => { offset = snap.val() || 0; });
   onValue(ref(db, ".info/connected"), snap => { connected = snap.val() === true; });
   const now = () => Date.now() + offset;
-
-  async function getMeta(code) {
-    if (!validCode.test(code)) throw new Error("Nhập mã phòng gồm 6 ký tự hợp lệ.");
-    const meta = (await get(path(code, "/meta"))).val();
-    if (meta?.expires > now()) return meta;
-    if (meta) remove(path(code)).catch(() => {});
-    throw Object.assign(new Error("Phòng đã đóng hoặc mã phòng không tồn tại."), { closed: true });
-  }
+  const closed = () => Object.assign(new Error("Phòng đã đóng hoặc mã phòng không tồn tại."), { closed: true });
 
   function awaitReceipt(code, id, write) {
     return new Promise((resolve, reject) => {
@@ -57,7 +94,7 @@ function makeClient(sdk, db, uid) {
         callback(value);
       };
       const fail = finish(reject);
-      const timer = setTimeout(() => fail(new Error("Chủ phòng chưa phản hồi. Hãy nhờ chủ phòng mở lại tab game rồi thử lại.")), 12_000);
+      const timer = setTimeout(() => fail(new Error("Admin chưa phản hồi. Hãy chờ admin mở lại phòng rồi thử lại.")), 12_000);
       unsubscribe = onValue(path(code, privatePath + "/receipt"), snap => {
         const receipt = snap.val();
         if (receipt?.id !== id) return;
@@ -71,23 +108,43 @@ function makeClient(sdk, db, uid) {
   function send(code, action, data = {}) {
     if (!connected) return Promise.reject(new Error("Đang kết nối Firebase. Hãy thử lại sau vài giây."));
     const id = crypto.randomUUID();
-    const command = { ...data, id, action, sent: serverTimestamp() };
-    return awaitReceipt(code, id, set(path(code, "/commands/" + uid), command));
+    return awaitReceipt(code, id, set(path(code, "/commands/" + uid), {
+      ...data, id, action, sent: serverTimestamp()
+    }));
   }
 
-  async function enter(mode, code, name) {
+  async function enter(mode, code, name, password) {
     if (mode === "create") {
-      const { createRoom, makeCode } = await import("./game.mjs?v=2");
+      if (!admin) throw new Error("Chỉ admin có quyền tạo phòng.");
+      if (password.length < 6) throw new Error("Mật khẩu phòng cần ít nhất 6 ký tự.");
+      const { createRoom, makeCode } = await import("./game.mjs");
+      const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+      const proof = await passwordProof(password, salt);
       const newCode = makeCode();
-      await set(path(newCode), createRoom(newCode, uid, name, now()));
+      const record = createRoom(newCode, uid, name, now(), salt, proof);
+      record.presence = { lastSeen: serverTimestamp(), online: true };
+      await set(path(newCode), record);
       return { code: newCode, owner: true };
     }
-    const meta = await getMeta(code);
-    const owner = meta.owner === uid;
-    const personal = (await get(path(code, privatePath + "/view"))).val();
-    if (!personal) {
-      if (mode === "resume") throw Object.assign(new Error("Phiên chơi đã đóng. Hãy vào lại bằng mã phòng."), { closed: true });
-      await send(code, "join", { name });
+    if (!validCode.test(code)) throw new Error("Nhập mã phòng gồm 6 ký tự hợp lệ.");
+    const [meta, presence, personal] = await Promise.all(
+      ["/meta", "/presence", privatePath].map(tail => get(path(code, tail)).then(snap => snap.val()))
+    );
+    if (!meta || !presence || presence.lastSeen + absenceLimit <= now()) {
+      if (meta && presence) remove(path(code)).catch(() => {});
+      throw closed();
+    }
+    const owner = admin && meta.owner === uid;
+    if (personal?.kicked) throw Object.assign(new Error("Bạn đã bị admin mời ra khỏi phòng."), { closed: true });
+    if (mode === "resume" && !personal?.view) throw Object.assign(new Error("Phiên đã kết thúc. Hãy nhập lại mật khẩu để vào phòng."), { closed: true });
+    if (mode === "join" && !owner) {
+      if (!password) throw new Error("Hãy nhập mật khẩu phòng.");
+      const proof = await passwordProof(password, meta.salt);
+      try { await send(code, "join", { name, proof }); }
+      catch (error) {
+        if (/permission_denied/i.test(error.code || error.message)) throw new Error("Sai mật khẩu hoặc phòng đã đóng.");
+        throw error;
+      }
     }
     return { code, owner };
   }
@@ -96,11 +153,11 @@ function makeClient(sdk, db, uid) {
     const { code, owner } = session;
     const unsubscribe = [];
     let disposed = false;
-    let meta;
-    let live = false;
+    let lastPresence;
     let publicState;
     let personal;
     let expiryTimer;
+    let joined = false;
     const render = () => {
       if (!disposed && publicState && personal && publicState.revision === personal.revision) {
         const allies = new Set(personal.allies ?? []);
@@ -112,33 +169,35 @@ function makeClient(sdk, db, uid) {
       }
     };
     const observe = (tail, handle) => {
-      unsubscribe.push(onValue(path(code, tail), snap => {
-        if (!disposed) handle(snap.val());
-      }, () => {
-        if (!disposed) callbacks.connection("Đang chờ đồng bộ dữ liệu phòng…");
+      unsubscribe.push(onValue(path(code, tail), snap => { if (!disposed) handle(snap.val()); }, () => {
+        if (!disposed) callbacks.connection("Đang chờ đồng bộ dữ liệu phòng.");
       }));
     };
-    const report = () => callbacks.connection(owner
-      ? (connected ? "" : "Đang kết nối lại với Firebase…")
-      : (live && connected ? "" : "Đang chờ chủ phòng mở lại tab game…"));
+    const report = () => callbacks.connection(connected
+      ? (!owner && !lastPresence?.online ? "Admin đang vắng mặt. Phòng sẽ đóng sau 1 giờ vắng mặt." : "")
+      : "Đang kết nối lại với Firebase.");
 
     if (owner) unsubscribe.push(await coordinate(code, callbacks));
-    observe("/meta", value => {
-      meta = value;
+    observe("/meta", value => { if (!value) callbacks.closed("Phòng đã đóng."); });
+    observe("/presence", value => {
+      lastPresence = value;
       clearTimeout(expiryTimer);
-      if (!meta) {
-        callbacks.closed("Phòng đã đóng.");
-        return;
-      }
+      report();
+      if (!value) { callbacks.closed("Phòng đã đóng."); return; }
       expiryTimer = setTimeout(() => {
-        if (meta.expires > now()) return;
+        if (value.lastSeen + absenceLimit > now()) return;
         remove(path(code)).catch(() => {});
-        callbacks.closed("Phòng đã hết hạn.");
-      }, Math.max(50, meta.expires - now() + 100));
+        callbacks.closed("Phòng đã đóng do admin vắng mặt quá 1 giờ.");
+      }, Math.max(50, value.lastSeen + absenceLimit - now() + 120));
     });
-    observe("/online", value => { live = value === true; report(); });
     observe("/public", value => { publicState = value; render(); });
-    observe(privatePath + "/view", value => { personal = value; render(); });
+    observe(privatePath, value => {
+      if (value?.kicked) { callbacks.closed("Bạn đã bị admin mời ra khỏi phòng."); return; }
+      personal = value?.view;
+      if (joined && !personal) { callbacks.closed("Bạn đã rời phòng."); return; }
+      joined ||= !!personal;
+      render();
+    });
     unsubscribe.push(onValue(ref(db, ".info/connected"), report));
     return () => {
       disposed = true;
@@ -148,56 +207,66 @@ function makeClient(sdk, db, uid) {
   }
 
   async function coordinate(code, callbacks) {
-    const { nextRoom } = await import("./game.mjs?v=2");
+    const { nextRoom } = await import("./game.mjs");
     const roomRef = path(code);
-    const onlineRef = path(code, "/online");
+    const presenceRef = path(code, "/presence");
     let disposed = false;
     let timer;
+    let heartbeat;
     let working = false;
     let latest;
 
     function schedule() {
       clearTimeout(timer);
-      if (disposed || working || !connected || !latest?.meta) return;
+      if (disposed || working || !connected || !latest?.meta || !latest.presence) return;
       const command = Object.keys(latest.commands ?? {}).length > 0;
-      const due = Math.min(latest.meta.expires, latest.core.deadline ?? Infinity);
+      const due = Math.min(latest.presence.lastSeen + absenceLimit, latest.core.deadline ?? Infinity);
       if (command || due <= now()) {
         working = true;
-        runTransaction(roomRef, record => record ? nextRoom(record, now()) : undefined,
-          { applyLocally: false }).then(result => {
-          latest = result.snapshot.val();
-        }).catch(() => {
-          callbacks.connection("Chủ phòng đang kết nối lại với Firebase…");
-        }).finally(() => {
-          working = false;
-          if (!disposed) timer = setTimeout(schedule, 250);
-        });
+        runTransaction(roomRef, record => record ? nextRoom(record, now()) : undefined, { applyLocally: false })
+          .then(result => { latest = result.snapshot.val(); })
+          .catch(() => { callbacks.connection("Admin đang kết nối lại với Firebase."); })
+          .finally(() => { working = false; if (!disposed) timer = setTimeout(schedule, 250); });
       } else {
         timer = setTimeout(schedule, Math.max(50, due - now() + 25));
       }
     }
 
+    const beat = () => {
+      if (!disposed && connected) return set(presenceRef, { lastSeen: serverTimestamp(), online: true });
+    };
     const stopRoom = onValue(roomRef, snap => { latest = snap.val(); schedule(); });
     const stopConnection = onValue(ref(db, ".info/connected"), async snap => {
+      clearInterval(heartbeat);
       if (disposed || snap.val() !== true) return;
       try {
-        await onDisconnect(onlineRef).set(false);
-        if (!disposed) await set(onlineRef, true);
+        await onDisconnect(presenceRef).set({ lastSeen: serverTimestamp(), online: false });
+        if (disposed) return;
+        await beat();
+        if (!disposed) heartbeat = setInterval(() => beat()?.catch(() => {}), 30_000);
         schedule();
       } catch {
-        if (!disposed && latest?.meta) callbacks.connection("Chưa xác nhận được kết nối của chủ phòng.");
+        if (!disposed && latest?.meta) callbacks.connection("Chưa xác nhận được kết nối của admin.");
       }
     });
     return () => {
       disposed = true;
       clearTimeout(timer);
+      clearInterval(heartbeat);
       stopRoom();
       stopConnection();
+      onDisconnect(presenceRef).cancel().catch(() => {});
+      if (connected && latest?.meta) {
+        set(presenceRef, { lastSeen: serverTimestamp(), online: false }).catch(() => {});
+      }
     };
   }
 
   return {
-    enter, listen, send,
-    leave: session => session.owner ? remove(path(session.code)) : send(session.code, "leave")
+    uid, admin, enter, listen, send,
+    leave: session => session.owner ? Promise.resolve() : send(session.code, "leave"),
+    close: session => remove(path(session.code))
   };
 }
+
+

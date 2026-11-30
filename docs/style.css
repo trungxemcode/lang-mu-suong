@@ -40,3 +40,10 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 @media(prefers-reduced-motion:no-preference){button{transition:border-color .15s,background .15s}}
 #connection{color:var(--gold);margin:0 0 14px}#connection:empty{display:none}
 @media(max-width:720px){.joined button{white-space:nowrap}}
+#entry label:not(:first-child){margin-top:12px}
+#entry [value=create]{width:100%;margin-top:8px}
+#admin-signin,#admin-status{margin-top:12px}
+.danger{border-color:#895853;color:#ffbbb2;background:#382a30}
+.roster li>div{min-width:0;flex:1}
+.roster .kick{margin-left:auto;min-height:36px;padding:4px 7px;font-size:.86rem}
+#admin-form{margin-top:12px}#admin-email-submit{margin-top:8px}

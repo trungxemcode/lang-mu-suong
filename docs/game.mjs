@@ -1,5 +1,5 @@
 const MIN = 5;
-const MAX = 12;
+const MAX = 16;
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const durations = { night: 40_000, discussion: 60_000, vote: 30_000 };
@@ -201,7 +201,7 @@ function view(room, p, now) {
     events: room.events, messages: room.messages,
     players: room.players.filter(other => finished || room.deadline || present(other)).map(other => ({
       id: other.id, name: other.name, alive: active(other),
-      role: finished ? roles[other.role]?.[0] : undefined,
+      role: finished ? roles[other.role]?.[0] : undefined, left: !!other.left,
       ally: p.role === "shade" && other.role === "shade" && other !== p
     })),
     me: {
@@ -215,15 +215,15 @@ function view(room, p, now) {
 }
 
 
-const idleTime = 2 * 60 * 60 * 1000;
-const finishedTime = 5 * 60 * 1000;
+export const absentTime = 60 * 60 * 1000;
+
 const actionTime = 25_000;
 
-export function createRoom(code, owner, nickname, now) {
+export function createRoom(code, owner, nickname, now, salt, proof) {
   const host = member(owner, nickname);
   const record = {
-    meta: { owner, expires: now + idleTime },
-    core: { code, host: owner, players: [host], phase: "lobby", round: 0 },
+    meta: { owner, salt }, presence: { lastSeen: now },
+    core: { code, host: owner, proof, players: [host], phase: "lobby", round: 0 },
     private: {}
   };
   publish(record, now);
@@ -272,7 +272,7 @@ function publish(record, now) {
 }
 
 export function nextRoom(record, now) {
-  if (!record?.meta || record.meta.expires <= now) return null;
+  if (!record?.meta || !record.presence || record.presence.lastSeen + absentTime <= now) return null;
   const room = record.core;
   normalizeRoom(room);
   record.private ??= {};
@@ -284,6 +284,8 @@ export function nextRoom(record, now) {
     try {
       if (command.sent < now - actionTime) fail("Yêu cầu đã hết hạn. Hãy thử lại.");
       if (command.action === "join") {
+        if (room.blocked?.[uid]) fail("Bạn đã bị admin mời ra khỏi phòng.");
+        if (command.proof !== room.proof) fail("Sai mật khẩu phòng.");
         if (!p) {
           if (room.phase !== "lobby") fail("Ván đã bắt đầu.");
           if (room.players.filter(present).length >= MAX) fail("Phòng đã đầy.");
@@ -294,11 +296,21 @@ export function nextRoom(record, now) {
       } else {
         if (!p) fail("Phiên chơi đã kết thúc. Hãy vào lại bằng mã phòng.");
         if (command.action === "leave" && p.id === room.host) return null;
-        modify(room, p, command, now);
+        if (command.action === "kick") {
+          if (uid !== room.host) fail("Chỉ admin có thể kick người chơi.");
+          const target = room.players.find(other => other.id === command.target && other.id !== uid && present(other));
+          if (!target) fail("Người chơi đã rời phòng.");
+          modify(room, target, { action: "leave" }, now);
+          room.blocked ??= {};
+          room.blocked[target.id] = true;
+          record.private[target.id] = { kicked: true };
+        } else {
+          modify(room, p, command, now);
+        }
         if (command.action === "leave") delete record.private[uid];
         advance(room, now);
       }
-      record.meta.expires = now + (room.phase === "finished" ? finishedTime : idleTime);
+
       changed = true;
     } catch (error) {
       if (!error.status) throw error;
@@ -312,11 +324,12 @@ export function nextRoom(record, now) {
   if (!changed && !processed) return undefined;
   delete record.commands;
   if (changed) {
-    if (room.phase === "finished" && record.public?.phase !== "finished") record.meta.expires = now + finishedTime;
+
     publish(record, now);
   }
   return serializable(record);
 }
+
 
 
 

@@ -2,42 +2,57 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "rooms": {
+    "adminAccess": {
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'password' && root.child('adminAccess').val() === auth.token.email"
+    },
+    "roomsV2": {
       "$code": {
-        ".read": "auth != null && (!data.exists() || data.child('meta/owner').val() === auth.uid)",
-        ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && ((!data.exists() && newData.hasChildren(['meta','core','public','private']) && newData.child('meta/owner').val() === auth.uid) || (data.exists() && data.child('meta/owner').val() === auth.uid && (!newData.exists() || newData.child('meta/owner').val() === auth.uid)) || (data.exists() && !newData.exists() && data.child('meta/expires').val() <= now))",
+        ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'password' && root.child('adminAccess').val() === auth.token.email && (!data.exists() || data.child('meta/owner').val() === auth.uid)",
+        ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && (((auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'password' && root.child('adminAccess').val() === auth.token.email) && ((!data.exists() && newData.hasChildren(['meta','core','presence','public','private']) && newData.child('meta/owner').val() === auth.uid) || (data.child('meta/owner').val() === auth.uid && (!newData.exists() || (!(data.child('presence/lastSeen').val() <= now - 3600000) && newData.child('meta/owner').val() === auth.uid))))) || (data.exists() && !newData.exists() && data.child('presence/lastSeen').val() <= now - 3600000))",
         "meta": {
           ".read": "auth != null",
-          ".validate": "newData.hasChildren(['owner','expires']) && newData.child('owner').isString() && newData.child('expires').isNumber() && newData.child('expires').val() <= now + 7260000"
+          ".validate": "newData.hasChildren(['owner','salt']) && newData.child('owner').isString() && newData.child('salt').isString() && newData.child('salt').val().matches(/^[a-f0-9]{32}$/)"
+        },
+        "presence": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'password' && root.child('adminAccess').val() === auth.token.email && root.child('roomsV2').child($code).child('meta/owner').val() === auth.uid && root.child('roomsV2').child($code).child('presence/lastSeen').val() > now - 3600000 && newData.hasChildren(['lastSeen'])",
+          ".validate": "newData.child('lastSeen').isNumber() && newData.child('lastSeen').val() <= now + 5000 && (!data.exists() || newData.child('lastSeen').val() >= data.child('lastSeen').val()) && (newData.child('lastSeen').val() === data.child('lastSeen').val() || newData.child('lastSeen').val() >= now - 10000)",
+          "lastSeen": {
+            ".validate": "newData.isNumber()"
+          },
+          "online": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": false
+          }
         },
         "public": {
-          ".read": "auth != null && root.child('rooms').child($code).child('private').child(auth.uid).child('view').exists()"
+          ".read": "auth != null && root.child('roomsV2').child($code).child('presence/lastSeen').val() > now - 3600000 && root.child('roomsV2').child($code).child('private').child(auth.uid).child('view').exists()"
         },
         "private": {
           "$uid": {
             ".read": "auth != null && auth.uid === $uid"
           }
         },
-        "online": {
-          ".read": "auth != null && root.child('rooms').child($code).child('private').child(auth.uid).child('view').exists()",
-          ".write": "auth != null && root.child('rooms').child($code).child('meta/owner').val() === auth.uid",
-          ".validate": "newData.isBoolean()"
-        },
         "commands": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($code).child('meta/expires').val() > now && newData.exists() && (!data.exists() || newData.child('sent').val() > data.child('sent').val() + 300)",
-            ".validate": "newData.hasChildren(['id','action','sent']) && (newData.child('action').val() !== 'join' || newData.child('name').isString()) && (newData.child('action').val() !== 'chat' || newData.child('text').isString()) && ((newData.child('action').val() !== 'vote' && newData.child('action').val() !== 'night') || (newData.child('target').isString() && newData.child('round').isNumber()))",
+            ".write": "auth != null && auth.uid === $uid && root.child('roomsV2').child($code).child('presence/lastSeen').val() > now - 3600000 && newData.exists() && (!data.exists() || newData.child('sent').val() > data.child('sent').val() + 300) && ((newData.child('action').val() === 'join' && newData.child('proof').isString() && root.child('roomsV2').child($code).child('core/proof').val() === newData.child('proof').val() && !root.child('roomsV2').child($code).child('core/blocked').child($uid).exists()) || (newData.child('action').val().matches(/^(leave|vote|night|chat)$/) && root.child('roomsV2').child($code).child('private').child($uid).child('view').exists()))",
+            ".validate": "newData.hasChildren(['id','action','sent']) && (newData.child('action').val() !== 'join' || (newData.child('name').isString() && newData.child('proof').isString())) && (newData.child('action').val() !== 'chat' || newData.child('text').isString()) && (newData.child('action').val() !== 'kick' || newData.child('target').isString()) && ((newData.child('action').val() !== 'vote' && newData.child('action').val() !== 'night') || (newData.child('target').isString() && newData.child('round').isNumber()))",
             "id": {
               ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)"
             },
             "action": {
-              ".validate": "newData.isString() && newData.val().matches(/^(join|start|reset|leave|vote|night|chat)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(join|start|reset|leave|vote|night|chat|kick)$/)"
             },
             "sent": {
               ".validate": "newData.isNumber() && newData.val() > now - 25000 && newData.val() <= now + 5000"
             },
             "name": {
               ".validate": "newData.isString() && newData.val().length <= 44"
+            },
+            "proof": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/)"
             },
             "text": {
               ".validate": "newData.isString() && newData.val().length <= 400"
@@ -46,7 +61,7 @@
               ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5000"
             },
             "target": {
-              ".validate": "newData.isString() && newData.val().matches(/^([a-zA-Z0-9_-]{1,128}|skip)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9_-]{1,128}$/)"
             },
             "$other": {
               ".validate": false
@@ -57,3 +72,4 @@
     }
   }
 }
+
