@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dealRoles, playNight, recordNight, nightPanel, factionOf } from "../docs/roles.mjs";
+import { dealRoles, playNight, recordNight, nightPanel, factionOf, roleCard } from "../docs/roles.mjs";
 
 test("random decks fit all room sizes and respect exclusive factions", () => {
   const styles = new Set();
@@ -50,7 +50,7 @@ test("both Police factions block with the same rule while dark casting is separa
   assert.equal(target.uses, undefined);
   assert.equal(witness.uses, undefined);
   assert.equal(other.alive, false);
-  assert.equal(log.some(x => x.includes("Snitch")), false);
+  assert.equal(log.some(x => x.includes("Người Chỉ Điểm")), false);
   room.round++;
   assert.equal(nightPanel(room, light).targets.includes(target.id), false);
   assert.equal(nightPanel(room, dark).targets.includes(witness.id), false);
@@ -125,4 +125,16 @@ test("stationary lightning pierces protection and the third miss eliminates Sorc
   assert.ok(recordNight(misses, misses.players[0], "skill-safe--role-doctor"));
   playNight(misses, () => {});
   assert.equal(misses.players[0].alive, false);
+});
+
+test("role cards use Vietnamese, describe faction-specific goals and preserve a Mad cover", () => {
+  const [name, faction, mission, goal] = roleCard({ role: "doctor", faction: "light" });
+  assert.equal(name, "Thầy Thuốc");
+  assert.equal(faction, "Ánh Sáng");
+  assert.match(mission, /chọn một người khác/);
+  assert.match(goal, /loại Bóng Tối/);
+  assert.match(roleCard({ role: "police", faction: "dark" })[2], /chat mật/);
+  assert.match(roleCard({ role: "haunter", faction: "neutral" })[3], /bỏ phiếu loại/);
+  assert.deepEqual(roleCard({ role: "mad", cover: "doctor", faction: "light" }),
+    roleCard({ role: "doctor", faction: "light" }));
 });

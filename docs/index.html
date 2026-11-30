@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#171a22">
   <meta name="description" content="Làng Mù Sương là game suy luận xã hội online cho nhóm 5 đến 16 người.">
   <title>Làng Mù Sương</title>
-  <link rel="stylesheet" href="./style.css?v=layout-1">
-  <script type="module" src="./app.js?v=layout-1"></script>
+  <link rel="stylesheet" href="./style.css?v=role-reveal-1">
+  <script type="module" src="./app.js?v=role-reveal-1"></script>
 </head>
 <body>
   <header class="top"><a href="./" class="brand"><span aria-hidden="true">◈</span> Làng Mù Sương</a><span class="tag">5–16 người</span></header>
@@ -49,6 +49,23 @@
     <section id="room" hidden>
       <div class="room-head"><div><span class="eyebrow">PHÒNG</span><h1 id="room-code"></h1></div><div class="toolbar"><button id="invite">Sao chép lời mời</button><button id="leave" class="quiet">Rời phòng</button><button id="close-room" class="danger" hidden>Đóng phòng</button></div></div>
       <p class="error" id="room-error" role="status"></p><aside id="morning-report" class="panel" hidden><h2>Báo cáo riêng</h2><ul id="morning-lines" class="log"></ul><button id="dismiss-morning" type="button">Đóng báo cáo</button></aside><p id="connection" role="status"></p>
+      <section id="role-reveal" class="role-reveal" aria-labelledby="reveal-role" hidden>
+        <div class="role-reveal-art" aria-hidden="true">
+          <div class="role-emblem"><span id="reveal-emblem">✦</span></div>
+        </div>
+        <div class="role-reveal-content">
+          <p class="eyebrow">Chúc mừng! Bạn là</p>
+          <h2 id="reveal-role"></h2>
+          <p id="reveal-faction" class="role-faction"></p>
+          <div class="role-instructions">
+            <h3>Nhiệm vụ của bạn</h3>
+            <p id="reveal-mission"></p>
+            <h3>Bạn sẽ thắng khi</h3>
+            <p id="reveal-win"></p>
+          </div>
+          <p id="reveal-timer" class="reveal-timer"></p>
+        </div>
+      </section>
       <div class="room-grid">
         <div class="main-column">
           <section id="phase-panel" class="panel phase" aria-labelledby="phase-title">
@@ -58,7 +75,7 @@
             <div id="actions" class="actions"></div>
           </section>
           <section class="panel"><h2 id="roster-title">Người chơi</h2><ul id="house-grid" class="roster house-grid"></ul></section>
-          <section class="panel" id="role-panel" hidden><span class="eyebrow">VAI CỦA BẠN</span><h2 id="role-title"></h2><p id="role-info"></p><ul id="intel" class="log"></ul></section>
+          <section class="panel" id="role-panel" hidden><span class="eyebrow">VAI CỦA BẠN</span><h2 id="role-title"></h2><p id="role-info"></p><p id="role-win"></p><ul id="intel" class="log"></ul></section>
         </div>
         <aside class="side-column">
           <section class="panel"><h2 id="chat-title">Trò chuyện</h2><ul id="messages" class="log messages" aria-label="Tin nhắn"></ul>

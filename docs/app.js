@@ -1,6 +1,6 @@
 import { timingFields, roomTimings } from "./timings.mjs?v=timings-1";
 import { createNightEffects } from "./night-fx.js?v=timings-1";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=timings-1";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=role-reveal-1";
 prepare();
 const $ = id => document.getElementById(id);
 const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"));
@@ -54,6 +54,7 @@ function update(key, value, render) {
 
 const phases = {
   lobby: ["Phòng chờ", "Gửi mã hoặc lời mời cho bạn bè. Chủ phòng có thể bắt đầu khi đủ 5 người."],
+  preparation: ["Chuẩn bị vào ván", "Đọc thẻ vai của bạn. Hết giờ chuẩn bị, game sẽ vào Đêm 1."],
   night: ["Đêm xuống", "Các vai có năng lực sẽ chọn mục tiêu bí mật."],
   replay: ["Đêm đang khép lại", "Lựa chọn đã khóa. Kết quả sẽ được công bố khi trời sáng."],
   discussion: ["Trời sáng", "Đọc nhật ký rồi cùng trao đổi manh mối trước khi bỏ phiếu."],
@@ -65,6 +66,7 @@ function clock() {
   if (!state?.deadline) { $("clock").textContent = ""; return; }
   const seconds = Math.max(0, Math.ceil((state.deadline - state.now - (performance.now() - receivedAt)) / 1000));
   $("clock").textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  if (state.phase === "preparation") $("reveal-timer").textContent = "Đêm 1 bắt đầu sau " + seconds + " giây";
 }
 
 function actionGroup(title, choices, selected, onSelect, selectField) {
@@ -120,6 +122,29 @@ function drawActions(next) {
       target => command("vote", { target, round: next.round })));
     $("actions").replaceChildren(...groups);
   });
+}
+
+function drawRole(next) {
+  const role = next.me.role;
+  const preparing = next.phase === "preparation";
+  const card = $("role-reveal");
+  const entering = preparing && role && card.hidden;
+  card.hidden = !(preparing && role);
+  $("role-panel").hidden = !role || preparing;
+  if (!role) return;
+  const [name, faction, mission, goal, key] = role;
+  $("role-title").textContent = name + " · " + faction;
+  $("role-info").textContent = mission;
+  $("role-win").textContent = goal ?? "";
+  if (preparing) {
+    card.dataset.faction = key ?? "";
+    $("reveal-emblem").textContent = { light: "☀", dark: "☾", neutral: "◈" }[key] ?? "✦";
+    $("reveal-role").textContent = name;
+    $("reveal-faction").textContent = "Phe " + faction;
+    $("reveal-mission").textContent = mission;
+    $("reveal-win").textContent = goal ?? "";
+    if (entering) card.scrollIntoView({ block: "nearest" });
+  }
 }
 
 function draw(next) {
@@ -192,11 +217,7 @@ function draw(next) {
     $("morning-lines").replaceChildren(...report.map(item));
   });
   drawActions(next);
-  $("role-panel").hidden = !next.me.role;
-  if (next.me.role) {
-    $("role-title").textContent = next.me.role[0] + " · " + next.me.role[1];
-    $("role-info").textContent = next.me.role[2];
-  }
+  drawRole(next);
   update("intel", next.me.intel, () => $("intel").replaceChildren(...next.me.intel.map(item)));
   update("events", next.events, () => $("events").replaceChildren(...(next.events.length ? next.events : ["Sự kiện trong ván sẽ hiện tại đây."]).slice().reverse().map(item)));
   const channel = next.me.secretChat ? "dark" : "day";
@@ -218,7 +239,7 @@ function draw(next) {
   });
   $("chat").hidden = !next.me.canChat;
   $("chat-hint").hidden = next.me.canChat;
-  $("chat-hint").textContent = next.me.alive ? "Trò chuyện mở lại vào ban ngày." : "Người bị loại có thể theo dõi cuộc trò chuyện.";
+  $("chat-hint").textContent = next.phase === "preparation" ? "Hãy dành thời gian này để đọc kỹ vai của bạn." : next.me.alive ? "Trò chuyện mở lại vào ban ngày." : "Người bị loại có thể theo dõi cuộc trò chuyện.";
 }
 
 

@@ -1,27 +1,37 @@
 export const factions = { light: "Ánh Sáng", dark: "Bóng Tối", neutral: "Trung lập" };
 const roles = {
-  village: ["Dân Làng", "Tìm Bóng Tối qua thảo luận và bỏ phiếu."],
-  doctor: ["Doctor", "Bảo vệ một người khác khỏi đòn thường trong đêm."],
-  mad: ["Mad / Insane", "Thuộc Ánh Sáng và tin mình giữ một vai khác."],
-  police: ["Police", "Chặn hành động đêm của một người. Không chọn lại cùng người hai đêm liên tiếp."],
-  lookout: ["Lookout", "Canh một nhà để biết ai đã ghé trong đêm."],
-  investigator: ["Investigator", "Xem danh sách các vai có thể có của một người."],
-  trapper: ["Trapper", "Đặt bẫy để hủy hành động của người ghé nhà đầu tiên."],
-  tracker: ["Tracker", "Theo dấu một người để biết họ đã đến nhà nào."],
-  snitch: ["Snitch", "Công bố vai của một người cho cả làng. Dùng một lần mỗi ván."],
-  provoker: ["Provoker", "Cộng hai phiếu bất lợi cho một người trong ngày tiếp theo. Dùng một lần mỗi ván."],
-  cleaner: ["Cleaner", "Che vai của người được chọn nếu họ bị loại trong đêm này hoặc phiên bỏ phiếu kế tiếp."],
-  blamer: ["Blamer", "Gán một vai Bóng Tối giả cho mục tiêu khi vai của họ bị điều tra hoặc công bố."],
-  survivor: ["Survivor", "Bật khiên tự bảo vệ, tối đa ba lần. Cùng thắng nếu còn sống cuối ván."],
-  serial: ["Serial Killer", "Có thể hạ một người mỗi hai đêm. Sống một mình để thắng."],
-  thief: ["Thief", "Thử hạ một người đúng một lần. Nếu thành công, nhận vai và phe của người đó. Sống đến cuối nếu vẫn là Thief."],
-  sorcerer: ["Sorcerer", "Đoán đúng vai sẽ hạ mục tiêu xuyên khiên. Đoán sai lần thứ ba sẽ tự bị loại."],
-  haunter: ["Haunter", "Đặt nến tại một nhà. Thắng nếu tự bị bỏ phiếu loại và có thể ám mục tiêu đã đánh dấu vào đêm sau."],
-  shade: ["Kẻ Dập Đèn", "Bỏ phiếu hạ sát cùng Bóng Tối mỗi đêm."],
-  keeper: ["Người Giữ Lửa", "Chọn một người để bảo vệ trong đêm."],
-  courier: ["Người Đưa Tin", "Dự đoán người bị bỏ phiếu loại và sống đến cuối để cùng thắng."],
-  bell: ["Người Gác Chuông", "Đánh dấu một người để công bố phe nếu họ bị loại trong đêm."]
+  village: ["Dân Làng", "Ban đêm bạn ở nhà. Ban ngày hãy so sánh lời kể, tìm điểm mâu thuẫn và bỏ phiếu loại người bạn nghi thuộc Bóng Tối."],
+  doctor: ["Thầy Thuốc", "Mỗi đêm chọn một người khác để bảo vệ khỏi đòn hạ sát thường. Bạn không thể tự cứu mình. Sáng hôm sau, bạn nhận báo cáo nếu đã cứu được mục tiêu. Đòn sét và đòn ám của Hồn Ma xuyên qua bảo vệ."],
+  mad: ["Người Mộng Du", "Bạn được cấp thẻ của một vai Ánh Sáng khác và thao tác theo kỹ năng trên thẻ đó."],
+  police: ["Người Khóa Cửa", "Mỗi đêm chọn một người để khóa cửa, ngăn họ rời nhà làm nhiệm vụ. Bạn không được khóa cùng người hai đêm liên tiếp. Kỹ năng tại chỗ và Sát Nhân vẫn hoạt động. Nếu bạn và Thợ Bẫy chọn chéo nhau, cả hai kỹ năng triệt tiêu."],
+  lookout: ["Người Canh Nhà", "Mỗi đêm chọn một nhà để theo dõi. Báo cáo sáng hôm sau cho biết số người ghé, tên và màu của họ. Bạn không thấy Sát Nhân và thường không thấy Người Mộng Du. Người Mộng Du mang thẻ Thầy Thuốc vẫn có thể bị nhìn thấy."],
+  investigator: ["Điều Tra Viên", "Mỗi đêm chọn một người để điều tra. Bạn nhận ba vai có thể xảy ra. Nếu mục tiêu đã bị gán tội, danh sách chứa vai Bóng Tối giả thay cho vai thật. Vai xuất hiện trong báo cáo không tự xác nhận phe của người đó."],
+  trapper: ["Thợ Bẫy", "Mỗi đêm đặt bẫy tại nhà một người. Người ghé đầu tiên đủ điều kiện sẽ mắc bẫy và mất hành động. Bẫy đặt trước khi khóa cửa. Sát Nhân và Người Mộng Du không kích hoạt bẫy thật."],
+  tracker: ["Người Lần Dấu", "Mỗi đêm chọn một người để theo dõi dấu chân. Báo cáo cho biết họ đã tới nhà nào. Bạn có thể lần dấu Người Mộng Du, nhưng Sát Nhân không để lại dấu."],
+  snitch: ["Người Chỉ Điểm", "Một lần mỗi ván, chọn một người vào ban đêm để công bố tên vai của họ với cả làng khi trời sáng. Nếu họ đã bị gán tội, cả làng sẽ thấy vai giả. Biết tên vai chưa chắc biết phe."],
+  provoker: ["Người Khiêu Khích", "Một lần mỗi ván, chọn một người vào ban đêm. Phiên bỏ phiếu kế tiếp, người đó bắt đầu với hai phiếu bất lợi. Các phiếu này được cộng cùng phiếu do người chơi bỏ."],
+  cleaner: ["Kẻ Xóa Dấu", "Mỗi đêm chọn một người. Nếu họ bị loại trong đêm đó hoặc ở phiên bỏ phiếu kế tiếp, vai công bố sẽ là Không rõ. Dấu che vai được ưu tiên khi người đó cũng đã bị gán tội."],
+  blamer: ["Kẻ Gán Tội", "Mỗi đêm chọn một người để gán cho họ một vai Bóng Tối giả. Dấu này tồn tại đến hết ván và có thể đánh lạc hướng báo cáo điều tra, Người Chỉ Điểm hoặc kết quả công bố khi mục tiêu bị loại."],
+  survivor: ["Người Sống Sót", "Bạn có ba lượt dựng khiên cho mình. Hãy giữ khiên cho những đêm bạn dễ bị nhắm tới. Khiên chặn đòn thường, nhưng sét và đòn ám của Hồn Ma vẫn xuyên qua."],
+  serial: ["Sát Nhân", "Chọn một mục tiêu để hạ sát. Sau mỗi lần ra tay, bạn phải nghỉ một đêm. Bạn vượt qua khóa cửa và bẫy, đồng thời không bị phát hiện bởi Người Canh Nhà hay Người Lần Dấu. Thầy Thuốc và khiên vẫn có thể cứu mục tiêu của bạn."],
+  thief: ["Kẻ Trộm Vai", "Bạn có một lượt ám sát duy nhất và có thể để dành. Nếu đòn của bạn trực tiếp loại mục tiêu và bạn còn sống, bạn nhận vai và phe của người đó. Đòn bị chặn, dính bẫy hoặc gặp bảo vệ có thể khiến bạn mất cơ hội."],
+  sorcerer: ["Pháp Sư", "Chọn một người và đoán vai thật của họ. Đoán đúng thì sét loại mục tiêu, xuyên qua mọi bảo vệ. Sai lần thứ ba sẽ khiến chính bạn bị loại. Bạn có thể bỏ qua khi chưa đủ manh mối."],
+  haunter: ["Hồn Ma", "Mỗi đêm đặt hoặc đổi nến sang nhà một người. Nếu ban ngày cả làng bỏ phiếu loại bạn, đêm kế tiếp bạn ám mục tiêu đã đánh dấu nếu họ còn sống. Đòn ám xuyên qua bảo vệ."],
+  shade: ["Kẻ Dập Đèn", "Bỏ phiếu hạ sát cùng phe Bóng Tối mỗi đêm."],
+  keeper: ["Người Giữ Lửa", "Chọn một người để bảo vệ khỏi đòn thường trong đêm."],
+  courier: ["Người Đưa Tin", "Chọn người mà bạn dự đoán sẽ bị bỏ phiếu loại vào ngày kế tiếp."],
+  bell: ["Người Gác Chuông", "Chọn một người để đánh dấu trong đêm."]
 };
+
+const neutralGoals = {
+  survivor: "Bạn cùng thắng nếu còn sống khi ván kết thúc.",
+  serial: "Bạn thắng khi là người duy nhất còn sống.",
+  thief: "Nếu vẫn giữ vai Kẻ Trộm Vai, bạn cùng thắng khi còn sống đến cuối. Nếu cướp được vai, bạn theo điều kiện thắng của vai và phe mới.",
+  sorcerer: "Bạn thắng khi là người duy nhất còn sống.",
+  haunter: "Bạn thắng nếu bị cả làng bỏ phiếu loại vào ban ngày.",
+  courier: "Bạn cùng thắng nếu từng dự đoán đúng người bị bỏ phiếu loại và còn sống đến cuối."
+};
+
 const dual = ["police", "lookout", "investigator", "trapper", "tracker", "provoker"];
 const nativeDark = ["cleaner", "blamer"];
 const clues = ["lookout", "investigator", "tracker"];
@@ -88,7 +98,17 @@ export function roleName(role) { return roles[role]?.[0] ?? "Không rõ"; }
 export function roleCard(player) {
   if (!player.role) return undefined;
   const display = player.cover ?? player.role;
-  return [roleName(display), factions[factionOf(player)], roles[display]?.[1]];
+  const faction = factionOf(player);
+  const description = roles[display]?.[1] ?? "";
+  const extra = faction === "dark"
+    ? " Ban đêm bạn có kênh chat mật và một phiếu để chọn mục tiêu hạ sát chung của phe. Nếu hòa phiếu hạ sát, phe bỏ lượt."
+    : "";
+  const goal = faction === "dark"
+    ? "Phe bạn thắng khi số người Bóng Tối còn sống bằng hoặc vượt số người còn lại, sau khi các vai Trung lập có thể hạ sát độc lập đã bị loại."
+    : faction === "light"
+      ? "Phe bạn thắng khi còn ít nhất một người Ánh Sáng và đã loại Bóng Tối cùng các vai Trung lập có thể hạ sát độc lập."
+      : neutralGoals[display];
+  return [roleName(display), factions[faction], description + extra, goal, faction];
 }
 
 export function alive(p) { return p.alive && !p.left; }
@@ -188,7 +208,7 @@ function reportFindings(room, action, visits, log, show) {
     if (!makeBelieve) {
       room.snitches ??= [];
       room.snitches.push({ kind: "snitch", target: target.id, label: result });
-      log(`Snitch công bố vai của ${target.name}: ${result}.`);
+      log(`Người Chỉ Điểm công bố vai của ${target.name}: ${result}.`);
     }
   }
   appendIntel(actor, `Đêm ${room.round} · ${target.name}: ${result}.`);

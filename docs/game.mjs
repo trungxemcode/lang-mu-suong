@@ -1,5 +1,5 @@
 import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor,
-  nightPanel, recordNight, playNight } from "./roles.mjs?v=night-1";
+  nightPanel, recordNight, playNight } from "./roles.mjs?v=role-reveal-1";
 import { roomTimings } from "./timings.mjs?v=timings-1";
 
 const MIN = 5;
@@ -7,6 +7,7 @@ const MAX = 16;
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const voteDuration = 30_000;
+const preparationDuration = 30_000;
 function randomIndex(count) {
   const limit = 4294967296 - 4294967296 % count;
   let value;
@@ -37,7 +38,8 @@ function log(room, text) { room.events = [...room.events.slice(-11), text]; }
 function setPhase(room, phase, now) {
   room.phase = phase;
   const seconds = roomTimings(room.timings)[phase];
-  const duration = phase === "vote" ? voteDuration : (seconds ?? 0) * 1000;
+  const duration = phase === "preparation" ? preparationDuration :
+    phase === "vote" ? voteDuration : (seconds ?? 0) * 1000;
   room.deadline = duration ? now + duration : null;
   room.phaseStartedAt = now;
 }
@@ -66,7 +68,7 @@ function begin(room, now) {
   Object.assign(room, { round: 1, morning: [], morningReports: {}, winner: null, couriers: [], actions: {}, kills: {}, votes: {},
     penalties: {}, concealed: {}, darkChat: [], events: [], messages: [] });
   log(room, "Đèn trong làng tắt dần. Đêm đầu tiên bắt đầu.");
-  setPhase(room, "night", now);
+  setPhase(room, "preparation", now);
 }
 
 function resolveNight(room, now) {
@@ -151,7 +153,10 @@ function advance(room, now) {
   if (!room.deadline) return false;
   const actors = room.players.filter(active);
 
-  if (room.phase === "night" && now >= room.deadline) {
+  if (room.phase === "preparation" && now >= room.deadline) {
+    log(room, "Đèn trong làng tắt dần. Đêm 1 bắt đầu.");
+    setPhase(room, "night", now);
+  } else if (room.phase === "night" && now >= room.deadline) {
     resolveNight(room, now);
   } else if (room.phase === "replay" && now >= room.deadline) {
     finishNight(room, now);
@@ -186,7 +191,7 @@ function modify(room, p, input, now) {
       else if (room.phase === "finished") p.left = true;
       else room.players = room.players.filter(other => other !== p);
       if (host) room.host = room.players.find(present)?.id ?? null;
-      if (inMatch && room.phase !== "replay") checkWinner(room, now);
+      if (inMatch && !["preparation", "replay"].includes(room.phase)) checkWinner(room, now);
       break;
     case "night":
       if (room.round !== input.round || !recordNight(room, p, input.target)) fail("Lựa chọn đêm không hợp lệ.");
@@ -199,6 +204,7 @@ function modify(room, p, input, now) {
       break;
     }
     case "chat": {
+      if (room.phase === "preparation") fail("Hãy đọc thẻ vai trong thời gian chuẩn bị.");
       if (room.phase === "replay") fail("Chờ công bố kết quả buổi sáng.");
       const privateChat = room.phase === "night";
       if ((input.target === "dark") !== privateChat || (privateChat && input.round !== room.round)) fail("Kênh trò chuyện đã đổi.");
@@ -235,7 +241,7 @@ function view(room, p, now) {
       id: p.id, alive: active(p), role: roleCard(p), intel: p.intel ?? [],
       canAct: active(p) && room.phase === "vote",
       selected: room.votes[p.id] ?? null,
-      canChat: !room.deadline || (active(p) && !["night", "replay"].includes(room.phase)) || secretChat,
+      canChat: !room.deadline || (active(p) && !["preparation", "night", "replay"].includes(room.phase)) || secretChat,
       night: nightPanel(room, p),
       secretChat,
       replay: room.phase === "replay" ? room.replayEffects?.[p.id] : undefined,

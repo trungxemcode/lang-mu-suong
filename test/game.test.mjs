@@ -29,6 +29,20 @@ test("five mobile clients can join, act privately and finish a match", () => {
   assert.equal(room.private.outsider.view, undefined);
   assert.equal(room.public.players.length, 5);
   assert.equal(send("host", "start").ok, true);
+  assert.equal(room.public.phase, "preparation");
+  assert.equal(room.public.deadline - now, 30_000);
+  for (const player of room.core.players) {
+    const view = room.private[player.id].view;
+    assert.equal(view.role.length, 5);
+    assert.ok(view.role[0] && view.role[1] && view.role[2] && view.role[3]);
+    assert.equal(view.canChat, false);
+    assert.equal(view.night, undefined);
+  }
+  assert.ok(room.public.players.every(p => !p.role && !p.ally));
+  assert.equal(send("host", "night", { target: "skill-skip", round: 1 }).ok, false);
+  assert.equal(nextRoom(room, room.public.deadline - 1), undefined);
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
   assert.equal(room.public.phase, "night");
   assert.ok(room.public.players.every(p => !p.role && !p.ally));
   const shade = room.core.players.find(p => p.faction === "dark").id;
@@ -132,6 +146,11 @@ test("custom room timing drives each phase and persists across matches", () => {
     run({ [id]: { id, action: "join", name: id, proof: "proof", sent: now } });
   }
   run({ host: { id: "s", action: "start", sent: now } });
+  assert.equal(room.public.phase, "preparation");
+  assert.equal(room.public.deadline - room.public.phaseStartedAt, 30000);
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
+  assert.equal(room.public.phase, "night");
   assert.equal(room.public.deadline - room.public.phaseStartedAt, 18000);
   now = room.public.deadline;
   room = wire(nextRoom(room, now));
@@ -153,6 +172,11 @@ test("custom room timing drives each phase and persists across matches", () => {
   run({ host: { id: "r", action: "reset", sent: now } });
   run({ host: { id: "s", action: "start", sent: now } });
   assert.deepEqual(room.core.timings, timings);
+  assert.equal(room.public.phase, "preparation");
+  assert.equal(room.public.deadline - room.public.phaseStartedAt, 30000);
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
+  assert.equal(room.public.phase, "night");
   assert.equal(room.public.deadline - room.public.phaseStartedAt, 18000);
 });
 
@@ -169,5 +193,9 @@ test("room timing bounds reject invalid overrides and old rooms use defaults", (
   }
   room.commands = { host: { id: "s", action: "start", sent: now } };
   room = wire(nextRoom(room, now));
-  assert.equal(room.public.deadline - now, 30_000);
+  assert.equal(room.public.phase, "preparation");
+  room = wire(nextRoom(room, room.public.deadline));
+  assert.equal(room.public.phase, "night");
+  assert.equal(room.public.deadline - room.public.phaseStartedAt, 30_000);
+
 });

@@ -44,3 +44,8 @@ Hai vai Police và Trapper chọn chéo nhau sẽ triệt tiêu. Sorcerer bị l
 Hiệu ứng mang dữ liệu kín được gửi riêng cho tài khoản có quyền nhìn thấy.
 Hết replay, cả phòng nhận nhật ký sáng, danh tính được công bố và kết quả
 Snitch. Người có báo cáo điều tra hoặc cảnh báo riêng nhận thông báo cá nhân.
+
+Khi bấm bắt đầu, người chơi nhận riêng một thẻ vai tiếng Việt gồm phe, nhiệm vụ
+và điều kiện thắng. Pha chuẩn bị 30 giây tự động chuyển sang Đêm 1. Trong thời
+gian chuẩn bị chưa mở chọn kỹ năng hay chat phe. Giờ chuẩn bị độc lập với thời
+gian chọn kỹ năng ban đêm do admin cấu hình.
