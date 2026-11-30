@@ -1,4 +1,4 @@
-# Làng Mù Sương
+# Làng Mù Co
 
 Game suy luận xã hội cho 5–16 người, chạy trên GitHub Pages với Firebase Realtime Database.
 
