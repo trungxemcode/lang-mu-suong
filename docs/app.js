@@ -1,7 +1,7 @@
-import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=role-roster-1";
+import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=dark-actions-1";
 import { timingFields, roomTimings } from "./timings.mjs?v=timings-1";
 import { createNightEffects } from "./night-fx.js?v=night-priority-1";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=role-roster-1";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=dark-actions-1";
 const $ = id => document.getElementById(id);
 const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"), $("visitor-summary"));
 const params = new URL(location.href).searchParams;
@@ -118,8 +118,9 @@ function drawActions(next) {
     targets: new Set(night.targets ?? []), selected: night.skillSelected, guesses: night.guesses
   });
   if (night?.kill) actions.push({
-    id: "kill", title: "Hạ sát", hint: "Chạm vào nhà để chọn mục tiêu hạ sát.",
-    targets: targets(eligible.filter(p => !p.ally)), selected: night.killSelected
+    id: "kill", title: "Hạ sát",
+    hint: night.canChooseKill === false ? "Đã đủ người đi hạ sát. Hãy chọn kỹ năng riêng." : "Chạm vào nhà để chọn mục tiêu hạ sát.",
+    targets: targets(night.canChooseKill === false ? [] : eligible.filter(p => !p.ally)), selected: night.killSelected
   });
   if (canAct) actions.push({
     id: "vote", title: "Bỏ phiếu", hint: "Chạm vào nhà để bỏ phiếu.",
@@ -132,6 +133,12 @@ function drawActions(next) {
   });
   if (!actions.some(action => action.id === houseActionMode)) houseActionMode = actions[0]?.id;
   $("house-actions").hidden = actions.length === 0;
+  const teamHint = $("dark-action-status");
+  teamHint.hidden = !night?.kill || !night.strikeLimit;
+  if (!teamHint.hidden) {
+    teamHint.textContent = `Đi hạ sát ${night.strikeCount}/${night.strikeLimit} · ` +
+      (night.canCombine ? "Bạn được dùng cả kỹ năng riêng." : "Mỗi người chọn hạ sát hoặc dùng kỹ năng.");
+  }
   update("actionModes", actions.map(action => action.id), () => {
     $("house-action-modes").replaceChildren(...(actions.length > 1 ? actions.map(action => {
       const mode = button(action.title, () => {
@@ -378,7 +385,7 @@ async function openDemo() {
   if (busy || demo) return;
   busy = true;
   try {
-    const { createDemo } = await import("./demo.mjs?v=role-roster-1");
+    const { createDemo } = await import("./demo.mjs?v=dark-actions-1");
     generation++;
     stopListening?.();
     stopListening = undefined;

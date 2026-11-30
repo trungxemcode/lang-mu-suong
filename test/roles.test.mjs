@@ -11,8 +11,8 @@ test("skill roles pair with Mad covers and preserve faction sizes", () => {
     const special = deck.filter(p => p.faction === "light" && skills.includes(p.role));
     const covers = deck.filter(p => p.role === "mad").map(p => p.cover);
     assert.equal(deck.length, count);
-    assert.equal(dark.length, count < 7 ? 1 : 2);
-    assert.equal(neutral.length, count === 5 ? 0 : count === 6 || count % 2 ? 1 : 2);
+    assert.equal(dark.length, count >= 15 ? 3 : count < 7 ? 1 : 2);
+    assert.equal(neutral.length, count < 7 ? count - 5 : 2 - (count - dark.length) % 2);
     assert.deepEqual(special.map(p => p.role).sort(), covers.sort());
     assert.equal(special.length + covers.length + dark.length + neutral.length, count);
     assert.ok(neutral.every(p => ["serial", "thief", "sorcerer"].includes(p.role)));
@@ -53,18 +53,25 @@ test("both Police factions block with the same rule while dark casting is separa
   assert.equal(nightPanel(room, dark).targets.includes(witness.id), false);
 });
 
-test("team ties cause no kill and a Thief takes a vacant dark slot", () => {
+test("two dark attacks resolve independently and Thief takes a vacant dark slot", () => {
   const darkA = person("darkA", "cleaner", "dark");
   const darkB = person("darkB", "blamer", "dark");
   const darkC = person("darkC", "police", "dark");
   const thief = person("thief", "thief", "neutral");
   const others = [person("a", "village"), person("b", "village")];
   const room = match([darkA, darkB, darkC, thief, ...others]);
+  assert.ok(recordNight(room, darkA, "skill-a"));
   assert.ok(recordNight(room, darkA, "kill-a"));
+  assert.equal(room.actions[darkA.id], undefined);
   assert.ok(recordNight(room, darkB, "kill-b"));
+  assert.equal(nightPanel(room, darkC).canChooseKill, false);
+  assert.equal(recordNight(room, darkC, "kill-a"), false);
+  assert.ok(recordNight(room, darkC, "skill-a"));
   assert.ok(recordNight(room, thief, "skill-darkA"));
   playNight(room, () => {});
-  assert.ok(others.every(p => p.alive));
+  assert.ok(others.every(p => !p.alive));
+  assert.equal(others[0].hiddenRole, false);
+  assert.ok(darkC.lastPoliceTarget === others[0].id);
   assert.equal(darkA.alive, false);
   assert.equal(thief.role, "cleaner");
   assert.equal(factionOf(thief), "dark");
@@ -105,7 +112,22 @@ test("an officer already locked cannot lock another door or join the dark strike
   assert.equal(patient.alive, false);
 });
 
-test("two actions by the same visitor count as one guest", () => {
+test("with two shadows switching to a skill releases the attack slot", () => {
+  const first = person("first", "cleaner", "dark");
+  const second = person("second", "blamer", "dark");
+  const target = person("target", "doctor");
+  const room = match([first, second, target]);
+  assert.ok(recordNight(room, first, "kill-target"));
+  assert.ok(recordNight(room, first, "skill-target"));
+  assert.equal(room.kills[first.id], undefined);
+  assert.ok(recordNight(room, second, "kill-target"));
+  assert.equal(nightPanel(room, first).strikeCount, 1);
+  playNight(room, () => {});
+  assert.equal(target.alive, false);
+  assert.equal(target.hiddenRole, true);
+});
+
+test("a lone shadow can use a skill and kill, counting as one guest", () => {
   const actor = person("actor", "cleaner", "dark");
   const patient = person("patient", "village");
   const room = match([actor, patient]);

@@ -17,7 +17,7 @@ const roles = {
   thief: ["Kẻ Trộm Vai", "Bạn có một lượt ám sát duy nhất và có thể để dành. Nếu đòn của bạn trực tiếp loại mục tiêu và bạn còn sống, bạn nhận vai và phe của người đó. Gặp bảo vệ vẫn tính là đã dùng lượt. Bị khóa cửa thì giữ lượt cho đêm sau."],
   sorcerer: ["Pháp Sư", "Chọn một người và đoán vai thật của họ. Đoán đúng thì sét loại mục tiêu, xuyên qua mọi bảo vệ. Bạn được sai một lần. Đoán sai lần thứ hai thì chính bạn bị loại. Bạn có thể bỏ qua khi chưa đủ manh mối."],
   haunter: ["Hồn Ma", "Mỗi đêm đặt hoặc đổi nến sang nhà một người. Nếu ban ngày cả làng bỏ phiếu loại bạn, đêm kế tiếp bạn ám mục tiêu đã đánh dấu nếu họ còn sống. Đòn ám xuyên qua bảo vệ."],
-  shade: ["Kẻ Dập Đèn", "Bỏ phiếu hạ sát cùng phe Bóng Tối mỗi đêm."],
+  shade: ["Kẻ Dập Đèn", "Chọn mục tiêu hạ sát ban đêm."],
   keeper: ["Người Giữ Lửa", "Chọn một người để bảo vệ khỏi đòn thường trong đêm."],
   courier: ["Người Đưa Tin", "Chọn người mà bạn dự đoán sẽ bị bỏ phiếu loại vào ngày kế tiếp."],
   bell: ["Người Gác Chuông", "Chọn một người để đánh dấu trong đêm."]
@@ -77,8 +77,8 @@ export function restoreVillageSkills(skills) {
 
 export function villageLineup(size, skills) {
   const pool = selectVillageSkills(skills);
-  const dark = size >= 7 ? 2 : 1;
-  const neutral = size < 7 ? size - 5 : 2 - size % 2;
+  const dark = size >= 15 ? 3 : size >= 7 ? 2 : 1;
+  const neutral = size < 7 ? size - 5 : 2 - (size - dark) % 2;
   const pairs = (size - dark - neutral) / 2;
   return {
     skills: Array.from({ length: pairs }, (_, index) => pool[index % pool.length]),
@@ -117,7 +117,7 @@ export function roleCard(player) {
   const faction = factionOf(player);
   const description = roles[display]?.[1] ?? "";
   const extra = faction === "dark"
-    ? " Ban đêm bạn có kênh chat mật và một phiếu để chọn mục tiêu hạ sát chung của phe. Nếu hòa phiếu hạ sát, phe bỏ lượt."
+    ? " Ban đêm phe bạn có chat mật và tối đa hai người đi hạ sát. Mỗi người chọn hạ sát một mục tiêu hoặc dùng kỹ năng riêng. Nếu bạn là Bóng Tối duy nhất còn sống, bạn được làm cả hai và chỉ hạ sát tối đa một mục tiêu."
     : "";
   const goal = faction === "dark"
     ? "Phe bạn thắng khi số người Bóng Tối còn sống bằng hoặc vượt số người còn lại, sau khi các vai Trung lập có thể hạ sát độc lập đã bị loại."
@@ -142,11 +142,23 @@ export function canUseSkill(player, round) {
   return true;
 }
 
+function committedStrikes(room) {
+  const targets = new Map(room.players.filter(alive).map(p => [p.id, p]));
+  return [...targets.values()].flatMap(actor => {
+    const target = targets.get(room.kills[actor.id]);
+    return target && factionOf(actor) === "dark" && factionOf(target) !== "dark"
+      ? [{ actor, target, role: "strike" }] : [];
+  }).slice(0, 2);
+}
+
 export function nightPanel(room, player) {
   if (room.phase !== "night") return undefined;
   const role = effectiveRole(player);
   const skill = canUseSkill(player, room.round);
   const kill = alive(player) && factionOf(player) === "dark";
+  const darkLiving = kill ? room.players.filter(p => alive(p) && factionOf(p) === "dark").length : 0;
+  const strikes = kill ? committedStrikes(room) : [];
+  const strikeLimit = Math.min(2, darkLiving);
   const targets = room.players.filter(target => alive(target) &&
     (role === "survivor" ? target === player : target !== player || role === "keeper") &&
     (role !== "police" || player.lastPoliceTarget !== target.id || player.lastPoliceRound !== room.round - 1));
@@ -157,6 +169,9 @@ export function nightPanel(room, player) {
     skillSelected: room.actions[player.id]?.target ?? null,
     guessSelected: room.actions[player.id]?.guess ?? null,
     killSelected: room.kills[player.id] ?? null,
+    strikeLimit, strikeCount: strikes.length,
+    canChooseKill: kill && (strikes.length < strikeLimit || strikes.some(strike => strike.actor === player)),
+    canCombine: darkLiving === 1,
     guesses: role === "sorcerer" ? guessable.map(id => ({ id, name: roleName(id) })) : []
   };
 }
@@ -167,8 +182,9 @@ export function recordNight(room, player, encoded) {
   if (encoded.startsWith("kill-")) {
     const id = encoded.slice(5);
     const target = room.players.find(p => p.id === id && alive(p) && factionOf(p) !== "dark");
-    if (!panel.kill || (id !== "skip" && !target)) return false;
+    if (!panel.kill || (id !== "skip" && (!target || !panel.canChooseKill))) return false;
     room.kills[player.id] = id;
+    if (id !== "skip" && !panel.canCombine) delete room.actions[player.id];
     return true;
   }
   const match = /^(?:skill-)?(.+?)(?:--role-([a-z]+))?$/.exec(encoded);
@@ -178,15 +194,19 @@ export function recordNight(room, player, encoded) {
   if (panel.guesses.length && target !== "skip" && !panel.guesses.some(option => option.id === guess)) return false;
   if ((!panel.guesses.length || target === "skip") && guess) return false;
   room.actions[player.id] = { target, guess };
+  if (target !== "skip" && panel.kill && !panel.canCombine) delete room.kills[player.id];
   return true;
 }
 
 export function allNightChoices(room) {
   const living = room.players.filter(alive);
   const acting = living.filter(p => canUseSkill(p, room.round) || factionOf(p) === "dark");
-  return acting.length > 0 && acting.every(p =>
-    (!canUseSkill(p, room.round) || room.actions[p.id]) &&
-    (factionOf(p) !== "dark" || room.kills[p.id]));
+  const shadows = living.filter(p => factionOf(p) === "dark");
+  return acting.length > 0 && acting.every(p => {
+    if (factionOf(p) !== "dark") return Boolean(room.actions[p.id]);
+    if (shadows.length === 1) return room.kills[p.id] && (!canUseSkill(p, room.round) || room.actions[p.id]);
+    return Boolean(room.actions[p.id] || room.kills[p.id]);
+  });
 }
 
 export function revealedRole(player) {
@@ -232,24 +252,13 @@ function reportFindings(room, action, visits, log, show) {
   appendIntel(actor, `Đêm ${room.round} · ${target.name}: ${result}.`);
 }
 
-function chooseStrike(room, players, blocked) {
-  const votes = new Map();
-  for (const actor of players.values()) {
-    const target = players.get(room.kills[actor.id]);
-    if (target && factionOf(actor) === "dark" && factionOf(target) !== "dark" && !blocked.has(actor.id)) {
-      if (!votes.has(target.id)) votes.set(target.id, []);
-      votes.get(target.id).push(actor);
-    }
-  }
-  const ranked = [...votes].sort((a, b) => b[1].length - a[1].length);
-  if (!ranked.length || ranked[0][1].length === ranked[1]?.[1].length) return undefined;
-  return { actor: ranked[0][1][0], target: players.get(ranked[0][0]), role: "strike" };
-}
-
 export function playNight(room, log, effect = () => {}) {
   const players = new Map(room.players.filter(alive).map(p => [p.id, p]));
+  const plannedStrikes = committedStrikes(room);
+  const assigned = new Set(plannedStrikes.map(strike => strike.actor.id));
+  const darkLiving = [...players.values()].filter(p => factionOf(p) === "dark").length;
   const actions = [...players.values()].flatMap(actor => {
-    if (!canUseSkill(actor, room.round)) return [];
+    if (!canUseSkill(actor, room.round) || (darkLiving > 1 && assigned.has(actor.id))) return [];
     const choice = room.actions[actor.id];
     const target = players.get(choice?.target);
     return target ? [{ actor, target, role: effectiveRole(actor), guess: choice.guess }] : [];
@@ -388,9 +397,7 @@ export function playNight(room, log, effect = () => {}) {
   for (const a of actions.filter(a => a.role === "cleaner")) {
     if (canMove(a, 3)) concealed.add(a.target.id);
   }
-  const strikes = [];
-  const strike = chooseStrike(room, players, blocked);
-  if (strike && canMove(strike, 3)) strikes.push(strike);
+  const strikes = plannedStrikes.filter(strike => canMove(strike, 3));
   for (const a of actions.filter(a => ["serial", "thief"].includes(a.role) && !blocked.has(a.actor.id))) {
     if (a.role === "thief") spend(a);
     if (!canMove(a, 3)) continue;

@@ -1,5 +1,5 @@
-import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=role-roster-1";
-import { factionOf, nightPanel } from "./roles.mjs?v=role-roster-1";
+import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=dark-actions-1";
+import { factionOf, nightPanel } from "./roles.mjs?v=dark-actions-1";
 
 const host = "demo-player";
 const names = ["An", "Bích", "Chi", "Dũng", "Giang", "Hà", "Khôi", "Lan", "Minh", "Ngọc", "Phúc"];
@@ -48,6 +48,9 @@ export function createDemo(onState, clock = Date.now) {
     const bots = living.filter(p => p.id !== host);
     const night = phase === "night";
     const orders = [];
+    const darkBots = bots.filter(bot => factionOf(bot) === "dark");
+    const attackCount = round === 1 || darkBots.length === 1 ? 1 : pick([1, 2]);
+    const attackers = night ? darkBots.filter(bot => !kills[bot.id]).slice(0, attackCount) : [];
     for (const bot of bots) {
       const candidates = living.filter(p => p.id !== bot.id && (round !== 1 || p.id !== host));
       if (!night) {
@@ -55,7 +58,7 @@ export function createDemo(onState, clock = Date.now) {
         continue;
       }
       const options = nightPanel(record.core, bot);
-      if (options?.skill && !actions[bot.id]) {
+      if (options?.skill && !actions[bot.id] && (options.canCombine || !attackers.includes(bot))) {
         const protectedGuide = round === 1 && bot.role === "police"
           ? living.find(p => p.role === "lookout" && p.faction === "light")?.id : undefined;
         const target = round === 1 && bot.role === "lookout" && options.targets.includes(host)
@@ -64,12 +67,12 @@ export function createDemo(onState, clock = Date.now) {
         orders.push([bot.id, "night", { round, target: "skill-" + target + guess }]);
       }
     }
-    if (night) {
-      const target = pick(living.filter(p => factionOf(p) !== "dark" && (round !== 1 || p.id !== host)));
-      return { orders, strikes: bots.filter(bot => factionOf(bot) === "dark" && !kills[bot.id])
-        .map(bot => [bot.id, "night", { round, target: "kill-" + (target?.id ?? "skip") }]) };
-    }
-    return { orders, strikes: [] };
+    const targets = living.filter(p => factionOf(p) !== "dark" && (round !== 1 || p.id !== host));
+    const strikes = attackers.map(bot => {
+      const target = targets.splice(Math.floor(Math.random() * targets.length), 1)[0];
+      return [bot.id, "night", { round, target: "kill-" + (target?.id ?? "skip") }];
+    });
+    return { orders, strikes };
   }
 
   function step() {

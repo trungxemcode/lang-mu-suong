@@ -22,8 +22,7 @@ Chạy `npm test` bằng Node.js 24 để kiểm tra logic ván đấu, mật kh
 Chủ phòng chọn bốn vai kỹ năng theo thứ tự. Mỗi vai kỹ năng Ánh Sáng trong
 đội hình có một Người Mộng Du dùng thẻ đó làm vỏ bọc. Phòng 12 người có bốn
 cặp như vậy, hai Bóng Tối và hai Trung lập. Phòng 13–16 người lặp một hoặc
-hai vai đã chọn để đủ năm hoặc sáu cặp. Từ 7 người, mỗi ván có hai Bóng Tối
-và một hoặc hai Trung lập tùy sĩ số. Phòng 5–6 người có một Bóng Tối.
+hai vai đã chọn để đủ năm hoặc sáu cặp. Phòng 7–14 người có hai Bóng Tối, phòng 15–16 người có ba và phòng 5–6 người có một. Số vai Trung lập điều chỉnh theo sĩ số để ghép đủ cặp Ánh Sáng và Mộng Du.
 
 Ba vai Trung lập là Sát Nhân, Kẻ Trộm Vai và Pháp Sư. Người chơi chọn mục
 tiêu trực tiếp trên bản đồ. Lượt di chuyển của bản thân hiện màu trắng,
@@ -32,7 +31,7 @@ còn khách đến nhà được hiển thị ẩn danh.
 ## Xử lý đêm
 
 Người Khóa Cửa hành động trước. Các lượt ban đêm được chiếu riêng cho
-từng người. Hòa phiếu hạ sát thì Bóng Tối bỏ lượt. Pháp Sư được phép sai
+từng người. Tối đa hai Bóng Tối có thể đi hạ sát, mỗi người chọn một mục tiêu hoặc dùng kỹ năng riêng. Khi chỉ còn một Bóng Tối, người đó có thể làm cả hai và hạ sát tối đa một mục tiêu. Pháp Sư được phép sai
 một lần và sẽ bị loại nếu đoán sai lần thứ hai.
 
 Hiệu ứng mang dữ liệu kín được gửi riêng cho tài khoản có quyền nhìn thấy.
