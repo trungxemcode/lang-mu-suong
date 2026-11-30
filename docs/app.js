@@ -178,6 +178,55 @@ function drawRole(next) {
   }
 }
 
+const chatDock = $("chat-dock");
+const chatPanel = $("chat-panel");
+const chatList = $("messages");
+const chatViewport = window.visualViewport;
+
+function scrollChatToLatest() {
+  chatList.scrollTop = chatList.scrollHeight;
+}
+
+function fitChatToViewport() {
+  if (chatPanel.hidden || !chatViewport) return;
+  const bottom = document.documentElement.clientHeight - chatViewport.height - chatViewport.offsetTop;
+  chatDock.style.setProperty("--chat-bottom", Math.max(0, bottom) + "px");
+  chatDock.style.setProperty("--chat-viewport-height", chatViewport.height + "px");
+}
+
+function setChatOpen(open, focus = true) {
+  const opener = $("open-chat");
+  if (!open && chatPanel.contains(document.activeElement)) document.activeElement.blur();
+  chatPanel.hidden = !open;
+  opener.setAttribute("aria-expanded", String(open));
+  opener.hidden = open;
+  if (open) {
+    fitChatToViewport();
+    scrollChatToLatest();
+    if (focus) $("close-chat").focus({ preventScroll: true });
+  } else {
+    chatDock.style.removeProperty("--chat-bottom");
+    chatDock.style.removeProperty("--chat-viewport-height");
+    if (focus) opener.focus({ preventScroll: true });
+  }
+}
+
+function setChatLarge(large) {
+  const atBottom = chatList.scrollHeight - chatList.clientHeight - chatList.scrollTop < 28;
+  chatPanel.classList.toggle("chat-large", large);
+  $("resize-chat").textContent = large ? "Thu nhỏ" : "Phóng to";
+  if (atBottom) scrollChatToLatest();
+}
+
+$("open-chat").addEventListener("click", () => setChatOpen(true));
+$("close-chat").addEventListener("click", () => setChatOpen(false));
+$("resize-chat").addEventListener("click", () => setChatLarge(!chatPanel.classList.contains("chat-large")));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !chatPanel.hidden) setChatOpen(false);
+});
+chatViewport?.addEventListener("resize", fitChatToViewport);
+chatViewport?.addEventListener("scroll", fitChatToViewport);
+
 function draw(next) {
   state = next;
   receivedAt = performance.now();
@@ -213,7 +262,9 @@ function draw(next) {
     );
   });
   update("roster", [next.players, next.host, next.me.id, host], () => {
-    $("house-grid").replaceChildren(...next.players.map((p, index) => {
+    const grid = $("house-grid");
+    grid.style.setProperty("--landscape-columns", Math.max(1, Math.ceil(next.players.length / 2)));
+    grid.replaceChildren(...next.players.map((p, index) => {
       const li = document.createElement("li");
       li.className = p.alive ? "house-card" : "house-card out";
       li.dataset.player = p.id;
@@ -275,21 +326,21 @@ function draw(next) {
   update("intel", next.me.intel, () => $("intel").replaceChildren(...next.me.intel.map(item)));
   update("events", next.events, () => $("events").replaceChildren(...(next.events.length ? next.events : ["Sự kiện trong ván sẽ hiện tại đây."]).slice().reverse().map(item)));
   const channel = next.me.secretChat ? "dark" : "day";
-  if (chatChannel !== channel) $("chat-text").value = "";
+  const changedChannel = chatChannel !== channel;
+  if (changedChannel) $("chat-text").value = "";
   chatChannel = channel;
   $("chat-title").textContent = next.me.secretChat ? "Chat mật Bóng Tối" : "Trò chuyện";
   const chatMessages = next.me.secretChat ? next.me.privateMessages ?? [] : next.messages;
   update("messages", [channel, chatMessages], () => {
-    const list = $("messages");
-    const atBottom = list.scrollHeight - list.clientHeight - list.scrollTop < 28;
-    list.replaceChildren(...(chatMessages.length ? chatMessages.map(msg => {
+    const atBottom = chatList.scrollHeight - chatList.clientHeight - chatList.scrollTop < 28;
+    chatList.replaceChildren(...(chatMessages.length ? chatMessages.map(msg => {
       const li = item(" " + msg.text);
       const name = document.createElement("strong");
       name.textContent = msg.name + " ·";
       li.prepend(name);
       return li;
     }) : [item("Chưa có tin nhắn.")]));
-    if (atBottom) list.scrollTop = list.scrollHeight;
+    if (atBottom || changedChannel) scrollChatToLatest();
   });
   $("chat").hidden = !next.me.canChat;
   $("chat-hint").hidden = next.me.canChat;
@@ -311,6 +362,8 @@ function showLanding(note = "") {
   }
   state = undefined;
   lastRender = {};
+  setChatOpen(false, false);
+  setChatLarge(false);
   $("chat-text").value = "";
   $("room-error").textContent = "";
   $("connection").textContent = "";

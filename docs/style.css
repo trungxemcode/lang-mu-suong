@@ -30,12 +30,11 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 summary{cursor:pointer}details p,.panel p{margin-top:10px;color:var(--muted)}
 .error{color:#ffac9c;margin:8px 0;overflow-wrap:anywhere}.error:empty{display:none}
 details{margin-top:24px}.room-head{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:22px}.room-head h1{font-size:2.6rem;letter-spacing:.1em}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.quiet{background:transparent}
-.room-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}.main-column,.side-column{display:grid;gap:16px;align-content:start;min-width:0}
 .panel{background:var(--panel);padding:22px;border:1px solid var(--line);border-radius:16px}.panel h2{font-size:1.43rem}.phase{position:relative;background:linear-gradient(115deg,#2e3240,#232733)}.phase h2{margin-top:5px;font-size:2rem;padding-right:57px}.phase [class=primary]{margin-top:18px}
 .eyebrow{color:var(--gold);letter-spacing:.11em;font:700 .79rem/1.4 system-ui}.clock{position:absolute;top:20px;right:20px;color:var(--gold);font-variant-numeric:tabular-nums;font-weight:700}
 .roster,.log{list-style:none;padding:0;margin:14px 0 0}.roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.roster li{background:#272c38;border-radius:10px;padding:9px;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}.roster li.out{color:var(--muted);background:#252831}.avatar{display:grid;place-items:center;flex:0 0 30px;aspect-ratio:1;border-radius:9px;background:#3c4850;color:var(--green);font-weight:700}.roster small{display:block;color:var(--muted)}
-.log li{overflow-wrap:anywhere;padding:6px 0;border-bottom:1px solid var(--line)}.log li:last-child{border:0}.messages{height:146px;overflow:auto;margin-bottom:12px}.log strong{color:var(--green)}
-@media(max-width:720px){.top,main{width:calc(100% - 28px)}.top{height:60px}main{padding-top:20px}.landing,.room-grid{grid-template-columns:minmax(0,1fr)}.cover-text{padding:31px 23px 100px}.cover h1{font-size:clamp(3.3rem,13vw,5rem)}.cover p{margin-top:12px}.moon{width:70px;right:24px;top:34px}.entry-panel,.panel{padding:18px}.entry-panel h2{margin-bottom:16px}.room-head{align-items:start}.room-head h1{font-size:1.85rem}.toolbar{justify-content:end}.toolbar button{font-size:.9rem;padding:7px 10px}}
+.log li{overflow-wrap:anywhere;padding:6px 0;border-bottom:1px solid var(--line)}.log li:last-child{border:0}.log strong{color:var(--green)}
+@media(max-width:720px){.top,main{width:calc(100% - 28px)}.top{height:60px}main{padding-top:20px}.landing{grid-template-columns:minmax(0,1fr)}.cover-text{padding:31px 23px 100px}.cover h1{font-size:clamp(3.3rem,13vw,5rem)}.cover p{margin-top:12px}.moon{width:70px;right:24px;top:34px}.entry-panel,.panel{padding:18px}.entry-panel h2{margin-bottom:16px}.room-head{align-items:start}.room-head h1{font-size:1.85rem}.toolbar{justify-content:end}.toolbar button{font-size:.9rem;padding:7px 10px}}
 @media(prefers-reduced-motion:no-preference){button{transition:border-color .15s,background .15s}}
 #connection{color:var(--gold);margin:0 0 14px}#connection:empty{display:none}
 @media(max-width:720px){.joined button{white-space:nowrap}}
@@ -166,16 +165,13 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 .visitor-spark{fill:#fff2c3;filter:drop-shadow(0 0 5px #ffe08f)}
 .house-fx-visitor .house-visual{animation:visitor-glow var(--impact-time,920ms) ease-out both}
 @keyframes visitor-glow{30%{box-shadow:0 0 20px #ffd28b9c}}
-@media(min-width:851px){
-  #room:is([data-phase=night],[data-phase=replay],[data-phase=vote]) .room-grid{grid-template-columns:minmax(0,2.6fr) minmax(0,1fr)}
-}
 #village-skills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-top:.8rem}
 #village-skills label{display:grid;gap:.3rem;margin:0;font-size:.8rem}
 #village-skills select{width:100%;min-width:0;min-height:38px;color:var(--ink);background:#242839;border:1px solid var(--line);border-radius:6px}
 .lineup{list-style:none;display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:8px 0;font-size:.72rem}
 .lineup li{padding:2px 7px;border-radius:4px;background:#2d313b;color:#f0dec4}
 .village-board .house-grid{
-  position:relative;display:block;min-height:clamp(490px,65svh,620px);isolation:isolate;overflow:hidden;
+  position:relative;display:block;min-height:clamp(480px,calc(100svh - 235px),850px);isolation:isolate;overflow:hidden;
   border:1px solid #45535b;border-radius:13px;
   background:radial-gradient(ellipse at 50% 50%,#3f5355 0 26%,#59615a 27% 29%,#2e3c49 30% 52%,#222d3c 70%);
 }
@@ -186,7 +182,7 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 }
 .village-board .house-grid .house-card{
   position:absolute;left:var(--lot-x);top:var(--lot-y);translate:-50% -50%;
-  width:clamp(62px,13%,104px);min-width:0;padding:0;display:grid;justify-items:center;
+  width:clamp(62px,11%,139px);min-width:0;padding:0;display:grid;justify-items:center;
   gap:2px;background:transparent;border-radius:8px;text-align:center;overflow:visible;
 }
 .village-board .house-grid .out .choose-house{opacity:.5}
@@ -200,7 +196,7 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 .village-board .choose-house[aria-pressed=true] .house-visual{box-shadow:0 0 13px #ffd28b85}
 .village-board .choose-house:disabled{opacity:1;color:inherit;border-color:transparent;cursor:default}
 .village-board .house-visual{
-  display:block;position:relative;width:70%;height:clamp(31px,5vw,41px);max-width:65px;margin-top:6px;
+  display:block;position:relative;width:70%;height:clamp(32px,4.6vw,56px);max-width:92px;margin-top:6px;
   background:linear-gradient(100deg,#ae8265,#795e58);border-radius:2px 3px 4px 4px;
   box-shadow:3px 4px 0 #18233290;
 }
@@ -209,7 +205,7 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
   clip-path:polygon(12% 28%,58% 0,100% 80%,100% 100%,0 100%);
 }
 .village-board .house-visual::after{content:"";position:absolute;top:9px;left:6px;width:9px;height:7px;background:#ffe2a6;box-shadow:0 0 7px #efb86f88}
-.village-board .house-door{left:auto;right:5px;width:11px;height:19px;border-radius:4px 4px 0 0}
+.village-board .house-door{left:auto;right:12%;width:23%;height:62%;border-radius:4px 4px 0 0}
 .village-board .own-house .house-visual{outline:2px solid #fff;outline-offset:2px}
 .village-board .player-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.73rem;color:#fff1dd}
 .village-board .player-name small{display:none}
@@ -219,7 +215,7 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 .character-step{animation:lantern-step 280ms ease-in-out infinite alternate}
 @keyframes lantern-step{to{transform:translateY(-2px)}}
 @media(max-width:600px){
-  .village-board{padding-inline:10px}
+  .village-board .house-visual{height:35px;max-width:61px}
   .village-board .house-grid{min-height:clamp(430px,62svh,550px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:space-around;padding:10px;gap:9px}
   .village-board .house-grid:has(.house-card:nth-child(13)){grid-template-columns:repeat(4,minmax(0,1fr))}
   .village-board .house-grid .house-card{position:relative;left:auto;top:auto;translate:none;width:100%;min-width:0}
@@ -229,6 +225,86 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 }
 @media(prefers-reduced-motion:reduce){.character-step{animation:none}}
 .village-board .house-visual{border-bottom:3px solid var(--seat-color,#ffe2a6)}
-@media(min-width:601px) and (max-width:850px){
-  .room-grid{grid-template-columns:minmax(0,1fr)}
+
+/* Full-width play area and floating chat. */
+body:has(#room:not([hidden])) .top,
+main:has(#room:not([hidden])){
+  width:min(1680px,calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right))));
+}
+body:has(#room:not([hidden])) .top{height:49px}
+main:has(#room:not([hidden])){padding-top:12px;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+#room{min-width:0}
+#room .room-head{margin-bottom:10px}
+#room .room-head h1{font-size:clamp(1.3rem,3vw,1.95rem)}
+#room .toolbar button{padding:5px 10px;font-size:.88rem}
+.game-layout,.game-details{display:grid;gap:10px;min-width:0}
+.game-details{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:start}
+#phase-panel{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:8px 67px 8px 12px}
+#phase-panel h2{font-size:clamp(1.25rem,3vw,1.6rem);margin:0;padding:0}
+#phase-panel p{margin:0;font-size:.88rem}
+#phase-panel .clock{right:13px;top:50%;translate:0 -50%}
+#phase-panel #host-action{margin:2px 0}
+#phase-panel #replay-stage{color:var(--gold)}
+.village-board{padding:10px}
+.village-heading{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
+.village-heading .lineup{margin:0}
+.village-board .house-grid{margin-top:8px}
+.village-board .house-grid:not(:empty)::before{inset:50% auto auto 50%;width:clamp(22px,4vw,66px);height:clamp(32px,6vh,60px);translate:-50% -50%}
+.chat-dock{
+  position:fixed;z-index:80;right:max(12px,env(safe-area-inset-right));
+  bottom:calc(max(12px,env(safe-area-inset-bottom)) + var(--chat-bottom,0px));
+}
+#open-chat{box-shadow:0 5px 20px #0b0d18a3}
+.chat-panel{
+  box-sizing:border-box;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  gap:8px;padding:12px;width:min(365px,calc(100vw - max(12px,env(safe-area-inset-right)) - max(12px,env(safe-area-inset-left))));
+  height:min(300px,calc(var(--chat-viewport-height,100dvh) - 32px - env(safe-area-inset-bottom)));
+  border-color:#5d6374;background:#202432;box-shadow:0 10px 44px #090b15b5;
+}
+.chat-panel.chat-large{
+  width:min(780px,calc(100vw - max(12px,env(safe-area-inset-right)) - max(12px,env(safe-area-inset-left))));
+  height:min(650px,calc(var(--chat-viewport-height,100dvh) - 32px - env(safe-area-inset-bottom)));
+}
+.chat-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.chat-heading h2{font-size:1.1rem;line-height:1.2}
+.chat-controls{display:flex;gap:5px}
+.chat-controls button,#chat button{padding:5px 8px;font-size:.85rem}
+.chat-panel .messages{margin:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.chat-panel #chat-hint{margin:0;font-size:.83rem}
+@media(max-width:600px){
+  #phase-panel{align-items:flex-start;flex-direction:column}
+  #phase-panel .clock{top:12px;translate:0}
+}
+@media(orientation:landscape) and (max-height:520px){
+  body:has(#room:not([hidden])) .top{display:none}
+  main:has(#room:not([hidden])){padding-top:6px}
+  #room .room-head{flex-direction:row;align-items:center;margin-bottom:5px}
+  #room .room-head .eyebrow{display:none}
+  #room .toolbar{gap:4px}
+  #room .toolbar button{min-height:34px;padding:3px 6px;font-size:.78rem}
+  .game-layout{gap:6px}
+  #phase-panel{flex-direction:row;align-items:center;padding-block:4px}
+  #phase-panel .phase-heading{display:flex;align-items:center;gap:8px}
+  #phase-panel .eyebrow{font-size:.68rem}
+  #phase-panel .clock{top:50%;translate:0 -50%}
+  .village-board{padding:6px;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+  .village-heading h2{font-size:1rem}
+  .village-heading .lineup{font-size:.64rem}
+  .village-board .house-actions{margin:0;gap:4px}
+  .village-board .house-actions [role=status]{flex:1 1 auto;font-size:.76rem}
+  .village-board .house-actions button,.village-board #role-guess{min-height:32px;font-size:.76rem}
+  .village-map{grid-column:1 / -1}
+  .village-board .house-grid,.village-board .house-grid:has(.house-card:nth-child(13)){
+    display:grid;grid-template-columns:repeat(var(--landscape-columns,6),minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+    align-content:stretch;align-items:center;gap:8px;min-height:max(205px,calc(100svh - 135px));margin-top:0;padding:7px 9px;
+  }
+  .village-board .house-grid .house-card{position:relative;left:auto;top:auto;translate:none;width:100%;min-width:0}
+  .village-board .choose-house{max-width:100px}
+  .village-board .house-visual{height:36px;max-width:65px}
+  #night-cue{inset-inline:12px;width:max-content;max-width:calc(100% - 130px);padding:5px 10px}
+  #night-cue strong{font-size:1rem}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:710px){
+  .village-board{grid-template-columns:minmax(0,1fr)}
 }

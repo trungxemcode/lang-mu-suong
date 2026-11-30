@@ -2,12 +2,12 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#171a22">
   <meta name="description" content="Làng Mù Co là game suy luận xã hội online cho nhóm 5 đến 16 người.">
   <title>Làng Mù Co</title>
-  <link rel="stylesheet" href="./style.css?v=house-pick-1">
-  <script type="module" src="./app.js?v=house-pick-1"></script>
+  <link rel="stylesheet" href="./style.css?v=wide-village-1">
+  <script type="module" src="./app.js?v=wide-village-1"></script>
 </head>
 <body>
   <header class="top"><a href="./" class="brand"><span aria-hidden="true">◈</span> Làng Mù Co</a><span class="tag">5–16 người</span></header>
@@ -49,7 +49,7 @@
     </section>
     <section id="room" hidden>
       <div class="room-head"><div><span class="eyebrow">PHÒNG</span><h1 id="room-code"></h1></div><div class="toolbar"><button id="effect-sound" class="quiet" type="button" aria-pressed="false">Âm hiệu: tắt</button><button id="demo-step" hidden type="button">Sang pha tiếp</button><button id="invite">Sao chép lời mời</button><button id="leave" class="quiet">Rời phòng</button><button id="close-room" class="danger" hidden>Đóng phòng</button></div></div>
-      <p class="error" id="room-error" role="status"></p><aside id="morning-report" class="panel" hidden><h2>Báo cáo riêng</h2><ul id="morning-lines" class="log"></ul><button id="dismiss-morning" type="button">Đóng báo cáo</button></aside><p id="connection" role="status"></p>
+      <p class="error" id="room-error" role="status"></p><p id="connection" role="status"></p>
       <section id="role-reveal" class="role-reveal" aria-labelledby="reveal-role" hidden>
         <div class="role-reveal-art" aria-hidden="true">
           <div class="role-emblem"><span id="reveal-emblem">✦</span></div>
@@ -67,36 +67,48 @@
           <p id="reveal-timer" class="reveal-timer"></p>
         </div>
       </section>
-      <div class="room-grid">
-        <div class="main-column">
-          <section id="phase-panel" class="panel phase" aria-labelledby="phase-title">
-            <span class="eyebrow" id="round"></span>
-            <h2 id="phase-title"></h2><p id="phase-hint"></p><span class="clock" id="clock"></span><p id="replay-stage" role="status" hidden></p>
-            <button class="primary" id="host-action" hidden></button>
-          </section>
-          <section class="panel village-board" aria-labelledby="roster-title">
+      <div class="game-layout">
+        <section id="phase-panel" class="panel phase" aria-labelledby="phase-title">
+          <div class="phase-heading"><span class="eyebrow" id="round"></span><h2 id="phase-title"></h2></div>
+          <p id="phase-hint"></p><span class="clock" id="clock"></span><p id="replay-stage" role="status" hidden></p>
+          <button class="primary" id="host-action" hidden></button>
+        </section>
+        <section class="panel village-board" aria-labelledby="roster-title">
+          <div class="village-heading">
             <h2 id="roster-title">Người chơi</h2>
             <ul id="lineup" class="lineup" aria-label="Đội hình"></ul>
-            <div id="house-actions" class="house-actions" hidden>
-              <div id="house-action-modes" role="group" aria-label="Chọn hành động"></div>
-              <p id="house-pick-status" role="status"></p>
-              <select id="role-guess" aria-label="Vai dự đoán" hidden></select>
-              <button id="skip-house" type="button">Bỏ qua</button>
-            </div>
-            <div class="village-map">
-              <ul id="house-grid" class="roster house-grid"></ul>
-              <svg id="svg-overlay" aria-hidden="true"></svg>
-            </div>
-          </section>
+          </div>
+          <div id="house-actions" class="house-actions" hidden>
+            <div id="house-action-modes" role="group" aria-label="Chọn hành động"></div>
+            <p id="house-pick-status" role="status"></p>
+            <select id="role-guess" aria-label="Vai dự đoán" hidden></select>
+            <button id="skip-house" type="button">Bỏ qua</button>
+          </div>
+          <div class="village-map">
+            <ul id="house-grid" class="roster house-grid"></ul>
+            <svg id="svg-overlay" aria-hidden="true"></svg>
+          </div>
+        </section>
+        <aside id="morning-report" class="panel" hidden><h2>Báo cáo riêng</h2><ul id="morning-lines" class="log"></ul><button id="dismiss-morning" type="button">Đóng báo cáo</button></aside>
+        <div class="game-details">
           <section class="panel" id="role-panel" hidden><span class="eyebrow">VAI CỦA BẠN</span><h2 id="role-title"></h2><p id="role-info"></p><p id="role-win"></p><ul id="intel" class="log"></ul></section>
-        </div>
-        <aside class="side-column">
-          <section class="panel"><h2 id="chat-title">Trò chuyện</h2><ul id="messages" class="log messages" aria-label="Tin nhắn"></ul>
-            <form id="chat"><input id="chat-text" maxlength="200" aria-label="Tin nhắn" placeholder="Nhập tin nhắn"><button type="submit">Gửi</button></form>
-            <p id="chat-hint" hidden></p>
-          </section>
           <section class="panel"><h2>Nhật ký làng</h2><ul id="events" class="log"></ul></section>
-        </aside>
+        </div>
+      </div>
+      <div id="chat-dock" class="chat-dock">
+        <button id="open-chat" class="primary" type="button" aria-expanded="false" aria-controls="chat-panel">Mở chat</button>
+        <section id="chat-panel" class="panel chat-panel" aria-labelledby="chat-title" hidden>
+          <div class="chat-heading">
+            <h2 id="chat-title">Trò chuyện</h2>
+            <div class="chat-controls">
+              <button id="resize-chat" type="button">Phóng to</button>
+              <button id="close-chat" type="button">Đóng chat</button>
+            </div>
+          </div>
+          <ul id="messages" class="log messages" aria-label="Tin nhắn"></ul>
+          <form id="chat"><input id="chat-text" maxlength="200" aria-label="Tin nhắn" placeholder="Nhập tin nhắn"><button type="submit">Gửi</button></form>
+          <p id="chat-hint" hidden></p>
+        </section>
       </div>
     </section>
   </main>
