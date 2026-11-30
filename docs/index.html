@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171a22">
+  <meta name="description" content="L�ng M� Suong l� game suy lu?n xa h?i online cho nh�m 5 d?n 12 ngu?i.">
+  <title>L�ng M� Suong</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top"><a href="./" class="brand"><span aria-hidden="true">?</span> L�ng M� Suong</a><span class="tag">5-12 ngu?i</span></header>
+  <main>
+    <section id="landing" class="landing">
+      <div class="cover">
+        <div class="moon" aria-hidden="true"></div><div class="hills" aria-hidden="true"></div>
+        <div class="village" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="mist" aria-hidden="true"></div>
+        <div class="cover-text"><h1>L�ng<br>M� Suong</h1><p>Khi d�n trong l�ng t?t, b?n s? tin l?i ai?</p></div>
+      </div>
+      <div class="door">
+        <h2>V�o l�ng</h2>
+        <form id="entry">
+          <label for="name">Bi?t danh</label>
+          <input id="name" name="name" autocomplete="nickname" maxlength="44" placeholder="T�n c?a b?n" required>
+          <button class="primary" name="mode" value="create">T?o ph�ng</button>
+          <div class="divider"><span>ho?c v�o b?ng ma</span></div>
+          <div class="joined"><input id="code" name="code" aria-label="Ma ph�ng" placeholder="ABC234" maxlength="6" spellcheck="false" autocapitalize="characters"><button name="mode" value="join">V�o ph�ng</button></div>
+          <p class="error" id="entry-error" role="status"></p>
+        </form>
+        <details><summary>C�ch choi</summary><p>D�m xu?ng, m?i vai th?c hi?n nang l?c b� m?t. Ban ng�y, c? l�ng trao d?i manh m?i r?i b? phi?u lo?i ngu?i b? nghi ng?. L�ng th?ng khi lo?i h?t B�ng T?i. B�ng T?i th?ng khi qu�n s? c?a h? b?ng ho?c vu?t s? ngu?i c�n l?i.</p><p>C� th? g?i nh�m b?ng Discord, Zalo ho?c Messenger. Ch? ph�ng gi? tab game m? d? v�n ti?p t?c.</p></details>
+      </div>
+    </section>
+    <section id="room" hidden>
+      <div class="room-head"><div><span class="eyebrow">PHONG</span><h1 id="room-code"></h1></div><div class="toolbar"><button id="invite">Sao ch�p l?i m?i</button><button id="leave" class="quiet">R?i ph�ng</button></div></div>
+      <p class="error" id="room-error" role="status"></p><p id="connection" role="status"></p>
+      <div class="room-grid">
+        <div class="main-column">
+          <section id="phase-panel" class="panel phase" aria-labelledby="phase-title">
+            <span class="eyebrow" id="round"></span>
+            <h2 id="phase-title"></h2><p id="phase-hint"></p><span class="clock" id="clock"></span>
+            <button class="primary" id="host-action" hidden></button>
+            <div id="actions" class="actions"></div>
+          </section>
+          <section class="panel"><h2 id="roster-title">Ngu?i choi</h2><ul id="roster" class="roster"></ul></section>
+          <section class="panel" id="role-panel" hidden><span class="eyebrow">VAI C?A B?N</span><h2 id="role-title"></h2><p id="role-info"></p><ul id="intel" class="log"></ul></section>
+        </div>
+        <aside class="side-column">
+          <section class="panel"><h2>Tr� chuy?n</h2><ul id="messages" class="log messages" aria-label="Tin nh?n"></ul>
+            <form id="chat"><input id="chat-text" maxlength="200" aria-label="Tin nh?n" placeholder="Nh?p tin nh?n"><button type="submit">G?i</button></form>
+            <p id="chat-hint" hidden></p>
+          </section>
+          <section class="panel"><h2>Nh?t ky l�ng</h2><ul id="events" class="log"></ul></section>
+        </aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
