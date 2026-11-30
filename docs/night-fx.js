@@ -1,6 +1,10 @@
 const svgNS = "http://www.w3.org/2000/svg";
 const replayDefault = 6500;
 const waveTimes = [0, 600, 1400, 2200];
+const walkTime = 1850;
+const visitorReveal = 400;
+const visitorWalk = 1600;
+const visitorArrival = visitorReveal + visitorWalk - 230;
 const labels = {
   visitor: "Có khách", survivor: "Khiên", sorcerer: "Tia sét", trapper: "Đặt bẫy",
   caught: "Dính bẫy", blocked: "Bị khóa cửa", police: "Khóa cửa", lookout: "Canh gác",
@@ -113,9 +117,10 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     key = "";
   }
   function card(id) { return grid.querySelector('[data-player="' + CSS.escape(id) + '"]'); }
-  function center(element) {
-    const r = (element.querySelector(".house-visual") ?? element).getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  function position(element, anchor = ".house-visual", foot = false) {
+    const bounds = overlay.getBoundingClientRect();
+    const r = (element.querySelector(anchor) ?? element).getBoundingClientRect();
+    return { x: r.left + r.width / 2 - bounds.left, y: (foot ? r.bottom : r.top + r.height / 2) - bounds.top };
   }
   function svg(tag, attrs) {
     const el = document.createElementNS(svgNS, tag);
@@ -129,38 +134,80 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     clearTimeout(pulseTimer);
     pulseTimer = setTimeout(() => { flash.className = ""; }, duration);
   }
-  function route(from, to, color, kind, pace) {
-    if (motion.matches || document.hidden || !from || !to || from === to) return;
-    const a = center(from);
-    const b = center(to);
+  function animateNode(node, frames, duration, delay, finish) {
+    const animation = node.animate(frames, { duration, delay, easing: "linear", fill: "both" });
+    animations.add(animation);
+    animation.onfinish = () => {
+      animations.delete(animation);
+      node.remove();
+      finish?.();
+    };
+    animation.oncancel = () => animations.delete(animation);
+  }
+
+  function openDoor(tile, pace) {
+    tile.classList.add("door-open");
+    after(560 * pace, () => tile.classList.remove("door-open"));
+  }
+
+  function walker(color) {
+    const actor = svg("g", { "aria-hidden": "true" });
+    const sprite = document.createElementNS(svgNS, "g");
+    sprite.setAttribute("class", "character-step");
+    sprite.innerHTML = '<path class="character-body" d="M-8 7V0a8 8 0 0 1 16 0v7l-4 4-4-3-4 3Z"/><circle class="character-eyes" cx="-2.5" cy="1" r="1"/><circle class="character-eyes" cx="2.5" cy="1" r="1"/>';
+    sprite.setAttribute("fill", color);
+    actor.append(sprite);
+    return actor;
+  }
+
+  function visitorRoute(to, color, pace, index) {
+    const end = position(to, ".house-door", true);
+    const width = overlay.clientWidth;
+    const height = overlay.clientHeight;
+    const xSign = end.x < width / 2 ? 1 : -1;
+    const ySign = end.y < height / 2 ? 1 : -1;
+    const start = { x: end.x + xSign * (53 + 9 * (index % 3)), y: end.y + ySign * (56 - 8 * (index % 3)) };
+    const light = svg("g", { class: "visitor-light", transform: `translate(${start.x},${start.y - 10})` });
+    for (const [radius, className] of [[23, "visitor-halo"], [8, "visitor-spark"]]) {
+      const circle = document.createElementNS(svgNS, "circle");
+      circle.setAttribute("r", radius);
+      circle.setAttribute("class", className);
+      light.append(circle);
+    }
+    animateNode(light, [{ opacity: 0 }, { opacity: 1, offset: .36 }, { opacity: 0 }],
+      (visitorReveal + 420) * pace, 0);
+    const actor = walker(color);
+    const at = (x, y, scale, opacity, offset) => ({ transform: `translate(${x}px,${y}px) scale(${scale})`, opacity, offset });
+    animateNode(actor, [
+      at(start.x, start.y - 10, .4, 0, 0),
+      at(start.x, start.y - 10, 1.12, 1, .2),
+      at(end.x + xSign * 10, end.y + 7, 1.12, 1, .84),
+      at(end.x, end.y - 6, .58, 0, 1)
+    ], visitorWalk * pace, visitorReveal * pace);
+    after(visitorArrival * pace, () => openDoor(to, pace));
+  }
+
+  function route(from, to, color, kind, pace, index) {
+    if (motion.matches || document.hidden) return;
+    if (kind === "visitor") return visitorRoute(to, color, pace, index);
+    if (!from || from === to) return;
+    const a = position(from, ".house-door", true);
+    const b = position(to, ".house-door", true);
     const bend = kind === "trail" ? 28 : -32;
     const path = svg("path", {
       d: `M${a.x},${a.y} Q${(a.x + b.x) / 2},${(a.y + b.y) / 2 + bend} ${b.x},${b.y}`,
       stroke: color, class: kind === "trail" ? "night-path trail" : "night-path", fill: "none"
     });
-    if (kind !== "trail" && typeof path.getPointAtLength === "function" && typeof path.animate === "function") {
+    if (kind !== "trail" && typeof path.getPointAtLength === "function") {
       const length = path.getTotalLength();
-      const orb = svg("g", { "aria-hidden": "true" });
-      const sprite = document.createElementNS(svgNS, "g");
-      sprite.setAttribute("class", "character-step");
-      sprite.innerHTML = '<path class="character-body" d="M-8 7V0a8 8 0 0 1 16 0v7l-4 4-4-3-4 3Z"/><circle class="character-eyes" cx="-2.5" cy="1" r="1"/><circle class="character-eyes" cx="2.5" cy="1" r="1"/>';
-      sprite.setAttribute("fill", color);
-      orb.append(sprite);
-      const points = Array.from({ length: 11 }, (_, i) => {
-        const p = path.getPointAtLength(length * i / 10);
-        return { transform: `translate(${p.x}px,${p.y}px)` };
+      const points = Array.from({ length: 13 }, (_, i) => {
+        const p = path.getPointAtLength(length * i / 12);
+        return { transform: `translate(${p.x}px,${p.y - 7}px)`, opacity: i === 12 ? 0 : 1 };
       });
-      const animation = orb.animate(points, { duration: 700 * pace, easing: "ease-out", fill: "forwards" });
-      animations.add(animation);
-      animation.onfinish = () => {
-        animations.delete(animation);
-        orb.remove();
-        to.classList.add("door-open");
-        after(400 * pace, () => to.classList.remove("door-open"));
-      };
-      animation.oncancel = () => animations.delete(animation);
+      after((walkTime - 230) * pace, () => openDoor(to, pace));
+      animateNode(walker(color), points, walkTime * pace, 0);
     }
-    after(1000 * pace, () => path.remove());
+    after((walkTime + 180) * pace, () => path.remove());
   }
   function highlightHouse(tile, kind, pace) {
     if (motion.matches || document.hidden) return;
@@ -170,19 +217,28 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     after(920 * pace, () => tile.classList.remove(className));
   }
 
-  function show(event, me, pace = 1, drama = "") {
+  function show(event, me, pace = 1, drama = "", visitorIndex = 0) {
     const to = card(event.target);
     if (!to) return;
     const from = event.from ? card(event.from) : null;
     const color = colors[event.kind] || from?.dataset.color || "#fcce88";
     const walkColor = event.from === me ? "#ffffff" : from?.dataset.color ?? color;
-    route(from, to, walkColor, event.kind, pace);
+    route(from, to, walkColor, event.kind, pace, visitorIndex);
+    const reveal = () => revealEffect(event, me, to, from, color, pace, drama);
+    if (event.kind === "visitor" && !motion.matches && !document.hidden) {
+      after((visitorReveal + visitorWalk) * pace, reveal);
+    } else {
+      reveal();
+    }
+  }
+
+  function revealEffect(event, me, to, from, color, pace, drama) {
     const label = event.cards?.length ? event.cards.join(" · ") :
       event.label ?? (Number.isInteger(event.count) ? event.count + " lượt ghé" : labels[event.kind]);
     if (event.kind === "sorcerer") {
       pulse("lightning-flash");
       if (!motion.matches && !document.hidden) {
-        const { x, y } = center(to);
+        const { x, y } = position(to);
         const bolt = svg("polyline", { points: `${x + 14},${y - 42} ${x - 8},${y - 8} ${x + 8},${y - 10} ${x - 13},${y + 29}`,
           fill: "none", class: "night-bolt", stroke: color });
         after(480 * pace, () => bolt.remove());
@@ -231,19 +287,22 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
 
           stage.textContent = captions[wave];
           const batch = (state.me.replay ?? []).filter(event => event.wave === wave);
-          const visitor = batch.find(event => dramaticCue(event, state.me.id) === "visitor");
+          const visitors = batch.filter(event => dramaticCue(event, state.me.id) === "visitor");
           const impact = batch.find(event => dramaticCue(event, state.me.id) === "victim") ??
             batch.find(event => dramaticCue(event, state.me.id) === "striker");
           for (const event of batch) {
-            if (event !== visitor && event !== impact) {
+            if (!visitors.includes(event) && event !== impact) {
               show(event, state.me.id, pace);
             }
           }
-          if (visitor) show(visitor, state.me.id, pace, "visitor");
+          visitors.forEach((event, index) => show(event, state.me.id, pace, index === 0 ? "visitor" : "", index));
           if (impact) {
             const reveal = () => show(impact, state.me.id, pace, dramaticCue(impact, state.me.id));
-            if (visitor) after(620 * pace, reveal);
-            else reveal();
+            if (visitors.length && !motion.matches && !document.hidden) {
+              after((visitorReveal + visitorWalk + 160) * pace, reveal);
+            } else {
+              reveal();
+            }
           }
         });
       }
@@ -259,9 +318,6 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       for (const event of state.voteEffects ?? []) show(event, state.me.id);
     }
   }
-  const clearRoutes = () => overlay.replaceChildren();
-  window.addEventListener("scroll", clearRoutes, { passive: true });
-  window.addEventListener("resize", clearRoutes);
   return { clear, update };
 }
 

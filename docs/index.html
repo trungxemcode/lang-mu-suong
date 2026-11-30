@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#171a22">
   <meta name="description" content="Làng Mù Co là game suy luận xã hội online cho nhóm 5 đến 16 người.">
   <title>Làng Mù Co</title>
-  <link rel="stylesheet" href="./style.css?v=san-lang-1">
-  <script type="module" src="./app.js?v=solo-demo-1"></script>
+  <link rel="stylesheet" href="./style.css?v=house-pick-1">
+  <script type="module" src="./app.js?v=house-pick-1"></script>
 </head>
 <body>
   <header class="top"><a href="./" class="brand"><span aria-hidden="true">◈</span> Làng Mù Co</a><span class="tag">5–16 người</span></header>
@@ -73,9 +73,21 @@
             <span class="eyebrow" id="round"></span>
             <h2 id="phase-title"></h2><p id="phase-hint"></p><span class="clock" id="clock"></span><p id="replay-stage" role="status" hidden></p>
             <button class="primary" id="host-action" hidden></button>
-            <div id="actions" class="actions"></div>
           </section>
-          <section class="panel village-board"><h2 id="roster-title">Người chơi</h2><ul id="lineup" class="lineup" aria-label="Đội hình"></ul><ul id="house-grid" class="roster house-grid"></ul></section>
+          <section class="panel village-board" aria-labelledby="roster-title">
+            <h2 id="roster-title">Người chơi</h2>
+            <ul id="lineup" class="lineup" aria-label="Đội hình"></ul>
+            <div id="house-actions" class="house-actions" hidden>
+              <div id="house-action-modes" role="group" aria-label="Chọn hành động"></div>
+              <p id="house-pick-status" role="status"></p>
+              <select id="role-guess" aria-label="Vai dự đoán" hidden></select>
+              <button id="skip-house" type="button">Bỏ qua</button>
+            </div>
+            <div class="village-map">
+              <ul id="house-grid" class="roster house-grid"></ul>
+              <svg id="svg-overlay" aria-hidden="true"></svg>
+            </div>
+          </section>
           <section class="panel" id="role-panel" hidden><span class="eyebrow">VAI CỦA BẠN</span><h2 id="role-title"></h2><p id="role-info"></p><p id="role-win"></p><ul id="intel" class="log"></ul></section>
         </div>
         <aside class="side-column">
@@ -88,7 +100,6 @@
       </div>
     </section>
   </main>
-  <svg id="svg-overlay" aria-hidden="true"></svg>
   <div id="screen-flash" aria-hidden="true"></div>
   <div id="night-cue" role="status" hidden><strong></strong><span></span></div>
 </body>

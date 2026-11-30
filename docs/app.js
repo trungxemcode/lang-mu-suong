@@ -1,6 +1,6 @@
 import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=san-lang-1";
 import { timingFields, roomTimings } from "./timings.mjs?v=timings-1";
-import { createNightEffects } from "./night-fx.js?v=san-lang-1";
+import { createNightEffects } from "./night-fx.js?v=house-pick-1";
 import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=san-lang-1";
 const $ = id => document.getElementById(id);
 const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"));
@@ -17,6 +17,9 @@ let generation = 0;
 let receivedAt;
 let lastRender = {};
 let chatChannel;
+let houseActions = [];
+let houseActionMode;
+let roleGuess;
 
 function readSession() {
   try { return JSON.parse(localStorage.getItem(storeKey)); } catch { return null; }
@@ -70,68 +73,87 @@ function clock() {
   if (state.phase === "preparation") $("reveal-timer").textContent = "Đêm 1 bắt đầu sau " + seconds + " giây";
 }
 
-function actionGroup(title, choices, selected, onSelect, selectField) {
-  const field = document.createElement("fieldset");
-  const label = document.createElement("legend");
-  label.textContent = title;
-  field.append(label);
-  if (selectField) field.append(selectField);
-  const buttons = document.createElement("div");
-  buttons.className = "action-buttons";
-  for (const p of [...choices, { id: "skip", name: "Bỏ qua" }]) {
-    const control = button(p.name, () => onSelect(p.id), p.id === selected);
-    control.dataset.target = p.id;
-    buttons.append(control);
+function selectHouse(target) {
+  const action = houseActions.find(entry => entry.id === houseActionMode);
+  if (!action || (target !== "skip" && !action.targets.has(target))) return;
+  if (action.id === "vote") {
+    return command("vote", { target, round: state.round });
   }
-  field.append(buttons);
-  return field;
+  if (action.id === "skill" && target !== "skip" && action.guesses?.length && !roleGuess) {
+    $("house-pick-status").textContent = "Chọn vai dự đoán trước khi chạm vào nhà.";
+    $("role-guess").focus();
+    return;
+  }
+  const guess = action.id === "skill" && target !== "skip" && action.guesses?.length
+    ? "--role-" + roleGuess : "";
+  return command("night", { target: action.id + "-" + target + guess, round: state.round });
+}
+
+function paintHouseActions() {
+  const action = houseActions.find(entry => entry.id === houseActionMode);
+  for (const house of $("house-grid").querySelectorAll(".choose-house")) {
+    const id = house.closest("[data-player]").dataset.player;
+    house.disabled = !action?.targets.has(id);
+    house.setAttribute("aria-pressed", String(action?.selected === id));
+  }
+  for (const mode of $("house-action-modes").querySelectorAll("button")) {
+    mode.setAttribute("aria-pressed", String(mode.dataset.mode === houseActionMode));
+  }
+  const guesses = action?.guesses;
+  $("role-guess").hidden = !guesses?.length;
+  const skip = $("skip-house");
+  skip.setAttribute("aria-pressed", String(action?.selected === "skip"));
+  const selected = state.players.find(p => p.id === action?.selected);
+  $("house-pick-status").textContent = selected ? action.title + " · " + selected.name :
+    action?.selected === "skip" ? action.title + " · Đã bỏ qua" : action?.hint ?? "";
 }
 
 function drawActions(next) {
   const { night, canAct, selected } = next.me;
-  const players = next.players.filter(p => p.alive);
-  update("actions", [night, canAct, selected, next.round, players], () => {
-    const groups = [];
-    if (night?.skill) {
-      const targets = new Set(night.targets ?? []);
-      let guesses;
-      if (night.guesses?.length) {
-        guesses = document.createElement("select");
-        guesses.setAttribute("aria-label", "Vai dự đoán");
-        for (const option of [{ id: "", name: "Chọn vai dự đoán" }, ...night.guesses]) {
-          const item = document.createElement("option");
-          item.value = option.id;
-          item.textContent = option.name;
-          guesses.append(item);
-        }
-        guesses.value = night.guessSelected ?? "";
-      }
-      groups.push(actionGroup("Kỹ năng riêng", players.filter(p => targets.has(p.id)), night.skillSelected, target => {
-        if (target !== "skip" && guesses && !guesses.value) {
-          $("room-error").textContent = "Chọn vai dự đoán trước.";
-          guesses.focus();
-          return;
-        }
-        const guess = target !== "skip" && guesses ? "--role-" + guesses.value : "";
-        command("night", { target: "skill-" + target + guess, round: next.round });
-      }, guesses));
-    }
-    if (night?.kill) {
-      const targets = players.filter(p => !p.ally && p.id !== next.me.id);
-      groups.push(actionGroup("Hạ sát của Bóng Tối", targets, night.killSelected,
-        target => command("night", { target: "kill-" + target, round: next.round })));
-    }
-    if (canAct) groups.push(actionGroup("Bỏ phiếu", players.filter(p => p.id !== next.me.id), selected,
-      target => command("vote", { target, round: next.round })));
-    $("actions").replaceChildren(...groups);
+  const eligible = next.players.filter(p => p.alive && p.id !== next.me.id);
+  const targets = players => new Set(players.map(p => p.id));
+  const actions = [];
+  if (night?.skill) actions.push({
+    id: "skill", title: "Kỹ năng riêng", hint: "Chạm vào nhà để dùng kỹ năng.",
+    targets: new Set(night.targets ?? []), selected: night.skillSelected, guesses: night.guesses
   });
-  for (const house of $("house-grid").querySelectorAll(".choose-house")) {
-    const id = house.closest("[data-player]").dataset.player;
-    const control = $("actions").querySelector('[data-target="' + CSS.escape(id) + '"]');
-    house.disabled = !control;
-    house.setAttribute("aria-pressed", control?.getAttribute("aria-pressed") ?? "false");
-  }
+  if (night?.kill) actions.push({
+    id: "kill", title: "Hạ sát", hint: "Chạm vào nhà để chọn mục tiêu hạ sát.",
+    targets: targets(eligible.filter(p => !p.ally)), selected: night.killSelected
+  });
+  if (canAct) actions.push({
+    id: "vote", title: "Bỏ phiếu", hint: "Chạm vào nhà để bỏ phiếu.",
+    targets: targets(eligible), selected
+  });
+  houseActions = actions;
+  update("actionPhase", [next.code, next.phase, next.round], () => {
+    houseActionMode = undefined;
+    roleGuess = undefined;
+  });
+  if (!actions.some(action => action.id === houseActionMode)) houseActionMode = actions[0]?.id;
+  $("house-actions").hidden = actions.length === 0;
+  update("actionModes", actions.map(action => action.id), () => {
+    $("house-action-modes").replaceChildren(...(actions.length > 1 ? actions.map(action => {
+      const mode = button(action.title, () => {
+        houseActionMode = action.id;
+        paintHouseActions();
+      });
+      mode.dataset.mode = action.id;
+      return mode;
+    }) : []));
+  });
+  const guessMenu = $("role-guess");
+  update("guesses", night?.guesses ?? [], () => {
+    guessMenu.replaceChildren(new Option("Chọn vai dự đoán", ""),
+      ...(night?.guesses ?? []).map(option => new Option(option.name, option.id)));
+  });
+  roleGuess ??= night?.guessSelected ?? "";
+  guessMenu.value = roleGuess;
+  paintHouseActions();
 }
+
+$("role-guess").addEventListener("change", event => { roleGuess = event.target.value; });
+$("skip-house").addEventListener("click", () => selectHouse("skip"));
 
 function drawRole(next) {
   const role = next.me.role;
@@ -190,7 +212,7 @@ function draw(next) {
       ...((lineup.villagers ?? 0) ? [item("Dân thường × " + lineup.villagers)] : [])
     );
   });
-  update("roster", [next.players, next.phase, next.host, next.me.id, host], () => {
+  update("roster", [next.players, next.host, next.me.id, host], () => {
     $("house-grid").replaceChildren(...next.players.map((p, index) => {
       const li = document.createElement("li");
       li.className = p.alive ? "house-card" : "house-card out";
@@ -225,11 +247,7 @@ function draw(next) {
         small.textContent = meta.join(" · ");
         text.append(small);
       }
-      const pickHouse = button("", () => {
-        const target = document.getElementById("actions").querySelector(
-          '[data-target="' + CSS.escape(p.id) + '"]');
-        if (target) target.click();
-      });
+      const pickHouse = button("", () => selectHouse(p.id));
       pickHouse.className = "choose-house";
       pickHouse.setAttribute("aria-label", "Chọn nhà " + p.name);
       house.style.setProperty("--seat-color", p.id === next.me.id ? "#fff" : p.color ?? "#fcce88");
@@ -246,13 +264,13 @@ function draw(next) {
       return li;
     }));
   });
-  effects.update(next);
   const report = next.me.morningReport ?? [];
   update("morning-report", [next.round, report], () => {
     $("morning-report").hidden = !report.length;
     $("morning-lines").replaceChildren(...report.map(item));
   });
   drawActions(next);
+  effects.update(next);
   drawRole(next);
   update("intel", next.me.intel, () => $("intel").replaceChildren(...next.me.intel.map(item)));
   update("events", next.events, () => $("events").replaceChildren(...(next.events.length ? next.events : ["Sự kiện trong ván sẽ hiện tại đây."]).slice().reverse().map(item)));

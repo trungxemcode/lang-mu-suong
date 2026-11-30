@@ -33,7 +33,6 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 .room-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}.main-column,.side-column{display:grid;gap:16px;align-content:start;min-width:0}
 .panel{background:var(--panel);padding:22px;border:1px solid var(--line);border-radius:16px}.panel h2{font-size:1.43rem}.phase{position:relative;background:linear-gradient(115deg,#2e3240,#232733)}.phase h2{margin-top:5px;font-size:2rem;padding-right:57px}.phase [class=primary]{margin-top:18px}
 .eyebrow{color:var(--gold);letter-spacing:.11em;font:700 .79rem/1.4 system-ui}.clock{position:absolute;top:20px;right:20px;color:var(--gold);font-variant-numeric:tabular-nums;font-weight:700}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}.actions:empty{margin:0}.actions [aria-pressed=true]{background:#5f5031;border-color:var(--gold)}
 .roster,.log{list-style:none;padding:0;margin:14px 0 0}.roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.roster li{background:#272c38;border-radius:10px;padding:9px;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}.roster li.out{color:var(--muted);background:#252831}.avatar{display:grid;place-items:center;flex:0 0 30px;aspect-ratio:1;border-radius:9px;background:#3c4850;color:var(--green);font-weight:700}.roster small{display:block;color:var(--muted)}
 .log li{overflow-wrap:anywhere;padding:6px 0;border-bottom:1px solid var(--line)}.log li:last-child{border:0}.messages{height:146px;overflow:auto;margin-bottom:12px}.log strong{color:var(--green)}
 @media(max-width:720px){.top,main{width:calc(100% - 28px)}.top{height:60px}main{padding-top:20px}.landing,.room-grid{grid-template-columns:minmax(0,1fr)}.cover-text{padding:31px 23px 100px}.cover h1{font-size:clamp(3.3rem,13vw,5rem)}.cover p{margin-top:12px}.moon{width:70px;right:24px;top:34px}.entry-panel,.panel{padding:18px}.entry-panel h2{margin-bottom:16px}.room-head{align-items:start}.room-head h1{font-size:1.85rem}.toolbar{justify-content:end}.toolbar button{font-size:.9rem;padding:7px 10px}}
@@ -47,18 +46,14 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 .roster li>div{min-width:0;flex:1}
 .roster .kick{margin-left:auto;min-height:36px;padding:4px 7px;font-size:.86rem}
 #admin-form{margin-top:12px}#admin-email-submit{margin-top:8px}
-.actions fieldset{width:100%;margin:0;padding:10px;border:1px solid var(--line);border-radius:8px;min-width:0}
-.actions legend{padding:0 5px;color:var(--muted)}
-.action-buttons{display:flex;flex-wrap:wrap;gap:8px}
-.actions select{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px;margin-bottom:8px;max-width:100%}
 .house-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .house-card{position:relative;overflow:hidden}
 .house-visual{flex:0 0 22px;height:21px;background:#776650;color:#e1bd87;position:relative;align-self:center;border-radius:3px}
 .house-visual::before{content:"";position:absolute;inset:-5px -2px auto;height:9px;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .house-visual .house-door{position:absolute;bottom:0;left:8px;width:7px;height:13px;background:#312d2a;transform-origin:left center}
 .door-open .house-door{transform:perspective(60px) rotateY(-58deg);background:#fed28a}
-#svg-overlay,#screen-flash{position:fixed;inset:0;pointer-events:none}
-#svg-overlay{z-index:50;width:100%;height:100%}
+#screen-flash{position:fixed;inset:0;pointer-events:none}
+#svg-overlay{position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none}
 #screen-flash{z-index:90;opacity:0}
 .card-fx-layer{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1}
 .night-path{stroke-width:2;opacity:.65}
@@ -142,42 +137,45 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 .visitor-flash{background:radial-gradient(ellipse at center,transparent 33%,#8a542d);animation:night-tension var(--flash-time,820ms) ease-out both}
 .victim-flash{background:radial-gradient(ellipse at center,#29152320 22%,#8b153b 82%,#330e24);animation:night-impact var(--flash-time,820ms) ease-out both}
 .striker-flash{background:radial-gradient(ellipse at center,#71334444 8%,transparent 75%);animation:night-impact var(--flash-time,820ms) ease-out both}
-.house-fx-visitor{animation:door-knock var(--impact-time,920ms) ease-out both}
 .house-fx-victim{animation:house-impact var(--impact-time,920ms) cubic-bezier(.2,.7,.25,1) both}
 .house-fx-striker{animation:house-impact var(--impact-time,920ms) ease-out both}
-.house-fx-visitor .house-door{animation:door-rattle var(--impact-time,920ms) ease-out both}
 .fx-visitor,.fx-strike,.fx-strike-landed{font-weight:800}
 .fx-strike,.fx-strike-landed{background:#3a1929}
 @keyframes night-cue-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes night-tension{0%{opacity:0}34%{opacity:.74}100%{opacity:0}}
 @keyframes night-impact{0%{opacity:0}14%{opacity:.78}100%{opacity:0}}
-@keyframes door-knock{
-  0%,64%,100%{transform:translateX(0);box-shadow:none}
-  13%,43%{transform:translateX(-3px);box-shadow:inset 0 0 16px #d98a436c}
-  26%,53%{transform:translateX(2px);box-shadow:inset 0 0 22px #d98a436c}
-}
-@keyframes door-rattle{
-  0%,60%,100%{transform:rotateY(0)}
-  14%,44%{transform:perspective(60px) rotateY(-28deg);background:#fed28a}
-  26%,54%{transform:perspective(60px) rotateY(7deg)}
-}
 @keyframes house-impact{
   0%,100%{transform:none;box-shadow:none}
   12%{transform:translateX(-4px) scale(.97);box-shadow:inset 0 0 21px #e36d9cbb}
   30%{transform:translateX(2px) scale(1.015);box-shadow:inset 0 0 16px #a63c6e99}
 }
 @media(prefers-reduced-motion:reduce){
-  #night-cue,.house-fx-visitor,.house-fx-victim,.house-fx-striker,.house-fx-visitor .house-door{animation:none}
+  #night-cue,.house-fx-visitor,.house-fx-victim,.house-fx-striker,.house-fx-visitor .house-visual{animation:none}
 }
 
-/* The village uses a lantern courtyard and individual house lots. */
+/* Village map and direct targeting. */
+.house-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.house-actions [role=group]{display:flex;flex-wrap:wrap;gap:6px}
+.house-actions [role=group]:empty{display:none}
+.house-actions [role=status]{flex:1 1 160px;margin:0;color:#ffdf9d;font-size:.9rem}
+.house-actions button{padding:5px 10px;font-size:.85rem}
+.house-actions [aria-pressed=true]{border-color:var(--gold);background:#55452b}
+#role-guess{max-width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:#272c38;padding:6px}
+.village-map{position:relative;isolation:isolate;display:flow-root}
+.visitor-halo{fill:#ffc56f;opacity:.28;filter:blur(6px)}
+.visitor-spark{fill:#fff2c3;filter:drop-shadow(0 0 5px #ffe08f)}
+.house-fx-visitor .house-visual{animation:visitor-glow var(--impact-time,920ms) ease-out both}
+@keyframes visitor-glow{30%{box-shadow:0 0 20px #ffd28b9c}}
+@media(min-width:851px){
+  #room:is([data-phase=night],[data-phase=replay],[data-phase=vote]) .room-grid{grid-template-columns:minmax(0,2.6fr) minmax(0,1fr)}
+}
 #village-skills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-top:.8rem}
 #village-skills label{display:grid;gap:.3rem;margin:0;font-size:.8rem}
 #village-skills select{width:100%;min-width:0;min-height:38px;color:var(--ink);background:#242839;border:1px solid var(--line);border-radius:6px}
 .lineup{list-style:none;display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:8px 0;font-size:.72rem}
 .lineup li{padding:2px 7px;border-radius:4px;background:#2d313b;color:#f0dec4}
 .village-board .house-grid{
-  position:relative;display:block;min-height:430px;isolation:isolate;overflow:hidden;
+  position:relative;display:block;min-height:clamp(490px,65svh,620px);isolation:isolate;overflow:hidden;
   border:1px solid #45535b;border-radius:13px;
   background:radial-gradient(ellipse at 50% 50%,#3f5355 0 26%,#59615a 27% 29%,#2e3c49 30% 52%,#222d3c 70%);
 }
@@ -188,7 +186,7 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 }
 .village-board .house-grid .house-card{
   position:absolute;left:var(--lot-x);top:var(--lot-y);translate:-50% -50%;
-  width:clamp(55px,11%,94px);min-width:0;padding:0;display:grid;justify-items:center;
+  width:clamp(62px,13%,104px);min-width:0;padding:0;display:grid;justify-items:center;
   gap:2px;background:transparent;border-radius:8px;text-align:center;overflow:visible;
 }
 .village-board .house-grid .out .choose-house{opacity:.5}
@@ -197,10 +195,12 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
   display:grid;justify-items:center;align-content:start;gap:4px;
   padding:5px 2px;width:100%;min-height:48px;border:1px solid transparent;background:transparent;
 }
-.village-board .choose-house:hover,.village-board .choose-house[aria-pressed=true]{border-color:#f7cf8d;background:#181e2c9e}
+.village-board .choose-house:not(:disabled){border-color:#eec77e62;background:#181e2c4d}
+.village-board .choose-house:not(:disabled):hover,.village-board .choose-house[aria-pressed=true]{border-color:#f7cf8d;background:#181e2cdb}
+.village-board .choose-house[aria-pressed=true] .house-visual{box-shadow:0 0 13px #ffd28b85}
 .village-board .choose-house:disabled{opacity:1;color:inherit;border-color:transparent;cursor:default}
 .village-board .house-visual{
-  display:block;position:relative;width:65%;height:29px;max-width:52px;margin-top:6px;
+  display:block;position:relative;width:70%;height:clamp(31px,5vw,41px);max-width:65px;margin-top:6px;
   background:linear-gradient(100deg,#ae8265,#795e58);border-radius:2px 3px 4px 4px;
   box-shadow:3px 4px 0 #18233290;
 }
@@ -209,18 +209,23 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
   clip-path:polygon(12% 28%,58% 0,100% 80%,100% 100%,0 100%);
 }
 .village-board .house-visual::after{content:"";position:absolute;top:9px;left:6px;width:9px;height:7px;background:#ffe2a6;box-shadow:0 0 7px #efb86f88}
-.village-board .house-door{left:auto;right:4px;width:9px;height:15px;border-radius:4px 4px 0 0}
+.village-board .house-door{left:auto;right:5px;width:11px;height:19px;border-radius:4px 4px 0 0}
 .village-board .own-house .house-visual{outline:2px solid #fff;outline-offset:2px}
 .village-board .player-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.73rem;color:#fff1dd}
 .village-board .player-name small{display:none}
 .village-board .kick{min-height:18px;padding:1px 4px;margin:0;font-size:.65rem}
 .character-body{stroke:#171d29;stroke-width:1.3;stroke-linejoin:round}
 .character-eyes{fill:#252333}
-.character-step{animation:lantern-step 180ms ease-in-out infinite alternate}
+.character-step{animation:lantern-step 280ms ease-in-out infinite alternate}
 @keyframes lantern-step{to{transform:translateY(-2px)}}
 @media(max-width:600px){
-  .village-board .house-grid{min-height:415px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:space-around;padding:10px;gap:8px}
+  .village-board{padding-inline:10px}
+  .village-board .house-grid{min-height:clamp(430px,62svh,550px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:space-around;padding:10px;gap:9px}
+  .village-board .house-grid:has(.house-card:nth-child(13)){grid-template-columns:repeat(4,minmax(0,1fr))}
   .village-board .house-grid .house-card{position:relative;left:auto;top:auto;translate:none;width:100%;min-width:0}
+}
+@media(max-width:370px){
+  .village-board .house-grid:has(.house-card:nth-child(13)){grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){.character-step{animation:none}}
 .village-board .house-visual{border-bottom:3px solid var(--seat-color,#ffe2a6)}
