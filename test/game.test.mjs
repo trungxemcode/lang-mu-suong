@@ -31,16 +31,26 @@ test("five mobile clients can join, act privately and finish a match", () => {
   assert.equal(send("host", "start").ok, true);
   assert.equal(room.public.phase, "night");
   assert.ok(room.public.players.every(p => !p.role && !p.ally));
-  const shade = room.core.players.find(p => p.role === "shade").id;
-  const keeper = room.core.players.find(p => p.role === "keeper").id;
-  const tracker = room.core.players.find(p => p.role === "tracker").id;
-  assert.equal(send(keeper, "night", { target: keeper, round: 1 }).ok, true);
-  assert.equal(send(shade, "night", { target: keeper, round: 1 }).ok, true);
-  assert.equal(send(tracker, "night", { target: shade, round: 1 }).ok, true);
+  const shade = room.core.players.find(p => p.faction === "dark").id;
+  const doctor = room.core.players.find(p => p.role === "doctor").id;
+  const protectedId = room.core.players.find(p => p.faction === "light" && p.id !== doctor).id;
+  assert.equal(send(shade, "chat", { text: "Chọn mục tiêu", target: "dark", round: 1 }).ok, true);
+  assert.equal(room.private[shade].view.privateMessages[0].text, "Chọn mục tiêu");
+  assert.equal(room.public.messages, undefined);
+  assert.equal(room.private[doctor].view.privateMessages, undefined);
+  assert.equal(send(doctor, "chat", { text: "Không được", target: "dark", round: 1 }).ok, false);
+  assert.equal(send(doctor, "night", { target: "skill-" + doctor, round: 1 }).ok, false);
+  assert.equal(send(doctor, "night", { target: "skill-" + protectedId, round: 1 }).ok, true);
+  assert.equal(send(shade, "night", { target: "kill-" + protectedId, round: 1 }).ok, true);
+  for (const p of room.core.players.map(p => p.id)) {
+    if (p !== doctor && room.private[p].view.night?.skill) {
+      assert.equal(send(p, "night", { target: "skill-skip", round: 1 }).ok, true);
+    }
+  }
   assert.equal(room.public.phase, "discussion");
-  assert.match(room.private[tracker].view.intel[0], /đã sử dụng/);
   assert.ok(room.public.players.every(p => p.alive));
   assert.equal(room.public.intel, undefined);
+  assert.equal(send(shade, "chat", { text: "Vừa chuyển pha", target: "dark", round: 1 }).ok, false);
   now = room.public.deadline + 1;
   room = wire(nextRoom(room, now));
   assert.equal(room.public.phase, "vote");
@@ -91,3 +101,4 @@ test("room password, capacity of sixteen, admin kick and absence are enforced", 
   assert.equal(nextRoom(structuredClone(room), now + absentTime - 1), undefined);
   assert.equal(nextRoom(room, now + absentTime), null);
 });
+

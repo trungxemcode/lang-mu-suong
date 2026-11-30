@@ -1,4 +1,4 @@
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=room-admin-1";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=roles-1";
 prepare();
 const $ = id => document.getElementById(id);
 const params = new URL(location.href).searchParams;
@@ -12,6 +12,7 @@ let busy = false;
 let generation = 0;
 let receivedAt;
 let lastRender = {};
+let chatChannel;
 
 function readSession() {
   try { return JSON.parse(localStorage.getItem(storeKey)); } catch { return null; }
@@ -62,6 +63,61 @@ function clock() {
   $("clock").textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
+function actionGroup(title, choices, selected, onSelect, selectField) {
+  const field = document.createElement("fieldset");
+  const label = document.createElement("legend");
+  label.textContent = title;
+  field.append(label);
+  if (selectField) field.append(selectField);
+  const buttons = document.createElement("div");
+  buttons.className = "action-buttons";
+  for (const p of [...choices, { id: "skip", name: "Bỏ qua" }]) {
+    buttons.append(button(p.name, () => onSelect(p.id), p.id === selected));
+  }
+  field.append(buttons);
+  return field;
+}
+
+function drawActions(next) {
+  const { night, canAct, selected } = next.me;
+  const players = next.players.filter(p => p.alive);
+  update("actions", [night, canAct, selected, next.round, players], () => {
+    const groups = [];
+    if (night?.skill) {
+      const targets = new Set(night.targets ?? []);
+      let guesses;
+      if (night.guesses?.length) {
+        guesses = document.createElement("select");
+        guesses.setAttribute("aria-label", "Vai dự đoán");
+        for (const option of [{ id: "", name: "Chọn vai dự đoán" }, ...night.guesses]) {
+          const item = document.createElement("option");
+          item.value = option.id;
+          item.textContent = option.name;
+          guesses.append(item);
+        }
+        guesses.value = night.guessSelected ?? "";
+      }
+      groups.push(actionGroup("Kỹ năng riêng", players.filter(p => targets.has(p.id)), night.skillSelected, target => {
+        if (target !== "skip" && guesses && !guesses.value) {
+          $("room-error").textContent = "Chọn vai dự đoán trước.";
+          guesses.focus();
+          return;
+        }
+        const guess = target !== "skip" && guesses ? "--role-" + guesses.value : "";
+        command("night", { target: "skill-" + target + guess, round: next.round });
+      }, guesses));
+    }
+    if (night?.kill) {
+      const targets = players.filter(p => !p.ally && p.id !== next.me.id);
+      groups.push(actionGroup("Hạ sát của Bóng Tối", targets, night.killSelected,
+        target => command("night", { target: "kill-" + target, round: next.round })));
+    }
+    if (canAct) groups.push(actionGroup("Bỏ phiếu", players.filter(p => p.id !== next.me.id), selected,
+      target => command("vote", { target, round: next.round })));
+    $("actions").replaceChildren(...groups);
+  });
+}
+
 function draw(next) {
   state = next;
   receivedAt = performance.now();
@@ -90,6 +146,7 @@ function draw(next) {
       if (!p.alive) li.className = "out";
       const avatar = document.createElement("span");
       avatar.className = "avatar";
+      if (p.color) avatar.style.backgroundColor = p.color;
       avatar.setAttribute("aria-hidden", "true");
       avatar.textContent = Array.from(p.name)[0].toUpperCase();
       const text = document.createElement("div");
@@ -113,13 +170,7 @@ function draw(next) {
       return li;
     }));
   });
-  const targets = next.players.filter(p => p.alive &&
-    (p.id !== next.me.id || next.me.selfTarget) && (!p.ally || next.phase !== "night"));
-  update("actions", [next.me.canAct, next.me.selected, next.phase, next.round, targets], () => {
-    const options = next.me.canAct ? [...targets, { id: "skip", name: "Bỏ qua" }] : [];
-    $("actions").replaceChildren(...options.map(p => button(p.name,
-      () => command(next.phase, { target: p.id, round: next.round }), p.id === next.me.selected)));
-  });
+  drawActions(next);
   $("role-panel").hidden = !next.me.role;
   if (next.me.role) {
     $("role-title").textContent = next.me.role[0] + " · " + next.me.role[1];
@@ -127,10 +178,15 @@ function draw(next) {
   }
   update("intel", next.me.intel, () => $("intel").replaceChildren(...next.me.intel.map(item)));
   update("events", next.events, () => $("events").replaceChildren(...(next.events.length ? next.events : ["Sự kiện trong ván sẽ hiện tại đây."]).slice().reverse().map(item)));
-  update("messages", next.messages, () => {
+  const channel = next.me.secretChat ? "dark" : "day";
+  if (chatChannel !== channel) $("chat-text").value = "";
+  chatChannel = channel;
+  $("chat-title").textContent = next.me.secretChat ? "Chat mật Bóng Tối" : "Trò chuyện";
+  const chatMessages = next.me.secretChat ? next.me.privateMessages ?? [] : next.messages;
+  update("messages", [channel, chatMessages], () => {
     const list = $("messages");
     const atBottom = list.scrollHeight - list.clientHeight - list.scrollTop < 28;
-    list.replaceChildren(...(next.messages.length ? next.messages.map(msg => {
+    list.replaceChildren(...(chatMessages.length ? chatMessages.map(msg => {
       const li = item(" " + msg.text);
       const name = document.createElement("strong");
       name.textContent = msg.name + " ·";
@@ -322,7 +378,7 @@ $("chat").addEventListener("submit", async event => {
   event.preventDefault();
   const input = $("chat-text");
   const sent = input.value.trim();
-  if (sent && await command("chat", { text: sent }) && input.value.trim() === sent) input.value = "";
+  if (sent && await command("chat", { text: sent, ...(state.me.secretChat ? { target: "dark", round: state.round } : {}) }) && input.value.trim() === sent) input.value = "";
 });
 document.addEventListener("visibilitychange", clock);
 setInterval(clock, 500);
@@ -350,5 +406,7 @@ if (!params.has("oobCode") && !params.has("apiKey") && session?.code && (!invite
     else $("entry-error").textContent = error.message;
   });
 }
+
+
 
 

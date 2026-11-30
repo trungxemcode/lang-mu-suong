@@ -16,3 +16,22 @@ Phòng hết hiệu lực sau 1 giờ kể từ tín hiệu hiện diện cuối
 - GitHub Pages xuất bản từ `main` và thư mục `/docs`.
 
 Chạy `npm test` bằng Node.js 24 để kiểm tra logic ván đấu, mật khẩu, giới hạn chỗ và thời hạn phòng.
+
+## Chia vai tự động
+
+| Số người | Bóng Tối | Trung lập |
+| --- | --- | --- |
+| 5–7 | 1 | 0 |
+| 8–11 | 2 | 1 |
+| 12 | 3 | 1 |
+| 13–16 | 3 | 1–2 |
+
+Doctor, Mad/Insane và Snitch thuộc Ánh Sáng. Cleaner và Blamer thuộc Bóng Tối.
+Police, Lookout, Investigator, Trapper, Tracker và Provoker có thể được bốc ở
+cả hai phe trong cùng ván. Kỹ năng của một vai áp dụng giống nhau ở cả hai phe.
+Bóng Tối bỏ phiếu riêng để chọn một mục tiêu hạ sát chung trong đêm. Hòa phiếu
+thì đêm đó không có đòn của phe.
+
+Police được xử lý đồng thời trước bẫy. Khi có nhiều hành động đến cùng nhà,
+bẫy xét theo thứ tự chỗ ngồi trong ván. Báo cáo điều tra được xử lý sau việc
+gán vai giả. Đòn thường chịu ảnh hưởng của Doctor hoặc khiên Survivor.

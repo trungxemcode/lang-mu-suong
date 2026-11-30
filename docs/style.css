@@ -47,3 +47,7 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 .roster li>div{min-width:0;flex:1}
 .roster .kick{margin-left:auto;min-height:36px;padding:4px 7px;font-size:.86rem}
 #admin-form{margin-top:12px}#admin-email-submit{margin-top:8px}
+.actions fieldset{width:100%;margin:0;padding:10px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.actions legend{padding:0 5px;color:var(--muted)}
+.action-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.actions select{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px;margin-bottom:8px;max-width:100%}
