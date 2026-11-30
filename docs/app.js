@@ -157,7 +157,7 @@ function draw(next) {
       house.className = "house-visual";
       house.setAttribute("aria-hidden", "true");
       const door = document.createElement("span");
-      door.className = "door";
+      door.className = "house-door";
       house.append(door);
       const avatar = document.createElement("span");
       avatar.className = "avatar";
