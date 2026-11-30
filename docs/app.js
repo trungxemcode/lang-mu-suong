@@ -1,7 +1,7 @@
 import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=dark-actions-1";
 import { timingFields, roomTimings } from "./timings.mjs?v=timings-1";
 import { createNightEffects } from "./night-fx.js?v=night-priority-1";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=dark-actions-1";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=house-votes-1";
 const $ = id => document.getElementById(id);
 const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"), $("visitor-summary"));
 const params = new URL(location.href).searchParams;
@@ -66,9 +66,29 @@ const phases = {
   finished: ["Kết thúc", ""]
 };
 
+function drawVoteCounts(remaining) {
+  const showFinal = state.phase === "finished" ||
+    (state.phase === "night" && state.deadline - state.phaseStartedAt - remaining < 5000);
+  const totals = state.phase === "vote" || showFinal ? state.voteCounts : undefined;
+  update("voteCounts", totals, () => {
+    for (const tile of $("house-grid").children) {
+      const count = totals?.[tile.dataset.player];
+      const badge = tile.querySelector(".house-votes");
+      const pick = tile.querySelector(".choose-house");
+      const label = "Chọn nhà " + tile.querySelector(".player-name").title;
+      badge.hidden = !Number.isInteger(count);
+      badge.textContent = badge.hidden ? "" : count;
+      pick.setAttribute("aria-label", badge.hidden ? label : `${label}, ${count} phiếu`);
+    }
+  });
+}
+
 function clock() {
-  if (!state?.deadline) { $("clock").textContent = ""; return; }
-  const seconds = Math.max(0, Math.ceil((state.deadline - state.now - (performance.now() - receivedAt)) / 1000));
+  if (!state) return;
+  const remaining = state.deadline ? state.deadline - state.now - (performance.now() - receivedAt) : 0;
+  drawVoteCounts(remaining);
+  if (!state.deadline) { $("clock").textContent = ""; return; }
+  const seconds = Math.max(0, Math.ceil(remaining / 1000));
   $("clock").textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
   if (state.phase === "preparation") $("reveal-timer").textContent = "Đêm 1 bắt đầu sau " + seconds + " giây";
 }
@@ -247,7 +267,6 @@ function draw(next) {
     (next.winner === "Hòa" ? "Ván đấu hòa." : "Phe " + next.winner + " thắng!") +
       (next.couriers.length ? " Cùng thắng: " + next.couriers.join(", ") + "." : "") :
     next.deadline && !next.me.alive ? "Bạn đã bị loại và có thể theo dõi phần còn lại." : hint;
-  clock();
   const host = session.owner && next.host === next.me.id;
   $("close-room").hidden = !host || !!demo;
   $("invite").hidden = !!demo;
@@ -271,6 +290,7 @@ function draw(next) {
   });
   update("roster", [next.players, next.host, next.me.id, host], () => {
     const grid = $("house-grid");
+    delete lastRender.voteCounts;
     grid.style.setProperty("--landscape-columns", Math.max(1, Math.ceil(next.players.length / 2)));
     grid.replaceChildren(...next.players.map((p, index) => {
       const li = document.createElement("li");
@@ -289,7 +309,10 @@ function draw(next) {
       house.setAttribute("aria-hidden", "true");
       const door = document.createElement("span");
       door.className = "house-door";
-      house.append(door);
+      const votes = document.createElement("span");
+      votes.className = "house-votes";
+      votes.hidden = true;
+      house.append(door, votes);
       const avatar = document.createElement("span");
       avatar.className = "avatar";
       if (p.color) avatar.style.backgroundColor = p.color;
@@ -329,6 +352,7 @@ function draw(next) {
     $("morning-lines").replaceChildren(...report.map(item));
   });
   drawActions(next);
+  clock();
   effects.update(next);
   drawRole(next);
   update("intel", next.me.intel, () => $("intel").replaceChildren(...next.me.intel.map(item)));
@@ -385,7 +409,7 @@ async function openDemo() {
   if (busy || demo) return;
   busy = true;
   try {
-    const { createDemo } = await import("./demo.mjs?v=dark-actions-1");
+    const { createDemo } = await import("./demo.mjs?v=house-votes-1");
     generation++;
     stopListening?.();
     stopListening = undefined;

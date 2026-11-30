@@ -98,13 +98,28 @@ test("five mobile clients can join, act privately and finish a match", () => {
   room = wire(nextRoom(room, now));
   assert.equal(room.public.phase, "vote");
   assert.equal(room.private[protectedId].view.nightVisitors, 2);
+  assert.ok(Object.values(room.public.voteCounts).every(count => count === 0));
+  const [first, second, other] = room.public.players.filter(p => p.id !== shade);
+  assert.equal(send(first.id, "vote", { target: shade, round: 1 }).ok, true);
+  assert.equal(send(second.id, "vote", { target: other.id, round: 1 }).ok, true);
+  assert.equal(room.public.voteCounts[shade], 1);
+  assert.equal(room.public.voteCounts[other.id], 1);
+  assert.equal(room.public.votes, undefined);
+  assert.equal(room.public.selected, undefined);
+  assert.equal(room.private[first.id].view.selected, shade);
+  assert.equal(room.private[other.id].view.selected, undefined);
+  assert.equal(send(second.id, "vote", { target: shade, round: 1 }).ok, true);
+  assert.equal(room.public.voteCounts[shade], 2);
+  assert.equal(room.public.voteCounts[other.id], 0);
   for (const p of room.public.players) {
     assert.equal(send(p.id, "vote", { target: p.id === shade ? "skip" : shade, round: 1 }).ok, true);
   }
   assert.equal(room.public.winner, "Làng");
+  assert.equal(room.public.voteCounts[shade], 4);
   assert.equal(room.presence.lastSeen, lastSeen);
   assert.equal(send("host", "reset").ok, true);
   assert.equal(room.public.phase, "lobby");
+  assert.equal(room.public.voteCounts, undefined);
   assert.equal(room.presence.lastSeen, lastSeen);
   assert.equal(send("Êm", "leave").ok, true);
   assert.equal(room.private["Êm"].view, undefined);

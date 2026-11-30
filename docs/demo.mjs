@@ -1,4 +1,4 @@
-import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=dark-actions-1";
+import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=house-votes-1";
 import { factionOf, nightPanel } from "./roles.mjs?v=dark-actions-1";
 
 const host = "demo-player";

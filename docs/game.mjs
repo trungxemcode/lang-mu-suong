@@ -65,6 +65,7 @@ function begin(room, now) {
   room.players = room.players.filter(present);
   const deck = dealRoles(room.players.length, room.villageSkills);
   delete room.nightVisitTotals;
+  delete room.lastVoteCounts;
   room.players.forEach((p, i) => Object.assign(p, deck[i], { alive: true, intel: [] }));
   Object.assign(room, { round: 1, morning: [], morningReports: {}, winner: null, couriers: [], actions: {}, kills: {}, votes: {},
     penalties: {}, concealed: {}, darkChat: [], events: [], messages: [] });
@@ -118,15 +119,25 @@ function finishNight(room, now) {
   if (!checkWinner(room, now)) setPhase(room, "discussion", now);
 }
 
-function resolveVote(room, now) {
-  room.morning = [];
-  const alive = room.players.filter(active);
+function countVotes(room, alive) {
   const counts = new Map(alive.map(p => [p.id, room.penalties[p.id] ?? 0]));
   counts.set("skip", 0);
   for (const p of alive) {
     const vote = room.votes[p.id];
     if (counts.has(vote)) counts.set(vote, counts.get(vote) + 1);
   }
+  return counts;
+}
+
+function houseVoteCounts(counts) {
+  return Object.fromEntries([...counts].filter(([id]) => id !== "skip"));
+}
+
+function resolveVote(room, now) {
+  room.morning = [];
+  const alive = room.players.filter(active);
+  const counts = countVotes(room, alive);
+  room.lastVoteCounts = { round: room.round, houses: houseVoteCounts(counts) };
   const highest = Math.max(...counts.values());
   const leaders = [...counts].filter(([, n]) => n === highest);
   const target = highest && leaders.length === 1 ? alive.find(p => p.id === leaders[0][0]) : null;
@@ -229,13 +240,20 @@ function modify(room, p, input, now) {
   }
 }
 
-function view(room, p, now) {
+function visibleVoteCounts(room) {
+  if (room.phase === "vote") return houseVoteCounts(countVotes(room, room.players.filter(active)));
+  const previous = room.lastVoteCounts;
+  if ((room.phase === "night" && previous?.round === room.round - 1) ||
+      (room.phase === "finished" && previous?.round === room.round)) return previous.houses;
+}
+
+function view(room, p, now, voteCounts = visibleVoteCounts(room)) {
   const finished = room.phase === "finished";
   const dark = factionOf(p) === "dark";
   const secretChat = room.phase === "night" && active(p) && dark;
   return {
     code: room.code, host: room.host, phase: room.phase, round: room.round, deadline: room.deadline,
-    phaseStartedAt: room.phaseStartedAt, morning: room.phase === "discussion" || finished ? room.morning : [],
+    phaseStartedAt: room.phaseStartedAt, voteCounts, morning: room.phase === "discussion" || finished ? room.morning : [],
     voteEffects: room.phase === "vote" ? Object.keys(room.penalties).map(target => ({ kind: "provoker", target })) : [],
     lineup: villageLineup(Math.max(MIN, room.players.filter(present).length), room.villageSkills),
     now, min: MIN, max: MAX, winner: room.winner, couriers: room.couriers,
@@ -322,8 +340,9 @@ function publish(record, now) {
   const room = record.core;
   normalizeRoom(room);
   const revision = (record.public?.revision ?? 0) + 1;
+  const voteCounts = visibleVoteCounts(room);
   for (const p of room.players.filter(present)) {
-    const { me, players, ...shared } = view(room, p, now);
+    const { me, players, ...shared } = view(room, p, now, voteCounts);
     record.private[p.id] ??= {};
     record.private[p.id].view = {
       ...me, revision,
