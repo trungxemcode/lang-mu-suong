@@ -1,5 +1,5 @@
-import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=house-votes-1";
-import { factionOf, nightPanel } from "./roles.mjs?v=dark-actions-1";
+import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=mad-reports-1";
+import { factionOf, nightPanel } from "./roles.mjs?v=mad-reports-1";
 
 const host = "demo-player";
 const names = ["An", "Bích", "Chi", "Dũng", "Giang", "Hà", "Khôi", "Lan", "Minh", "Ngọc", "Phúc"];

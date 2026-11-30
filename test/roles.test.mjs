@@ -156,6 +156,47 @@ test("Tracker can follow Mad while its visits stay hidden", () => {
   assert.ok(lookout.intel.some(line => line.includes(lookout.name)));
 });
 
+test("Mad tracking generates private random clues even for a player who stayed home", t => {
+  let random = 1;
+  t.mock.method(crypto, "getRandomValues", values => values.fill(random));
+  const mad = { ...person("mad", "mad"), cover: "tracker" };
+  const realTracker = person("tracker", "tracker");
+  const target = person("target", "doctor");
+  const room = match([mad, realTracker, target]);
+  assert.ok(recordNight(room, mad, "skill-target"));
+  assert.ok(recordNight(room, realTracker, "skill-target"));
+  const effects = [];
+  playNight(room, () => {}, (id, event) => effects.push({ id, ...event }));
+  assert.match(realTracker.intel.at(-1), /Không thấy dấu/);
+  assert.doesNotMatch(mad.intel.at(-1), /Không thấy dấu/);
+  assert.equal(effects.filter(e => e.kind === "trail" && e.id === mad.id).length, 2);
+  assert.equal(effects.some(e => e.kind === "trail" && e.id !== mad.id), false);
+
+  random = 0;
+  room.round++;
+  playNight(room, () => {});
+  assert.match(mad.intel.at(-1), /Không thấy dấu/);
+});
+
+test("Mad Doctor and Snitch results never protect a target or reveal roles publicly", t => {
+  t.mock.method(crypto, "getRandomValues", values => values.fill(0));
+  const doctor = { ...person("fake-doctor", "mad"), cover: "doctor" };
+  const snitch = { ...person("fake-snitch", "mad"), cover: "snitch" };
+  const dark = person("dark", "blamer", "dark");
+  const target = person("target", "police");
+  const room = match([doctor, snitch, dark, target]);
+  assert.ok(recordNight(room, doctor, "skill-target"));
+  assert.ok(recordNight(room, snitch, "skill-target"));
+  assert.ok(recordNight(room, dark, "kill-target"));
+  const effects = [];
+  playNight(room, () => {}, (id, event) => effects.push({ id, ...event }));
+  assert.equal(target.alive, false);
+  assert.match(doctor.intel.at(-1), /được bảo vệ thành công/);
+  assert.ok(effects.some(e => e.kind === "heal" && e.id === doctor.id));
+  assert.ok(effects.some(e => e.kind === "snitch" && e.id === snitch.id));
+  assert.equal(room.morning.some(e => e.kind === "heal" || e.kind === "snitch"), false);
+});
+
 test("stationary lightning pierces protection and the second miss eliminates Sorcerer", () => {
   const wizard = person("wizard", "sorcerer", "neutral");
   const doctor = person("doctor", "doctor");

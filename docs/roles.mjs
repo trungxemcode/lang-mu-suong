@@ -2,7 +2,7 @@ export const factions = { light: "Ánh Sáng", dark: "Bóng Tối", neutral: "Tr
 const roles = {
   village: ["Dân Làng", "Ban đêm bạn ở nhà. Ban ngày hãy so sánh lời kể, tìm điểm mâu thuẫn và bỏ phiếu loại người bạn nghi thuộc Bóng Tối."],
   doctor: ["Thầy Thuốc", "Mỗi đêm chọn một người khác để bảo vệ khỏi đòn hạ sát thường. Bạn không thể tự cứu mình. Sáng hôm sau, bạn nhận báo cáo nếu đã cứu được mục tiêu. Đòn sét của Pháp Sư xuyên qua bảo vệ."],
-  mad: ["Người Mộng Du", "Bạn được cấp thẻ của một vai Ánh Sáng khác và thao tác theo kỹ năng trên thẻ đó."],
+  mad: ["Người Mộng Du", "Bạn được cấp thẻ của một vai Ánh Sáng khác và thao tác theo kỹ năng trên thẻ đó. Báo cáo của bạn được trộn ngẫu nhiên và đôi khi trùng với sự thật."],
   police: ["Người Khóa Cửa", "Bạn khóa cửa trước khi các vai khác hành động. Người bị khóa mất kỹ năng đêm đó, kể cả tham gia hạ sát của Bóng Tối. Bạn không được khóa cùng người hai đêm liên tiếp. Sát Nhân và kỹ năng tại chỗ vẫn hoạt động. Hai Người Khóa Cửa chọn lẫn nhau sẽ cùng mất lượt."],
   lookout: ["Người Canh Nhà", "Mỗi đêm chọn một nhà để theo dõi. Báo cáo sáng hôm sau cho biết số người ghé, tên và màu của họ. Bạn không thấy Sát Nhân và thường không thấy Người Mộng Du. Người Mộng Du mang thẻ Thầy Thuốc vẫn có thể bị nhìn thấy."],
   investigator: ["Điều Tra Viên", "Mỗi đêm chọn một người để điều tra. Bạn nhận ba vai có thể xảy ra. Nếu mục tiêu đã bị gán tội, danh sách chứa vai Bóng Tối giả thay cho vai thật. Vai xuất hiện trong báo cáo không tự xác nhận phe của người đó."],
@@ -217,33 +217,42 @@ export function appendIntel(player, text) {
   player.intel = [...(player.intel ?? []).slice(-7), text];
 }
 
+function randomFindings(candidates, limit) {
+  if (randomIndex(10) === 0) return [];
+  return shuffle(candidates).slice(0, 1 + randomIndex(limit));
+}
+
 function reportFindings(room, action, visits, log, show) {
   const { actor, target, role } = action;
   const makeBelieve = actor.role === "mad";
   const visible = visits.filter(v => v.actor.role !== "serial");
-  const nearby = room.players.filter(p => alive(p) && p !== actor);
+  const living = room.players.filter(alive);
   let result;
   if (role === "lookout") {
-    const visitors = makeBelieve ? shuffle(nearby).slice(0, randomIndex(3))
+    const visitors = makeBelieve ? randomFindings(living.filter(p => p !== target), 3)
       : [...new Set(visible.filter(v => v.target === target && (v.actor.role !== "mad" || v.actor.cover === "doctor")).map(v => v.actor))];
     show(actor, 3, "lookout", target, { count: visitors.length });
     const names = visitors.map(p => p.name + " (" + seatColor(room.players.indexOf(p))[0] + ")");
     result = names.length ? names.length + " lượt ghé: " + names.join(", ") : "Không thấy ai";
   } else if (role === "tracker") {
-    const names = makeBelieve ? shuffle(nearby).slice(0, randomIndex(2)).map(p => p.name)
-      : [...new Set(visible.filter(v => v.actor === target).map(v => v.target.name))];
-    result = names.length ? names.join(", ") : "Không thấy dấu";
-    for (const p of nearby.filter(p => names.includes(p.name))) {
+    const destinations = makeBelieve ? randomFindings(living.filter(p => p !== target), 2)
+      : [...new Set(visible.filter(v => v.actor === target).map(v => v.target))];
+    result = destinations.length ? destinations.map(p => p.name).join(", ") : "Không thấy dấu";
+    for (const p of destinations) {
       show(actor, 3, "trail", p, { from: target.id });
     }
   } else if (role === "investigator") {
-    const apparent = makeBelieve ? pick(roleOptions) : target.framedAs ?? target.role;
-    const cards = shuffle([apparent, ...shuffle(roleOptions.filter(id => id !== apparent)).slice(0, 2)]).map(roleName);
+    const apparent = target.framedAs ?? target.role;
+    const roles = makeBelieve ? shuffle(roleOptions).slice(0, 3)
+      : shuffle([apparent, ...shuffle(roleOptions.filter(id => id !== apparent)).slice(0, 2)]);
+    const cards = roles.map(roleName);
     result = cards.join(", ");
     show(actor, 3, "investigator", target, { cards });
   } else {
     result = makeBelieve ? roleName(pick(roleOptions)) : revealedRole(target);
-    if (!makeBelieve) {
+    if (makeBelieve) {
+      show(actor, 3, "snitch", target, { label: result });
+    } else {
       room.snitches ??= [];
       room.snitches.push({ kind: "snitch", target: target.id, label: result });
       log(`Người Chỉ Điểm công bố vai của ${target.name}: ${result}.`);
@@ -358,7 +367,7 @@ export function playNight(room, log, effect = () => {}) {
   }
 
   // 3. Reserve surveillance reports until all visits have resolved.
-  for (const a of actions.filter(a => ["lookout", "tracker"].includes(a.role) && real(a))) {
+  for (const a of actions.filter(a => ["lookout", "tracker"].includes(a.role))) {
     if (canMove(a, 1)) reports.push(a);
   }
 
@@ -366,16 +375,19 @@ export function playNight(room, log, effect = () => {}) {
   const later = new Set(["survivor", "sorcerer", "cleaner", "serial", "thief"]);
   for (const a of actions) {
     const { actor, target, role } = a;
-    if (later.has(role) || (real(a) && ["police", "trapper", "lookout", "tracker"].includes(role))) continue;
-    if (!canMove(a, 2)) continue;
+    if (later.has(role) || ["lookout", "tracker"].includes(role) || (real(a) && ["police", "trapper"].includes(role))) continue;
+    if (!canMove(a, role === "police" ? 0 : 2)) continue;
     if (singleUse.includes(role)) spend(a);
     if (!real(a)) {
       if (role === "police") {
         actor.lastPoliceTarget = target.id;
         actor.lastPoliceRound = room.round;
       }
-      if ([...clues, "snitch"].includes(role)) reports.push(a);
-      else tell(actor, `Đã chọn ${target.name}.`);
+      if (role === "investigator" || role === "snitch") reports.push(a);
+      if (role === "doctor" && randomIndex(5) === 0) {
+        tell(actor, `${target.name} được bảo vệ thành công.`);
+        show(actor, 3, "heal", target);
+      }
       continue;
     }
     if (role === "doctor" || role === "keeper") {

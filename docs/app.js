@@ -1,7 +1,7 @@
-import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=dark-actions-1";
+import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=mad-reports-1";
 import { timingFields, roomTimings } from "./timings.mjs?v=timings-1";
 import { createNightEffects } from "./night-fx.js?v=night-priority-1";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=house-votes-1";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=mad-reports-1";
 const $ = id => document.getElementById(id);
 const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"), $("visitor-summary"));
 const params = new URL(location.href).searchParams;
@@ -409,7 +409,7 @@ async function openDemo() {
   if (busy || demo) return;
   busy = true;
   try {
-    const { createDemo } = await import("./demo.mjs?v=house-votes-1");
+    const { createDemo } = await import("./demo.mjs?v=mad-reports-1");
     generation++;
     stopListening?.();
     stopListening = undefined;
