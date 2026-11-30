@@ -1,4 +1,4 @@
-import { connect } from "./firebase-room.js";
+import { connect } from "./firebase-room.js?v=2";
 const $ = id => document.getElementById(id);
 const params = new URL(location.href).searchParams;
 const storeKey = "lang-mu-suong-session";

@@ -77,7 +77,7 @@ function makeClient(sdk, db, uid) {
 
   async function enter(mode, code, name) {
     if (mode === "create") {
-      const { createRoom, makeCode } = await import("./game.mjs");
+      const { createRoom, makeCode } = await import("./game.mjs?v=2");
       const newCode = makeCode();
       await set(path(newCode), createRoom(newCode, uid, name, now()));
       return { code: newCode, owner: true };
@@ -148,7 +148,7 @@ function makeClient(sdk, db, uid) {
   }
 
   async function coordinate(code, callbacks) {
-    const { nextRoom } = await import("./game.mjs");
+    const { nextRoom } = await import("./game.mjs?v=2");
     const roomRef = path(code);
     const onlineRef = path(code, "/online");
     let disposed = false;
