@@ -67,7 +67,7 @@ test("five mobile clients can join, act privately and finish a match", () => {
   now = room.public.deadline;
   room = wire(nextRoom(room, now));
   assert.equal(room.public.phase, "replay");
-  assert.equal(room.public.deadline - now, 6500);
+  assert.equal(room.public.deadline - now, 9000);
   assert.equal(room.public.replay, undefined);
   assert.equal(room.public.morning, undefined);
   assert.ok(room.private[doctor].view.replay.some(event => event.kind === "heal"));

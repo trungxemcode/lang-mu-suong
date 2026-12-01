@@ -1,9 +1,9 @@
-import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=feign-2";
-import { factionOf, nightPanel } from "./roles.mjs?v=feign-2";
+import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=feign-3";
+import { factionOf, nightPanel } from "./roles.mjs?v=feign-3";
 
 const host = "demo-player";
 const names = ["An", "Bích", "Chi", "Dũng", "Giang", "Hà", "Khôi", "Lan", "Minh", "Ngọc", "Phúc"];
-const timings = { night: 25, discussion: 15, replay: 6.5 };
+const timings = { night: 25, discussion: 15, replay: 9 };
 const pick = values => values[Math.floor(Math.random() * values.length)];
 
 export function createDemo(onState, clock = Date.now) {

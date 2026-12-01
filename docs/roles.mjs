@@ -83,12 +83,11 @@ export function restoreVillageSkills(skills) {
 export function villageLineup(size, skills) {
   const pool = selectVillageSkills(skills);
   const dark = size >= 15 ? 3 : size >= 7 ? 2 : 1;
-  const neutral = size < 6 ? 0 : size <= 9 ? 1 : 2;
-  const mad = size >= 11 ? 2 : 1;
-  const lightCount = size - dark - neutral - mad;
+  const neutral = size < 7 ? size - 5 : 2 - (size - dark) % 2;
+  const pairs = (size - dark - neutral) / 2;
   return {
-    skills: Array.from({ length: lightCount }, (_, index) => pool[index % pool.length]),
-    mad, dark, neutral
+    skills: Array.from({ length: pairs }, (_, index) => pool[index % pool.length]),
+    mad: pairs, dark, neutral
   };
 }
 

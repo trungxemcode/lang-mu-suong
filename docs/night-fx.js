@@ -1,10 +1,10 @@
 const svgNS = "http://www.w3.org/2000/svg";
-const replayDefault = 6500;
-const waveTimes = [0, 600, 1400, 2200];
-const walkTime = 1850;
-const visitorReveal = 400;
-const visitorWalk = 1600;
-const visitorArrival = visitorReveal + visitorWalk - 230;
+const replayDefault = 9000;
+const waveTimes = [0, 950, 2150, 3450];
+const walkTime = 2450;
+const visitorReveal = 550;
+const visitorWalk = 2150;
+const visitorArrival = visitorReveal + visitorWalk - 260;
 const labels = {
   visitor: "Có khách ghé",
   survivor: "🛡 Khiên bảo vệ",
@@ -134,7 +134,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     phaseBanner.textContent = text;
     phaseBanner.dataset.phase = state.phase;
     phaseBanner.hidden = false;
-    bannerTimer = setTimeout(() => { phaseBanner.hidden = true; }, 2200);
+    bannerTimer = setTimeout(() => { phaseBanner.hidden = true; }, 2800);
   }
 
   function announce(type, name, pace) {
@@ -144,7 +144,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     cue.querySelector("strong").textContent = cues[type][0];
     cue.querySelector("span").textContent = type === "striker" ? (name || "") : cues[type][1];
     cue.hidden = false;
-    cueTimer = setTimeout(() => { cue.hidden = true; }, 1450 * pace);
+    cueTimer = setTimeout(() => { cue.hidden = true; }, 2100 * pace);
     sound(type);
   }
 
@@ -262,7 +262,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       const p1 = path.getPointAtLength(Math.max(0, length * (i / (steps + 1)) - 2));
       const p2 = path.getPointAtLength(Math.min(length, length * (i / (steps + 1)) + 2));
       const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI + 90;
-      after((i - 1) * 140 * pace, () => {
+      after((i - 1) * 190 * pace, () => {
         const pair = svg("g", {
           class: "svg-prop fx-footprint",
           transform: `translate(${p1.x},${p1.y}) rotate(${angle})`,
@@ -270,7 +270,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
         });
         svg("ellipse", { cx: -3.2, cy: -1.5, rx: 1.9, ry: 3.4 }, pair);
         svg("ellipse", { cx: 3.2, cy: 2.2, rx: 1.9, ry: 3.4 }, pair);
-        after(1250 * pace, () => pair.remove());
+        after(1900 * pace, () => pair.remove());
       });
     }
   }
@@ -304,14 +304,14 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
   function highlightHouse(tile, kind, pace) {
     if (motion.matches || document.hidden) return;
     const className = "house-fx-" + kind;
-    tile.style.setProperty("--impact-time", (920 * pace) + "ms");
+    tile.style.setProperty("--impact-time", (1350 * pace) + "ms");
     tile.classList.add(className);
-    after(920 * pace, () => tile.classList.remove(className));
+    after(1350 * pace, () => tile.classList.remove(className));
   }
 
   function spawnHealCrosses(layer, pace) {
     if (motion.matches || document.hidden) return;
-    const offsets = [[-20, -4, 0], [18, -10, 90], [0, -20, 170], [-10, -26, 250], [14, -28, 330]];
+    const offsets = [[-20, -4, 0], [18, -10, 130], [0, -20, 260], [-10, -26, 390], [14, -28, 520]];
     for (const [dx, dy, delay] of offsets) {
       after(delay * pace, () => {
         const plus = document.createElement("span");
@@ -320,7 +320,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
         plus.style.marginLeft = dx + "px";
         plus.style.marginTop = dy + "px";
         layer.append(plus);
-        after(1150 * pace, () => plus.remove());
+        after(1650 * pace, () => plus.remove());
       });
     }
   }
@@ -329,7 +329,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     if (motion.matches || document.hidden) return;
     const { x, y } = position(to);
     const ring = svg("circle", { cx: x, cy: y, r: 8, stroke: color, class: "fx-ring" });
-    after(780 * pace, () => ring.remove());
+    after(1150 * pace, () => ring.remove());
   }
 
   function spawnRoleProp(kind, to, color, pace) {
@@ -372,7 +372,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       g.remove();
       return;
     }
-    after(980 * pace, () => g.remove());
+    after(1550 * pace, () => g.remove());
   }
 
   function show(event, me, pace = 1, drama = "", visitorIndex = 0) {
@@ -407,14 +407,14 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
           points: `${x - 8},${y - 34} ${x - 24},${y - 12} ${x - 16},${y + 6}`,
           fill: "none", class: "night-bolt", stroke: color
         });
-        after(540 * pace, () => { mainBolt.remove(); fork.remove(); });
+        after(850 * pace, () => { mainBolt.remove(); fork.remove(); });
       }
     }
     if (ringKinds.has(event.kind)) spawnRing(to, color, pace);
     spawnRoleProp(event.kind, to, color, pace);
     if (drama) {
       highlightHouse(to, drama, pace);
-      const duration = Math.min(820 * pace, 820);
+      const duration = Math.min(1250 * pace, 1250);
       flash.style.setProperty("--flash-time", duration + "ms");
       pulse(drama + "-flash", duration);
       announce(drama, drama === "striker" ? to.querySelector(".player-name")?.title : "", pace);
@@ -434,7 +434,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     badge.textContent = label;
     badge.style.setProperty("--effect-color", color);
     layer.append(badge);
-    after(1300 * pace, () => badge.remove());
+    after(1950 * pace, () => badge.remove());
   }
 
   function showVisitorTotal(count, past = false) {
@@ -456,7 +456,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       const scale = duration / replayDefault;
       const pace = Math.min(1, scale);
       const offsets = waveTimes.map(time => time * scale);
-      const cleanupAt = 5000 * scale;
+      const cleanupAt = 7400 * scale;
       const captions = ["Bước 1 · Khóa cửa", "Bước 2 · Đặt bẫy & theo dõi", "Bước 3 · Xử lý kỹ năng", "Bước 4 · Phân giải hạ sát"];
       const replay = state.me.replay ?? [];
       let arrived = 0;

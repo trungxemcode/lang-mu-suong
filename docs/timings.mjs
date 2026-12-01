@@ -1,7 +1,7 @@
 export const timingFields = {
   discussion: { label: "Thảo luận ban ngày", default: 60, min: 15, max: 300, step: 1 },
   night: { label: "Chọn kỹ năng ban đêm", default: 30, min: 10, max: 180, step: 1 },
-  replay: { label: "Diễn hoạt ban đêm", default: 6.5, min: 2, max: 20, step: 0.5 }
+  replay: { label: "Diễn hoạt ban đêm", default: 9, min: 2, max: 20, step: 0.5 }
 };
 
 function validSeconds(seconds, { min, max, step }) {

@@ -12,14 +12,14 @@ test("Insane covers use active Innocent skills and preserve Feign faction sizes"
     const covers = deck.filter(p => p.role === "mad").map(p => p.cover);
     assert.equal(deck.length, count);
     assert.equal(dark.length, count >= 15 ? 3 : count < 7 ? 1 : 2);
-    assert.equal(neutral.length, count < 6 ? 0 : count <= 9 ? 1 : 2);
-    assert.equal(covers.length, count >= 11 ? 2 : 1);
+    assert.equal(neutral.length, count < 7 ? count - 5 : 2 - (count - dark.length) % 2);
+    assert.equal(special.length, covers.length);
     assert.ok(covers.every(cover => special.some(p => p.role === cover)));
     assert.equal(special.length + covers.length + dark.length + neutral.length, count);
     assert.ok(neutral.every(p => ["survivor", "serial", "thief", "sorcerer", "haunter"].includes(p.role)));
     assert.ok(deck.every(p => p.role !== "village"));
-    if (count === 12) assert.equal(covers.length, 2);
-    if (count === 16) assert.equal(covers.length, 2);
+    if (count === 12) assert.equal(covers.length, 4);
+    if (count === 16) assert.equal(covers.length, 6);
     assert.ok(deck.filter(p => ["snitch", "doctor", "mad"].includes(p.role)).every(p => p.faction === "light"));
   }
   assert.throws(() => dealRoles(12, ["doctor", "doctor", "tracker", "police"]));
@@ -29,12 +29,13 @@ test("Insane covers use active Innocent skills and preserve Feign faction sizes"
 });
 
 test("Insane covers are drawn independently and can duplicate Police", t => {
-  const draws = [1, 1];
+  const draws = [1, 1, 0, 2];
   t.mock.method(crypto, "getRandomValues", values => values.fill(draws.shift() ?? 0));
   const deck = dealRoles(12);
-  assert.equal(deck.filter(p => p.role === "police" && p.faction === "light").length, 2);
+  assert.equal(deck.filter(p => p.role === "police" && p.faction === "light").length, 1);
   assert.equal(deck.filter(p => p.role === "mad" && p.cover === "police").length, 2);
-  assert.deepEqual(deck.filter(p => p.role === "mad").map(p => p.cover), ["police", "police"]);
+  assert.deepEqual(deck.filter(p => p.role === "mad").map(p => p.cover).sort(),
+    ["doctor", "lookout", "police", "police"]);
 });
 
 const person = (id, role, faction = "light") => ({ id, name: id, role, faction, alive: true });
