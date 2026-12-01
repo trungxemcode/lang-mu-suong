@@ -84,7 +84,7 @@ export function villageLineup(size, skills) {
   const pool = selectVillageSkills(skills);
   const orderedPool = [...pool, ...villageSkills.filter(role => !pool.includes(role))];
   const dark = size >= 15 ? 3 : size >= 7 ? 2 : 1;
-  const neutral = size < 7 ? size - 5 : 2 - (size - dark) % 2;
+  const neutral = (size - dark) % 2;
   const pairs = (size - dark - neutral) / 2;
   return {
     skills: orderedPool.slice(0, pairs),

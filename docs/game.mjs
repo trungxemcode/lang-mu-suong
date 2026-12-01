@@ -1,6 +1,6 @@
 import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor, selectVillageSkills, restoreVillageSkills, villageLineup,
-  nightPanel, recordNight, playNight } from "./roles.mjs?v=feign-5";
-import { roomTimings } from "./timings.mjs?v=feign-5";
+  nightPanel, recordNight, playNight } from "./roles.mjs?v=feign-6";
+import { roomTimings } from "./timings.mjs?v=feign-6";
 
 const MIN = 5;
 const MAX = 16;
