@@ -1,5 +1,5 @@
-import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=mad-cover-1";
-import { factionOf, nightPanel } from "./roles.mjs?v=mad-cover-1";
+import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=feign-2";
+import { factionOf, nightPanel } from "./roles.mjs?v=feign-2";
 
 const host = "demo-player";
 const names = ["An", "Bích", "Chi", "Dũng", "Giang", "Hà", "Khôi", "Lan", "Minh", "Ngọc", "Phúc"];
@@ -49,7 +49,7 @@ export function createDemo(onState, clock = Date.now) {
     const night = phase === "night";
     const orders = [];
     const darkBots = bots.filter(bot => factionOf(bot) === "dark");
-    const attackCount = round === 1 || darkBots.length === 1 ? 1 : pick([1, 2]);
+    const attackCount = darkBots.length ? 1 : 0;
     const attackers = night ? darkBots.filter(bot => !kills[bot.id]).slice(0, attackCount) : [];
     for (const bot of bots) {
       const candidates = living.filter(p => p.id !== bot.id && (round !== 1 || p.id !== host));

@@ -114,7 +114,7 @@ test("five mobile clients can join, act privately and finish a match", () => {
   for (const p of room.public.players) {
     assert.equal(send(p.id, "vote", { target: p.id === shade ? "skip" : shade, round: 1 }).ok, true);
   }
-  assert.equal(room.public.winner, "Làng");
+  assert.equal(room.public.winner, "Innocent (Dân Làng)");
   assert.equal(room.public.voteCounts[shade], 4);
   assert.equal(room.presence.lastSeen, lastSeen);
   assert.equal(send("host", "reset").ok, true);
@@ -227,4 +227,51 @@ test("room timing bounds reject invalid overrides and old rooms use defaults", (
   assert.equal(room.public.phase, "night");
   assert.equal(room.public.deadline - room.public.phaseStartedAt, 30_000);
 
+});
+
+
+test("majority threshold is required to banish and eliminated players reveal their roles", () => {
+  let now = 100_000;
+  let room = wire(createRoom("ABC234", "host", "An", now, "salt", "proof"));
+  const send = (uid, action, data = {}) => {
+    room.commands = { [uid]: { id: uid + "-" + now, action, proof: "proof", sent: now, ...data } };
+    room = wire(nextRoom(room, now));
+  };
+  for (const id of ["b", "c", "d", "e"]) send(id, "join", { name: id });
+  send("host", "start");
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
+  const darkId = room.core.players.find(p => p.faction === "dark").id;
+  const targets = room.core.players.filter(p => p.id !== darkId);
+  for (const p of room.core.players) {
+    if (room.private[p.id].view.night?.skill) send(p.id, "night", { target: "skill-skip", round: 1 });
+    if (room.private[p.id].view.night?.kill) send(p.id, "night", { target: "kill-skip", round: 1 });
+  }
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
+  assert.equal(room.public.phase, "replay");
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
+  assert.equal(room.public.phase, "discussion");
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
+  assert.equal(room.public.phase, "vote");
+  assert.equal(room.public.voteMajority, 3);
+  send(targets[0].id, "vote", { target: darkId, round: 1 });
+  send(targets[1].id, "vote", { target: darkId, round: 1 });
+  send(targets[2].id, "vote", { target: targets[3].id, round: 1 });
+  send(targets[3].id, "vote", { target: "skip", round: 1 });
+  send(darkId, "vote", { target: "skip", round: 1 });
+  assert.equal(room.public.phase, "night");
+  assert.equal(room.public.round, 2);
+  assert.ok(room.public.players.every(p => p.alive && !p.role));
+
+  send(darkId, "night", { target: "kill-" + targets[0].id, round: 2 });
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now));
+  const deadPublic = room.public.players.find(p => p.id === targets[0].id);
+  assert.equal(deadPublic.alive, false);
+  assert.ok(deadPublic.role && deadPublic.role !== "Không rõ");
 });

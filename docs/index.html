@@ -4,20 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#171a22">
-  <meta name="description" content="Làng Mù Co là game suy luận xã hội online cho nhóm 5 đến 16 người.">
-  <title>Làng Mù Co</title>
-  <link rel="stylesheet" href="./style.css?v=house-votes-1">
-  <script type="module" src="./app.js?v=mad-cover-1"></script>
+  <meta name="description" content="Làng Mù Sương là game suy luận xã hội chuẩn luật Feign cho nhóm 5 đến 16 người.">
+  <title>Làng Mù Sương</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=feign-2">
+  <script type="module" src="./app.js?v=feign-2"></script>
 </head>
 <body>
-  <header class="top"><a href="./" class="brand"><span aria-hidden="true">◈</span> Làng Mù Co</a><span class="tag">5–16 người</span></header>
+  <header class="top">
+    <a href="./" class="brand"><span aria-hidden="true">◈</span> Làng Mù Sương</a>
+    <div class="top-meta">
+      <button id="open-rules" class="quiet rules-trigger" type="button">Luật &amp; Vai trò</button>
+      <span class="tag">5–16 người</span>
+    </div>
+  </header>
   <main>
     <section id="landing" class="landing">
       <div class="cover">
         <div class="moon" aria-hidden="true"></div><div class="hills" aria-hidden="true"></div>
         <div class="village" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <div class="mist" aria-hidden="true"></div>
-        <div class="cover-text"><h1>Làng<br>Mù Co</h1><p>Khi đèn trong làng tắt, bạn sẽ tin lời ai?</p></div>
+        <div class="cover-text"><h1>Làng<br>Mù Sương</h1><p>Khi đèn trong làng tắt, bạn sẽ tin lời ai?</p></div>
       </div>
       <div class="entry-panel">
         <h2>Vào làng</h2>
@@ -30,7 +39,7 @@
           <input id="password" name="password" type="password" maxlength="64" autocomplete="off" placeholder="Mật khẩu do admin đặt">
           <button class="primary" name="mode" value="join">Vào phòng</button>
           <fieldset id="room-timings" hidden>
-            <legend>Thời gian mỗi lượt</legend>
+            <legend>Cài đặt phòng</legend>
             <div id="timing-fields"></div><div id="village-skills" aria-label="Bốn vai kỹ năng của làng"></div>
           </fieldset>
           <button class="quiet" name="mode" value="create" hidden>Tạo phòng</button>
@@ -44,11 +53,21 @@
           <button id="admin-email-submit" type="submit">Gửi link đăng nhập</button>
         </form>
         <p class="tag" id="admin-status" hidden>Bạn là admin</p>
-        <details><summary>Cách chơi</summary><p>Đêm xuống, mỗi vai thực hiện năng lực bí mật. Ban ngày, cả làng trao đổi manh mối rồi bỏ phiếu loại người bị nghi ngờ. Làng thắng khi loại hết Bóng Tối. Bóng Tối thắng khi quân số của họ bằng hoặc vượt số người còn lại.</p><p>Có thể gọi nhóm bằng Discord, Zalo hoặc Messenger. Chủ phòng giữ tab game mở để ván tiếp tục.</p></details>
+        <details><summary>Cách chơi nhanh (Feign)</summary><p>Đêm xuống, mỗi vai thực hiện năng lực bí mật tại nhà người khác hoặc tại chỗ. Ban ngày, cả làng đọc báo cáo, trao đổi manh mối rồi bỏ phiếu trục xuất (cần đủ quá nửa số người còn sống).</p><p>Phe Innocent thắng khi loại hết Imposter và các vai Neutral gây hại. Phe Imposter thắng khi quân số bằng hoặc vượt số người còn lại. Có thể gọi nhóm bằng Discord, Zalo hoặc Messenger.</p></details>
       </div>
     </section>
     <section id="room" hidden>
-      <div class="room-head"><div><span class="eyebrow">PHÒNG</span><h1 id="room-code"></h1></div><div class="toolbar"><button id="effect-sound" class="quiet" type="button" aria-pressed="false">Âm hiệu: tắt</button><button id="demo-step" hidden type="button">Sang pha tiếp</button><button id="invite">Sao chép lời mời</button><button id="leave" class="quiet">Rời phòng</button><button id="close-room" class="danger" hidden>Đóng phòng</button></div></div>
+      <div class="room-head">
+        <div><span class="eyebrow">PHÒNG</span><h1 id="room-code"></h1></div>
+        <div class="toolbar">
+          <button id="room-rules" class="quiet" type="button">Luật &amp; Vai trò</button>
+          <button id="effect-sound" class="quiet" type="button" aria-pressed="false">Âm hiệu: tắt</button>
+          <button id="demo-step" hidden type="button">Sang pha tiếp</button>
+          <button id="invite">Sao chép lời mời</button>
+          <button id="leave" class="quiet">Rời phòng</button>
+          <button id="close-room" class="danger" hidden>Đóng phòng</button>
+        </div>
+      </div>
       <p class="error" id="room-error" role="status"></p><p id="connection" role="status"></p>
       <section id="role-reveal" class="role-reveal" aria-labelledby="reveal-role" hidden>
         <div class="role-reveal-art" aria-hidden="true">
@@ -69,8 +88,19 @@
       </section>
       <div class="game-layout">
         <section id="phase-panel" class="panel phase" aria-labelledby="phase-title">
-          <div class="phase-heading"><span class="eyebrow" id="round"></span><h2 id="phase-title"></h2></div>
-          <p id="phase-hint"></p><span class="clock" id="clock"></span><p id="replay-stage" role="status" hidden></p>
+          <div class="phase-main">
+            <div class="phase-heading"><span class="eyebrow" id="round"></span><h2 id="phase-title"></h2></div>
+            <p id="phase-hint"></p>
+            <p id="replay-stage" role="status" hidden></p>
+          </div>
+          <ol id="phase-stepper" class="phase-stepper" aria-label="Tiến trình lượt chơi">
+            <li data-step="preparation">Chuẩn bị</li>
+            <li data-step="night">Đêm</li>
+            <li data-step="replay">Diễn hoạt</li>
+            <li data-step="discussion">Thảo luận</li>
+            <li data-step="vote">Bỏ phiếu</li>
+          </ol>
+          <span class="clock" id="clock"></span>
           <button class="primary" id="host-action" hidden></button>
         </section>
         <section class="panel village-board" aria-labelledby="roster-title">
@@ -80,7 +110,10 @@
             <p id="visitor-summary" role="status" hidden></p>
           </div>
           <div id="house-actions" class="house-actions" hidden>
-            <p id="dark-action-status" hidden></p>
+            <div class="action-bar-head">
+              <p id="action-role-cue" class="action-role-cue" hidden></p>
+              <p id="dark-action-status" hidden></p>
+            </div>
             <div id="house-action-modes" role="group" aria-label="Chọn hành động"></div>
             <p id="house-pick-status" role="status"></p>
             <select id="role-guess" aria-label="Vai dự đoán" hidden></select>
@@ -114,13 +147,82 @@
       </div>
     </section>
   </main>
+  <dialog id="rules-modal" class="rules-modal" aria-labelledby="rules-title">
+    <div class="rules-modal-head">
+      <div>
+        <span class="eyebrow">CHUẨN LUẬT FEIGN</span>
+        <h2 id="rules-title">Luật chơi &amp; Hệ thống Vai trò</h2>
+      </div>
+      <button id="close-rules" class="quiet" type="button">Đóng</button>
+    </div>
+    <div class="rules-tabs" role="tablist" aria-label="Mục hướng dẫn">
+      <button type="button" role="tab" aria-selected="true" data-rules-tab="core">Luật cơ bản</button>
+      <button type="button" role="tab" aria-selected="false" data-rules-tab="light">Phe Innocent</button>
+      <button type="button" role="tab" aria-selected="false" data-rules-tab="dark">Phe Imposter</button>
+      <button type="button" role="tab" aria-selected="false" data-rules-tab="neutral">Phe Neutral</button>
+      <button type="button" role="tab" aria-selected="false" data-rules-tab="order">Thứ tự đêm</button>
+    </div>
+    <div class="rules-body">
+      <section data-rules-panel="core">
+        <h3>Chu kỳ Đêm – Ngày</h3>
+        <ul>
+          <li><strong>Đêm xuống:</strong> Chọn mục tiêu trực tiếp trên bản đồ làng. Đường đi màu trắng là lượt di chuyển của bạn; ánh sáng vàng trước cửa báo có khách ghé thăm (không hiện danh tính).</li>
+          <li><strong>Diễn hoạt ban đêm:</strong> Xem lại diễn biến ban đêm theo đúng thứ tự ưu tiên trước khi trời sáng.</li>
+          <li><strong>Thảo luận &amp; Bỏ phiếu:</strong> Cả làng đọc nhật ký và báo cáo riêng. Người bị bỏ phiếu chỉ bị trục xuất khi đạt <strong>quá nửa đa số</strong> (<code>⌊số người sống / 2⌋ + 1</code>). Nếu không ai đủ phiếu, không ai bị loại.</li>
+          <li><strong>Công bố danh tính:</strong> Người chết đêm hoặc bị trục xuất sẽ hiện vai trên bản đồ (trừ khi bị Cleaner dọn sạch hoặc Blamer đổ tội).</li>
+        </ul>
+        <h3>Lưu ý đặc biệt của Feign</h3>
+        <ul>
+          <li><strong>Một đòn hạ sát chung:</strong> Mỗi đêm phe Imposter chỉ có <strong>1 lượt hạ sát chung</strong>. Nếu còn từ 2 Imposter trở lên, 1 người đi giết và người còn lại dùng kỹ năng riêng. Nếu chỉ còn 1 Imposter, người đó được làm cả hai.</li>
+          <li><strong>Vai kép (Dual roles):</strong> Police, Lookout, Investigator, Tracker, Trapper, Provoker có thể thuộc phe Innocent hoặc phe Imposter. Riêng Doctor, Snitch và Insane luôn thuộc Innocent.</li>
+        </ul>
+      </section>
+      <section data-rules-panel="light" hidden>
+        <h3>Phe Innocent (Dân Làng)</h3>
+        <ul>
+          <li><strong>Doctor (Bác Sĩ):</strong> Luôn là Innocent. Chọn 1 người khác để bảo vệ mỗi đêm (không tự cứu). Nếu mục tiêu bị hạ sát thường, Doctor cứu sống và hiện dấu <code>+</code> xanh trên nhà.</li>
+          <li><strong>Insane (Người Điên):</strong> Luôn là Innocent. Nhận thẻ của 1 vai Innocent đang có trong ván và thấy mình di chuyển như vai đó, nhưng thực tế <strong>không rời khỏi nhà</strong> — hành động không có tác dụng thật, không để lại dấu chân và trả về manh mối ngẫu nhiên.</li>
+          <li><strong>Police (Cảnh Sát):</strong> Khóa cửa mục tiêu từ đầu đêm, làm mất kỹ năng và lượt giết của họ. Không khóa cùng 1 người 2 đêm liên tiếp. Không chặn được Serial Killer và kỹ năng tại chỗ (Sorcerer, Survivor).</li>
+          <li><strong>Lookout (Người Quan Sát):</strong> Canh trước cửa 1 nhà để biết có bao nhiêu người thật sự ghé, tên và màu của họ. Không thấy Serial Killer và Insane (vì Insane thực tế ở nhà).</li>
+          <li><strong>Investigator (Điều Tra Viên):</strong> Soi 1 nhà để nhận <strong>2 vai có thể</strong> (1 trong 2 là vai thật, hoặc vai giả nếu bị Blamer đổ tội).</li>
+          <li><strong>Tracker (Người Theo Dõi):</strong> Đổ sơn trước cửa 1 nhà để lần dấu chân xem người đó đã đi tới nhà nào (không thấy dấu chân nếu mục tiêu là Insane hoặc Serial Killer).</li>
+          <li><strong>Trapper (Thợ Bẫy):</strong> Đặt bẫy trước cửa 1 nhà; vị khách đầu tiên đủ điều kiện sẽ mắc bẫy và mất hành động. Serial Killer và Insane không dính bẫy thật.</li>
+          <li><strong>Snitch (Kẻ Chỉ Điểm):</strong> Dùng 1 lần mỗi ván để công bố vai của mục tiêu vào sáng hôm sau. Nếu mục tiêu chết ngay đêm đó, lượt dùng được hoàn lại.</li>
+          <li><strong>Provoker (Kẻ Khiêu Khích):</strong> Tối đa 2 lần mỗi ván. Gây ồn trước nhà mục tiêu để sáng hôm sau họ chịu sẵn <code>+2</code> phiếu bất lợi. Được hoàn lượt nếu mục tiêu chết đêm đó.</li>
+        </ul>
+      </section>
+      <section data-rules-panel="dark" hidden>
+        <h3>Phe Imposter (Kẻ Mạo Danh)</h3>
+        <ul>
+          <li><strong>Chat mật &amp; Hạ sát chung:</strong> Phe Imposter có chat mật ban đêm và <strong>1 lượt hạ sát chung mỗi đêm</strong>.</li>
+          <li><strong>Cleaner (Người Dọn Dẹp):</strong> Dọn sạch hiện trường tại 1 nhà. Nếu người đó bị loại trong đêm đó hoặc phiên bỏ phiếu kế tiếp, vai công bố sẽ bị che thành <em>Không rõ</em>.</li>
+          <li><strong>Blamer (Kẻ Đổ Tội):</strong> Gán cho mục tiêu một vai Imposter giả tồn tại đến hết ván, đánh lừa Investigator, Snitch và kết quả công bố khi bị loại (Cleaner vẫn được ưu tiên nếu cùng tác động).</li>
+          <li><strong>Imposter cầm vai kép:</strong> Có thể giữ vai Police, Lookout, Investigator, Tracker, Trapper hoặc Provoker để tung hỏa mù hoặc phối hợp khóa/gây áp lực phiếu.</li>
+        </ul>
+      </section>
+      <section data-rules-panel="neutral" hidden>
+        <h3>Phe Neutral (Trung Lập)</h3>
+        <ul>
+          <li><strong>Survivor (Người Sống Sót):</strong> Có 3 lượt dựng khiên tự bảo vệ trong đêm (chặn đòn thường, không chặn sét Sorcerer hay đòn ám Haunter). Còn sống đến cuối trận là cùng thắng.</li>
+          <li><strong>Serial Killer (Sát Nhân Hàng Loạt):</strong> Hạ sát 1 người <strong>mỗi đêm</strong>, vượt qua khóa cửa Police, tránh bẫy Trapper và không bị Lookout/Tracker phát hiện (Doctor vẫn cứu được). Thắng khi là người sống sót cuối cùng.</li>
+          <li><strong>Thief (Kẻ Trộm):</strong> Có 1 lượt ám sát duy nhất. Nếu giết thành công và còn sống, cướp luôn vai và phe của nạn nhân. Nếu giữ vai Thief sống tới cuối trận thì cùng thắng.</li>
+          <li><strong>Sorcerer (Pháp Sư):</strong> Chọn 1 nhà và đoán đúng vai thật để giáng sét xuyên mọi bảo vệ. Nếu đoán sai, tia sét phản dame loại chính Sorcerer ngay lập tức. Thắng khi là người sống sót cuối cùng.</li>
+          <li><strong>Haunter (Hồn Ma):</strong> Mỗi đêm đặt hoặc đổi nến sang 1 nhà. Nếu bị cả làng bỏ phiếu trục xuất vào ban ngày, Haunter thắng và đêm kế tiếp ám chết người đang giữ nến (xuyên bảo vệ).</li>
+        </ul>
+      </section>
+      <section data-rules-panel="order" hidden>
+        <h3>Thứ tự xử lý ban đêm</h3>
+        <ol>
+          <li><strong>Bước 1 · Khóa cửa (Police):</strong> Khóa cửa mục tiêu trước khi các vai khác rời nhà. Hai Police khóa lẫn nhau sẽ cùng mất lượt.</li>
+          <li><strong>Bước 2 · Kỹ năng tại chỗ &amp; Bẫy:</strong> Sorcerer giáng sét, Survivor dựng khiên (không bị Police khóa), sau đó Trapper đặt bẫy, Lookout và Tracker vào vị trí quan sát.</li>
+          <li><strong>Bước 3 · Kỹ năng chính:</strong> Doctor bảo vệ, Investigator soi vai, Blamer đổ tội, Provoker gây ồn, Snitch chỉ điểm, Haunter đặt nến.</li>
+          <li><strong>Bước 4 · Dọn dẹp &amp; Hạ sát:</strong> Cleaner che danh tính, đòn ám của Haunter (nếu đã bị treo cổ), lượt hạ sát chung của Imposter, Serial Killer và Thief.</li>
+        </ol>
+      </section>
+    </div>
+  </dialog>
   <div id="screen-flash" aria-hidden="true"></div>
+  <div id="phase-banner" class="phase-banner" aria-live="polite" hidden></div>
   <div id="night-cue" role="status" hidden><strong></strong><span></span></div>
 </body>
 </html>
-
-
-
-
-
-

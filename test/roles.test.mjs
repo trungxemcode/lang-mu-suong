@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dealRoles, playNight, recordNight, nightPanel, factionOf, roleCard, restoreVillageSkills } from "../docs/roles.mjs";
+import { dealRoles, playNight, recordNight, nightPanel, factionOf, roleCard, roleName, restoreVillageSkills, canUseSkill } from "../docs/roles.mjs";
 
-test("Mad covers use active Light skills and preserve faction sizes", () => {
+test("Insane covers use active Innocent skills and preserve Feign faction sizes", () => {
   const skills = ["doctor", "police", "investigator", "snitch"];
   for (let count = 5; count <= 16; count++) {
     const deck = dealRoles(count, skills);
@@ -12,36 +12,35 @@ test("Mad covers use active Light skills and preserve faction sizes", () => {
     const covers = deck.filter(p => p.role === "mad").map(p => p.cover);
     assert.equal(deck.length, count);
     assert.equal(dark.length, count >= 15 ? 3 : count < 7 ? 1 : 2);
-    assert.equal(neutral.length, count < 7 ? count - 5 : 2 - (count - dark.length) % 2);
-    assert.equal(special.length, covers.length);
+    assert.equal(neutral.length, count < 6 ? 0 : count <= 9 ? 1 : 2);
+    assert.equal(covers.length, count >= 11 ? 2 : 1);
     assert.ok(covers.every(cover => special.some(p => p.role === cover)));
     assert.equal(special.length + covers.length + dark.length + neutral.length, count);
-    assert.ok(neutral.every(p => ["serial", "thief", "sorcerer"].includes(p.role)));
-    assert.ok(deck.every(p => !["village", "trapper", "provoker", "survivor", "haunter"].includes(p.role)));
-    if (count === 12) assert.equal(covers.length, 4);
-    if (count === 16) assert.equal(covers.length, 6);
+    assert.ok(neutral.every(p => ["survivor", "serial", "thief", "sorcerer", "haunter"].includes(p.role)));
+    assert.ok(deck.every(p => p.role !== "village"));
+    if (count === 12) assert.equal(covers.length, 2);
+    if (count === 16) assert.equal(covers.length, 2);
     assert.ok(deck.filter(p => ["snitch", "doctor", "mad"].includes(p.role)).every(p => p.faction === "light"));
   }
   assert.throws(() => dealRoles(12, ["doctor", "doctor", "tracker", "police"]));
-  assert.throws(() => dealRoles(12, ["doctor", "trapper", "tracker", "police"]));
-  assert.deepEqual(restoreVillageSkills(["trapper", "snitch", "provoker", "doctor"]),
-    ["snitch", "doctor", "police", "lookout"]);
+  assert.throws(() => dealRoles(12, ["doctor", "village", "tracker", "police"]));
+  assert.deepEqual(restoreVillageSkills(["village", "trapper", "snitch", "provoker"]),
+    ["trapper", "snitch", "provoker", "doctor"]);
 });
 
-test("Mad covers are drawn independently and can duplicate Police", t => {
-  const draws = [1, 1, 0, 2];
+test("Insane covers are drawn independently and can duplicate Police", t => {
+  const draws = [1, 1];
   t.mock.method(crypto, "getRandomValues", values => values.fill(draws.shift() ?? 0));
   const deck = dealRoles(12);
-  assert.equal(deck.filter(p => p.role === "police" && p.faction === "light").length, 1);
+  assert.equal(deck.filter(p => p.role === "police" && p.faction === "light").length, 2);
   assert.equal(deck.filter(p => p.role === "mad" && p.cover === "police").length, 2);
-  assert.deepEqual(deck.filter(p => p.role === "mad").map(p => p.cover).sort(),
-    ["doctor", "lookout", "police", "police"]);
+  assert.deepEqual(deck.filter(p => p.role === "mad").map(p => p.cover), ["police", "police"]);
 });
 
 const person = (id, role, faction = "light") => ({ id, name: id, role, faction, alive: true });
 const match = players => ({ players, phase: "night", round: 1, actions: {}, kills: {} });
 
-test("both Police factions block with the same rule while dark casting is separate", () => {
+test("both Police factions block with the same rule while Imposter casting is separate", () => {
   const light = person("light", "police");
   const dark = person("dark", "police", "dark");
   const target = person("target", "snitch");
@@ -58,13 +57,13 @@ test("both Police factions block with the same rule while dark casting is separa
   assert.equal(target.uses, undefined);
   assert.equal(witness.uses, undefined);
   assert.equal(other.alive, false);
-  assert.equal(log.some(x => x.includes("Người Chỉ Điểm")), false);
+  assert.equal(log.some(x => x.includes("Snitch")), false);
   room.round++;
   assert.equal(nightPanel(room, light).targets.includes(target.id), false);
   assert.equal(nightPanel(room, dark).targets.includes(witness.id), false);
 });
 
-test("two dark attacks resolve independently and Thief takes a vacant dark slot", () => {
+test("Imposter team shares one kill per night and Thief takes a killed Imposter slot", () => {
   const darkA = person("darkA", "cleaner", "dark");
   const darkB = person("darkB", "blamer", "dark");
   const darkC = person("darkC", "police", "dark");
@@ -74,13 +73,15 @@ test("two dark attacks resolve independently and Thief takes a vacant dark slot"
   assert.ok(recordNight(room, darkA, "skill-a"));
   assert.ok(recordNight(room, darkA, "kill-a"));
   assert.equal(room.actions[darkA.id], undefined);
-  assert.ok(recordNight(room, darkB, "kill-b"));
+  assert.equal(nightPanel(room, darkB).canChooseKill, false);
+  assert.equal(recordNight(room, darkB, "kill-b"), false);
   assert.equal(nightPanel(room, darkC).canChooseKill, false);
   assert.equal(recordNight(room, darkC, "kill-a"), false);
   assert.ok(recordNight(room, darkC, "skill-a"));
   assert.ok(recordNight(room, thief, "skill-darkA"));
   playNight(room, () => {});
-  assert.ok(others.every(p => !p.alive));
+  assert.equal(others[0].alive, false);
+  assert.equal(others[1].alive, true);
   assert.equal(others[0].hiddenRole, false);
   assert.ok(darkC.lastPoliceTarget === others[0].id);
   assert.equal(darkA.alive, false);
@@ -150,7 +151,7 @@ test("a lone shadow can use a skill and kill, counting as one guest", () => {
   assert.equal(patient.hiddenRole, true);
 });
 
-test("Tracker can follow Mad while its visits stay hidden", () => {
+test("Insane hallucinates walking on own screen while Tracker and Lookout see no real visit", () => {
   const mad = { ...person("mad", "mad"), cover: "investigator" };
   const tracker = person("track", "tracker");
   const lookout = person("look", "lookout");
@@ -161,10 +162,13 @@ test("Tracker can follow Mad while its visits stay hidden", () => {
   assert.ok(recordNight(room, lookout, "skill-target"));
   const effects = [];
   playNight(room, () => {}, (id, event) => effects.push({ id, ...event }));
-  assert.ok(effects.some(e => e.id === tracker.id && e.kind === "trail" && e.from === mad.id && e.target === target.id));
+  assert.ok(effects.some(e => e.id === mad.id && e.from === mad.id && e.target === target.id));
+  assert.equal(effects.some(e => e.id === tracker.id && e.kind === "trail"), false);
+  assert.match(tracker.intel.at(-1), /Không thấy dấu/);
   assert.ok(effects.some(e => e.id === lookout.id && e.kind === "lookout" && e.count === 1));
   assert.equal(effects.filter(e => e.kind === "visitor" && e.id === target.id).length, 1);
   assert.ok(lookout.intel.some(line => line.includes(lookout.name)));
+  assert.equal(lookout.intel.some(line => line.includes(mad.name)), false);
 });
 
 test("Mad tracking generates private random clues even for a player who stayed home", t => {
@@ -208,7 +212,7 @@ test("Mad Doctor and Snitch results never protect a target or reveal roles publi
   assert.equal(room.morning.some(e => e.kind === "heal" || e.kind === "snitch"), false);
 });
 
-test("stationary lightning pierces protection and the second miss eliminates Sorcerer", () => {
+test("stationary lightning pierces protection and a wrong guess immediately kills Sorcerer", () => {
   const wizard = person("wizard", "sorcerer", "neutral");
   const doctor = person("doctor", "doctor");
   const target = person("target", "village");
@@ -222,31 +226,97 @@ test("stationary lightning pierces protection and the second miss eliminates Sor
   const wrong = person("wizard", "sorcerer", "neutral");
   const safe = person("safe", "tracker");
   const misses = match([wrong, safe]);
-  assert.equal(nightPanel(misses, wrong).guesses.some(guess => guess.id === "survivor"), false);
+  assert.equal(nightPanel(misses, wrong).guesses.some(guess => guess.id === "survivor"), true);
   assert.ok(recordNight(misses, wrong, "skill-safe--role-doctor"));
   playNight(misses, () => {});
   assert.equal(wrong.misses, 1);
-  assert.equal(wrong.alive, true);
-  assert.equal(safe.alive, true);
-  misses.round++;
-  assert.ok(recordNight(misses, wrong, "skill-safe--role-doctor"));
-  playNight(misses, () => {});
-  assert.equal(wrong.misses, 2);
   assert.equal(wrong.alive, false);
   assert.equal(safe.alive, true);
 });
 
-test("role cards use Vietnamese, describe faction-specific goals and preserve a Mad cover", () => {
+test("Investigator returns 2 candidate roles and respects Blamer framing", () => {
+  const inv = person("inv", "investigator");
+  const blamer = person("blamer", "blamer", "dark");
+  const victim = person("victim", "doctor");
+  const room = match([inv, blamer, victim]);
+  assert.ok(recordNight(room, blamer, "skill-victim"));
+  assert.ok(recordNight(room, inv, "skill-victim"));
+  const effects = [];
+  playNight(room, () => {}, (id, event) => effects.push({ id, ...event }));
+  const report = effects.find(e => e.id === inv.id && e.kind === "investigator" && e.cards);
+  assert.equal(report.cards.length, 2);
+  assert.ok(victim.framedAs);
+  assert.ok(report.cards.includes(roleName(victim.framedAs)));
+});
+
+test("Snitch and Provoker refund uses when target dies at night, and Provoker has 2 uses", () => {
+  const snitch = person("snitch", "snitch");
+  const provoker = person("provoker", "provoker");
+  const dark = person("dark", "cleaner", "dark");
+  const victim = person("victim", "doctor");
+  const survivor = person("survivor", "tracker");
+  const room = match([snitch, provoker, dark, victim, survivor]);
+  assert.ok(recordNight(room, snitch, "skill-victim"));
+  assert.ok(recordNight(room, provoker, "skill-victim"));
+  assert.ok(recordNight(room, dark, "kill-victim"));
+  const log = [];
+  playNight(room, line => log.push(line));
+  assert.equal(victim.alive, false);
+  assert.equal(snitch.uses, 0);
+  assert.equal(provoker.uses, 0);
+  assert.equal(room.penalties[victim.id], undefined);
+  assert.equal(log.some(l => l.includes("Snitch công bố")), false);
+
+  room.round++;
+  room.actions = {};
+  room.kills = {};
+  assert.ok(recordNight(room, provoker, "skill-survivor"));
+  playNight(room, () => {});
+  assert.equal(provoker.uses, 1);
+  assert.equal(room.penalties[survivor.id], 2);
+  assert.equal(canUseSkill(provoker, 3), true);
+
+  room.round++;
+  room.actions = {};
+  assert.ok(recordNight(room, provoker, "skill-survivor"));
+  playNight(room, () => {});
+  assert.equal(provoker.uses, 2);
+  assert.equal(canUseSkill(provoker, 4), false);
+});
+
+test("Serial Killer kills every night and bypasses Police and Trapper", () => {
+  const sk = person("sk", "serial", "neutral");
+  const cop = person("cop", "police");
+  const trapper = person("trapper", "trapper");
+  const v1 = person("v1", "doctor");
+  const v2 = person("v2", "tracker");
+  const room = match([sk, cop, trapper, v1, v2]);
+  assert.ok(recordNight(room, cop, "skill-sk"));
+  assert.ok(recordNight(room, trapper, "skill-v1"));
+  assert.ok(recordNight(room, sk, "skill-v1"));
+  playNight(room, () => {});
+  assert.equal(v1.alive, false);
+
+  room.round++;
+  room.actions = {};
+  assert.equal(canUseSkill(sk, room.round), true);
+  assert.ok(recordNight(room, sk, "skill-v2"));
+  playNight(room, () => {});
+  assert.equal(v2.alive, false);
+});
+
+test("role cards use official Feign names, describe faction-specific goals and preserve a Mad cover", () => {
   const [name, faction, mission, goal] = roleCard({ role: "doctor", faction: "light" });
-  assert.equal(name, "Thầy Thuốc");
-  assert.equal(faction, "Ánh Sáng");
+  assert.equal(name, "Doctor (Bác Sĩ)");
+  assert.equal(faction, "Innocent (Dân Làng)");
   assert.match(mission, /chọn một người khác/);
-  assert.match(goal, /loại Bóng Tối/);
+  assert.match(goal, /loại hết Imposter/);
   assert.match(roleCard({ role: "police", faction: "dark" })[2], /chat mật/);
-  assert.match(roleCard({ role: "haunter", faction: "neutral" })[3], /bỏ phiếu loại/);
+  assert.match(roleCard({ role: "haunter", faction: "neutral" })[3], /bỏ phiếu trục xuất/);
   assert.deepEqual(roleCard({ role: "mad", cover: "doctor", faction: "light" }),
     roleCard({ role: "doctor", faction: "light" }));
 });
+
 test("a successful strike separates approach, attacker confirmation and private visit and victim cues", () => {
   const attacker = person("attacker", "shade", "dark");
   const target = person("target", "village");

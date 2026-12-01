@@ -1,6 +1,6 @@
-# Làng Mù Co
+# Làng Mù Sương
 
-Game suy luận xã hội cho 5–16 người, chạy trên GitHub Pages với Firebase Realtime Database.
+Game suy luận xã hội chuẩn luật **Feign** cho 5–16 người, chạy trên GitHub Pages với Firebase Realtime Database.
 
 ## Chơi
 
@@ -17,33 +17,18 @@ Phòng hết hiệu lực sau 1 giờ kể từ tín hiệu hiện diện cuối
 
 Chạy `npm test` bằng Node.js 24 để kiểm tra logic ván đấu, mật khẩu, giới hạn chỗ và thời hạn phòng.
 
-## Đội hình sân làng
+## Đội hình & Vai trò chuẩn Feign
 
-Chủ phòng chọn bốn vai kỹ năng theo thứ tự. Số Người Mộng Du luôn bằng số
-vai Ánh Sáng có kỹ năng. Mỗi Người Mộng Du bốc độc lập một thẻ giả từ các
-vai Ánh Sáng có kỹ năng đã được chia trong ván. Nhiều người có thể bốc cùng
-một thẻ và giữ thẻ đó suốt ván.
+- **Phe Innocent (Dân Làng):** Doctor (Bác Sĩ), Insane (Người Điên), Snitch (Kẻ Chỉ Điểm) luôn thuộc Innocent. Các vai kép như Police (Cảnh Sát), Lookout (Người Quan Sát), Investigator (Điều Tra Viên), Tracker (Người Theo Dõi), Trapper (Thợ Bẫy), Provoker (Kẻ Khiêu Khích) có thể xuất hiện ở cả phe Innocent hoặc Imposter.
+- **Phe Imposter (Kẻ Mạo Danh):** Cleaner (Người Dọn Dẹp), Blamer (Kẻ Đổ Tội) cùng các vai kép. Toàn phe Imposter có **1 lượt hạ sát chung** mỗi đêm; khi chỉ còn 1 Imposter, người đó được vừa hạ sát vừa dùng kỹ năng riêng.
+- **Phe Neutral (Trung Lập):** Survivor (Người Sống Sót), Serial Killer (Sát Nhân Hàng Loạt), Thief (Kẻ Trộm), Sorcerer (Pháp Sư), Haunter (Hồn Ma).
+- **Insane (Người Điên):** Phòng 5–10 người có 1 Insane; phòng 11–16 người có 2 Insane. Mỗi Insane bốc một thẻ Innocent đang có trong ván, tự thấy mình đi làm nhiệm vụ như vai đó nhưng thực tế **không rời khỏi nhà** — không để lại dấu chân cho Tracker, không bị Lookout phát hiện và kết quả nhận về bị trộn ngẫu nhiên.
 
-Phòng 12 người có bốn vai Ánh Sáng có kỹ năng, bốn Người Mộng Du, hai
-Bóng Tối và hai Trung lập. Phòng 13–16 người lặp một hoặc hai vai Ánh Sáng
-đã chọn. Phòng 5–6 người có một Bóng Tối, phòng 7–14 người có hai và phòng
-15–16 người có ba.
+## Xử lý đêm & Bỏ phiếu ban ngày
 
-Ba vai Trung lập là Sát Nhân, Kẻ Trộm Vai và Pháp Sư. Người chơi chọn mục
-tiêu trực tiếp trên bản đồ. Lượt di chuyển của bản thân hiện màu trắng,
-còn khách đến nhà được hiển thị ẩn danh.
-
-## Xử lý đêm
-
-Người Khóa Cửa hành động trước. Các lượt ban đêm được chiếu riêng cho
-từng người. Tối đa hai Bóng Tối có thể đi hạ sát, mỗi người chọn một mục tiêu hoặc dùng kỹ năng riêng. Khi chỉ còn một Bóng Tối, người đó có thể làm cả hai và hạ sát tối đa một mục tiêu. Pháp Sư được phép sai
-một lần và sẽ bị loại nếu đoán sai lần thứ hai.
-
-Hiệu ứng mang dữ liệu kín được gửi riêng cho tài khoản có quyền nhìn thấy.
-Hết replay, cả phòng nhận nhật ký sáng, danh tính được công bố và kết quả
-Snitch. Người có báo cáo điều tra hoặc cảnh báo riêng nhận thông báo cá nhân.
-
-Khi bấm bắt đầu, người chơi nhận riêng một thẻ vai tiếng Việt gồm phe, nhiệm vụ
-và điều kiện thắng. Pha chuẩn bị 30 giây tự động chuyển sang Đêm 1. Trong thời
-gian chuẩn bị chưa mở chọn kỹ năng hay chat phe. Giờ chuẩn bị độc lập với thời
-gian chọn kỹ năng ban đêm do admin cấu hình.
+- Police khóa cửa hành động trước. Các lượt ban đêm được diễn hoạt riêng cho từng người theo 4 bước: khóa cửa → kỹ năng tại chỗ & bẫy/theo dõi → kỹ năng chính → dọn dẹp & hạ sát.
+- Investigator trả về **2 vai có thể xảy ra** (có tính dấu của Blamer).
+- Sorcerer đoán đúng vai để giáng sét xuyên bảo vệ; đoán sai sẽ bị phản sét loại ngay lập tức.
+- Snitch (1 lần) và Provoker (tối đa 2 lần) được hoàn lượt nếu mục tiêu chết ngay trong đêm đó.
+- Serial Killer hành động mỗi đêm, vượt qua khóa cửa Police, bẫy Trapper và không bị Lookout/Tracker phát hiện.
+- Ban ngày, người chơi chỉ bị trục xuất khi đạt **quá nửa đa số** (`⌊số người còn sống / 2⌋ + 1`). Vai của người đã bị loại được công bố công khai trên bản đồ (trừ khi bị Cleaner che).

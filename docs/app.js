@@ -1,9 +1,9 @@
-import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=mad-cover-1";
-import { timingFields, roomTimings } from "./timings.mjs?v=timings-1";
-import { createNightEffects } from "./night-fx.js?v=night-priority-1";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=mad-cover-1";
+import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=feign-2";
+import { timingFields, roomTimings } from "./timings.mjs?v=feign-2";
+import { createNightEffects } from "./night-fx.js?v=feign-2";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-2";
 const $ = id => document.getElementById(id);
-const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"), $("visitor-summary"));
+const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"), $("visitor-summary"), $("phase-banner"));
 const params = new URL(location.href).searchParams;
 const storeKey = "lang-mu-suong-session-v2";
 const home = new URL("./", location.href);
@@ -20,6 +20,7 @@ let chatChannel;
 let houseActions = [];
 let houseActionMode;
 let roleGuess;
+let pendingSorcererTarget;
 
 function readSession() {
   try { return JSON.parse(localStorage.getItem(storeKey)); } catch { return null; }
@@ -58,12 +59,32 @@ function update(key, value, render) {
 
 const phases = {
   lobby: ["Phòng chờ", "Gửi mã hoặc lời mời cho bạn bè. Chủ phòng có thể bắt đầu khi đủ 5 người."],
-  preparation: ["Chuẩn bị vào ván", "Đọc thẻ vai của bạn. Hết giờ chuẩn bị, game sẽ vào Đêm 1."],
-  night: ["Đêm xuống", "Các vai có năng lực sẽ chọn mục tiêu bí mật."],
-  replay: ["Đêm đang khép lại", "Lựa chọn đã khóa. Kết quả sẽ được công bố khi trời sáng."],
-  discussion: ["Trời sáng", "Đọc nhật ký rồi cùng trao đổi manh mối trước khi bỏ phiếu."],
-  vote: ["Bỏ phiếu", "Chọn người bạn nghi ngờ hoặc bỏ qua. Hòa phiếu thì mọi người ở lại."],
+  preparation: ["Chuẩn bị vào ván", "Đọc kỹ thẻ vai của bạn. Hết giờ chuẩn bị, game sẽ vào Đêm 1."],
+  night: ["Đêm xuống", "Các vai có năng lực sẽ chọn mục tiêu bí mật trên bản đồ."],
+  replay: ["Đêm đang khép lại", "Lựa chọn đã khóa. Đang diễn hoạt các sự kiện ban đêm…"],
+  discussion: ["Trời sáng", "Đọc nhật ký, báo cáo riêng và trao đổi manh mối trước khi bỏ phiếu."],
+  vote: ["Bỏ phiếu", "Chọn người bạn nghi ngờ hoặc bỏ qua. Cần đạt đa số phiếu để trục xuất."],
   finished: ["Kết thúc", ""]
+};
+const stepOrder = ["preparation", "night", "replay", "discussion", "vote"];
+const skillPrompts = {
+  doctor: "Doctor · Chọn 1 người để bảo vệ đêm nay",
+  police: "Police · Chọn 1 nhà để khóa cửa từ đầu đêm",
+  lookout: "Lookout · Chọn 1 nhà để quan sát lượt ghé",
+  investigator: "Investigator · Chọn 1 nhà để soi 2 vai có thể",
+  tracker: "Tracker · Chọn 1 nhà để theo dấu chân",
+  trapper: "Trapper · Chọn 1 nhà để đặt bẫy trước cửa",
+  snitch: "Snitch · Chọn 1 người để chỉ điểm công khai (1 lần/ván)",
+  provoker: "Provoker · Chọn 1 người để gán +2 phiếu ngày mai (2 lần/ván)",
+  cleaner: "Cleaner · Chọn 1 nhà để dọn sạch danh tính",
+  blamer: "Blamer · Chọn 1 người để đổ tội vai Imposter giả",
+  survivor: "Survivor · Bấm vào nhà mình để dựng khiên (tối đa 3 lần)",
+  serial: "Serial Killer · Chọn 1 mục tiêu để hạ sát đêm nay",
+  thief: "Thief · Chọn 1 mục tiêu để hạ sát và cướp vai (1 lần/ván)",
+  sorcerer: "Sorcerer · Chọn 1 nhà và đoán đúng vai để giáng sét",
+  haunter: "Haunter · Chọn 1 nhà để đặt hoặc chuyển nến",
+  keeper: "Guardian · Chọn 1 người để bảo vệ",
+  courier: "Courier · Dự đoán người bị trục xuất"
 };
 
 function drawVoteCounts(remaining) {
@@ -100,10 +121,13 @@ function selectHouse(target) {
     return command("vote", { target, round: state.round });
   }
   if (action.id === "skill" && target !== "skip" && action.guesses?.length && !roleGuess) {
-    $("house-pick-status").textContent = "Chọn vai dự đoán trước khi chạm vào nhà.";
+    pendingSorcererTarget = target;
+    const picked = state.players.find(p => p.id === target);
+    $("house-pick-status").textContent = `Đã chọn nhà của ${picked?.name ?? "mục tiêu"} — hãy chọn vai dự đoán ở danh sách bên cạnh.`;
     $("role-guess").focus();
     return;
   }
+  pendingSorcererTarget = undefined;
   const guess = action.id === "skill" && target !== "skip" && action.guesses?.length
     ? "--role-" + roleGuess : "";
   return command("night", { target: action.id + "-" + target + guess, round: state.round });
@@ -114,7 +138,7 @@ function paintHouseActions() {
   for (const house of $("house-grid").querySelectorAll(".choose-house")) {
     const id = house.closest("[data-player]").dataset.player;
     house.disabled = !action?.targets.has(id);
-    house.setAttribute("aria-pressed", String(action?.selected === id));
+    house.setAttribute("aria-pressed", String(action?.selected === id || pendingSorcererTarget === id));
   }
   for (const mode of $("house-action-modes").querySelectorAll("button")) {
     mode.setAttribute("aria-pressed", String(mode.dataset.mode === houseActionMode));
@@ -124,8 +148,14 @@ function paintHouseActions() {
   const skip = $("skip-house");
   skip.setAttribute("aria-pressed", String(action?.selected === "skip"));
   const selected = state.players.find(p => p.id === action?.selected);
-  $("house-pick-status").textContent = selected ? action.title + " · " + selected.name :
-    action?.selected === "skip" ? action.title + " · Đã bỏ qua" : action?.hint ?? "";
+  const pending = state.players.find(p => p.id === pendingSorcererTarget);
+  $("house-pick-status").textContent = selected
+    ? `Đã chọn: ${action.title} → ${selected.name} (chạm nhà khác để đổi trước khi hết giờ)`
+    : action?.selected === "skip"
+      ? `${action.title} · Đã chọn bỏ qua`
+      : pending
+        ? `Đã chọn nhà của ${pending.name} — hãy chọn vai dự đoán.`
+        : action?.hint ?? "";
 }
 
 function drawActions(next) {
@@ -134,30 +164,45 @@ function drawActions(next) {
   const targets = players => new Set(players.map(p => p.id));
   const actions = [];
   if (night?.skill) actions.push({
-    id: "skill", title: "Kỹ năng riêng", hint: "Chạm vào nhà để dùng kỹ năng.",
+    id: "skill", title: "Kỹ năng riêng", hint: skillPrompts[night.role] ?? "Chạm vào nhà trên bản đồ để dùng kỹ năng.",
     targets: new Set(night.targets ?? []), selected: night.skillSelected, guesses: night.guesses
   });
   if (night?.kill) actions.push({
-    id: "kill", title: "Hạ sát",
-    hint: night.canChooseKill === false ? "Đã đủ người đi hạ sát. Hãy chọn kỹ năng riêng." : "Chạm vào nhà để chọn mục tiêu hạ sát.",
+    id: "kill", title: "Hạ sát (Imposter)",
+    hint: night.canChooseKill === false ? "Đồng đội đã nhận lượt hạ sát duy nhất đêm nay. Hãy dùng kỹ năng riêng." : "Chạm vào nhà mục tiêu để thực hiện lượt hạ sát chung.",
     targets: targets(night.canChooseKill === false ? [] : eligible.filter(p => !p.ally)), selected: night.killSelected
   });
   if (canAct) actions.push({
-    id: "vote", title: "Bỏ phiếu", hint: "Chạm vào nhà để bỏ phiếu.",
+    id: "vote", title: "Bỏ phiếu",
+    hint: next.voteMajority ? `Chạm vào nhà để bỏ phiếu (cần đủ ${next.voteMajority} phiếu đa số).` : "Chạm vào nhà để bỏ phiếu.",
     targets: targets(eligible), selected
   });
   houseActions = actions;
   update("actionPhase", [next.code, next.phase, next.round], () => {
     houseActionMode = undefined;
     roleGuess = undefined;
+    pendingSorcererTarget = undefined;
   });
   if (!actions.some(action => action.id === houseActionMode)) houseActionMode = actions[0]?.id;
   $("house-actions").hidden = actions.length === 0;
+  const roleCue = $("action-role-cue");
+  if (canAct) {
+    roleCue.textContent = `Biểu quyết trục xuất · Cần ${next.voteMajority ?? "?"} phiếu đa số`;
+    roleCue.hidden = false;
+  } else if (night?.skill && night.role) {
+    roleCue.textContent = skillPrompts[night.role] ?? "Chọn kỹ năng ban đêm";
+    roleCue.hidden = false;
+  } else if (night?.kill) {
+    roleCue.textContent = "Phe Imposter · Chọn hành động ban đêm";
+    roleCue.hidden = false;
+  } else {
+    roleCue.hidden = true;
+  }
   const teamHint = $("dark-action-status");
   teamHint.hidden = !night?.kill || !night.strikeLimit;
   if (!teamHint.hidden) {
-    teamHint.textContent = `Đi hạ sát ${night.strikeCount}/${night.strikeLimit} · ` +
-      (night.canCombine ? "Bạn được dùng cả kỹ năng riêng." : "Mỗi người chọn hạ sát hoặc dùng kỹ năng.");
+    teamHint.textContent = `Lượt hạ sát chung: ${night.strikeCount}/${night.strikeLimit} · ` +
+      (night.canCombine ? "Bạn là Imposter cuối, có thể vừa hạ sát vừa dùng kỹ năng." : "Mỗi đêm chỉ 1 Imposter đi hạ sát, người còn lại dùng kỹ năng riêng.");
   }
   update("actionModes", actions.map(action => action.id), () => {
     $("house-action-modes").replaceChildren(...(actions.length > 1 ? actions.map(action => {
@@ -179,7 +224,14 @@ function drawActions(next) {
   paintHouseActions();
 }
 
-$("role-guess").addEventListener("change", event => { roleGuess = event.target.value; });
+$("role-guess").addEventListener("change", event => {
+  roleGuess = event.target.value;
+  if (roleGuess && pendingSorcererTarget && houseActionMode === "skill") {
+    const target = pendingSorcererTarget;
+    pendingSorcererTarget = undefined;
+    selectHouse(target);
+  }
+});
 $("skip-house").addEventListener("click", () => selectHouse("skip"));
 
 function drawRole(next) {
@@ -266,7 +318,15 @@ function draw(next) {
   $("phase-hint").textContent = next.winner ?
     (next.winner === "Hòa" ? "Ván đấu hòa." : "Phe " + next.winner + " thắng!") +
       (next.couriers.length ? " Cùng thắng: " + next.couriers.join(", ") + "." : "") :
-    next.deadline && !next.me.alive ? "Bạn đã bị loại và có thể theo dõi phần còn lại." : hint;
+    next.deadline && !next.me.alive ? "Bạn đã bị loại và có thể theo dõi phần còn lại." :
+    next.phase === "vote" && next.voteMajority ? `Chọn người bạn nghi ngờ hoặc bỏ qua. Cần ${next.voteMajority} phiếu đa số để trục xuất.` : hint;
+  const stepper = $("phase-stepper");
+  const currentStep = stepOrder.indexOf(next.phase);
+  stepper.hidden = next.phase === "lobby";
+  for (const li of stepper.children) {
+    const idx = stepOrder.indexOf(li.dataset.step);
+    li.dataset.state = next.phase === "finished" ? "done" : idx === currentStep ? "active" : idx >= 0 && idx < currentStep ? "done" : "";
+  }
   const host = session.owner && next.host === next.me.id;
   $("close-room").hidden = !host || !!demo;
   $("invite").hidden = !!demo;
@@ -284,8 +344,8 @@ function draw(next) {
     for (const role of lineup.skills ?? []) skills.set(role, (skills.get(role) ?? 0) + 1);
     $("lineup").replaceChildren(
       ...[...skills].map(([role, count]) => item(roleName(role) + (count > 1 ? " × " + count : ""))),
-      item("Mộng Du × " + lineup.mad), item("Bóng Tối × " + lineup.dark),
-      ...(lineup.neutral ? [item("Trung lập × " + lineup.neutral)] : [])
+      item("Insane × " + lineup.mad), item("Imposter × " + lineup.dark),
+      ...(lineup.neutral ? [item("Neutral × " + lineup.neutral)] : [])
     );
   });
   update("roster", [next.players, next.host, next.me.id, host], () => {
@@ -297,6 +357,7 @@ function draw(next) {
       li.className = p.alive ? "house-card" : "house-card out";
       li.dataset.player = p.id;
       li.classList.toggle("own-house", p.id === next.me.id);
+      li.classList.toggle("ally-house", Boolean(p.ally));
       const angle = 2 * Math.PI * index / next.players.length - Math.PI / 2;
       li.style.setProperty("--lot-x", (50 + 40 * Math.cos(angle)) + "%");
       li.style.setProperty("--lot-y", (50 + 39 * Math.sin(angle)) + "%");
@@ -329,11 +390,25 @@ function draw(next) {
         small.textContent = meta.join(" · ");
         text.append(small);
       }
+      const badges = document.createElement("div");
+      badges.className = "house-badges";
+      const pill = (label, cls) => {
+        const span = document.createElement("span");
+        span.className = "house-pill " + cls;
+        span.textContent = label;
+        span.title = label;
+        return span;
+      };
+      if (p.id === next.me.id) badges.append(pill("Bạn", "pill-self"));
+      if (p.ally) badges.append(pill("Đồng đội", "pill-ally"));
+      if (!p.alive) badges.append(pill("Đã loại", "pill-dead"));
+      if (p.role) badges.append(pill(p.role, "pill-role"));
       const pickHouse = button("", () => selectHouse(p.id));
       pickHouse.className = "choose-house";
       pickHouse.setAttribute("aria-label", "Chọn nhà " + p.name);
       house.style.setProperty("--seat-color", p.id === next.me.id ? "#fff" : p.color ?? "#fcce88");
       pickHouse.append(house, text);
+      if (badges.childElementCount) pickHouse.append(badges);
       li.append(avatar, pickHouse, layers);
       if (host && !demo && p.id !== next.me.id && !p.left) {
         const kick = button("Kick", () => {
@@ -361,7 +436,7 @@ function draw(next) {
   const changedChannel = chatChannel !== channel;
   if (changedChannel) $("chat-text").value = "";
   chatChannel = channel;
-  $("chat-title").textContent = next.me.secretChat ? "Chat mật Bóng Tối" : "Trò chuyện";
+  $("chat-title").textContent = next.me.secretChat ? "Chat mật Imposter" : "Trò chuyện";
   const chatMessages = next.me.secretChat ? next.me.privateMessages ?? [] : next.messages;
   update("messages", [channel, chatMessages], () => {
     const atBottom = chatList.scrollHeight - chatList.clientHeight - chatList.scrollTop < 28;
@@ -409,7 +484,7 @@ async function openDemo() {
   if (busy || demo) return;
   busy = true;
   try {
-    const { createDemo } = await import("./demo.mjs?v=mad-cover-1");
+    const { createDemo } = await import("./demo.mjs?v=feign-2");
     generation++;
     stopListening?.();
     stopListening = undefined;
@@ -647,6 +722,25 @@ $("chat").addEventListener("submit", async event => {
   const sent = input.value.trim();
   if (sent && await command("chat", { text: sent, ...(state.me.secretChat ? { target: "dark", round: state.round } : {}) }) && input.value.trim() === sent) input.value = "";
 });
+const rulesModal = $("rules-modal");
+function showRulesTab(name) {
+  for (const tab of rulesModal.querySelectorAll("[data-rules-tab]")) {
+    tab.setAttribute("aria-selected", String(tab.dataset.rulesTab === name));
+  }
+  for (const panel of rulesModal.querySelectorAll("[data-rules-panel]")) {
+    panel.hidden = panel.dataset.rulesPanel !== name;
+  }
+}
+$("open-rules")?.addEventListener("click", () => rulesModal.showModal());
+$("room-rules")?.addEventListener("click", () => rulesModal.showModal());
+$("close-rules")?.addEventListener("click", () => rulesModal.close());
+rulesModal?.addEventListener("click", event => {
+  if (event.target === rulesModal) rulesModal.close();
+});
+for (const tab of rulesModal?.querySelectorAll("[data-rules-tab]") ?? []) {
+  tab.addEventListener("click", () => showRulesTab(tab.dataset.rulesTab));
+}
+
 document.addEventListener("visibilitychange", clock);
 setInterval(clock, 500);
 
