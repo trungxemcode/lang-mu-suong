@@ -2,25 +2,31 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { dealRoles, playNight, recordNight, nightPanel, factionOf, roleCard, roleName, revealedRole, restoreVillageSkills, canUseSkill } from "../docs/roles.mjs";
 
-test("Insane covers use active Innocent skills and preserve Feign faction sizes", () => {
-  const skills = ["doctor", "police", "investigator", "snitch"];
-  for (let count = 5; count <= 16; count++) {
-    const deck = dealRoles(count, skills);
-    const dark = deck.filter(p => p.faction === "dark");
-    const neutral = deck.filter(p => p.faction === "neutral");
-    const special = deck.filter(p => p.faction === "light" && skills.includes(p.role));
-    const covers = deck.filter(p => p.role === "mad").map(p => p.cover);
-    assert.equal(deck.length, count);
-    assert.equal(dark.length, count >= 15 ? 3 : count < 7 ? 1 : 2);
-    assert.equal(neutral.length, count < 7 ? count - 5 : 2 - (count - dark.length) % 2);
-    assert.equal(special.length, covers.length);
-    assert.ok(covers.every(cover => special.some(p => p.role === cover)));
-    assert.equal(special.length + covers.length + dark.length + neutral.length, count);
-    assert.ok(neutral.every(p => ["survivor", "serial", "thief", "sorcerer", "haunter"].includes(p.role)));
-    assert.ok(deck.every(p => p.role !== "village"));
-    if (count === 12) assert.equal(covers.length, 4);
-    if (count === 16) assert.equal(covers.length, 6);
-    assert.ok(deck.filter(p => ["snitch", "doctor", "mad"].includes(p.role)).every(p => p.faction === "light"));
+test("Insane covers use active Innocent skills and all real roles are strictly unique", () => {
+  for (const skills of [
+    ["doctor", "police", "investigator", "snitch"],
+    ["police", "lookout", "investigator", "tracker"]
+  ]) {
+    for (let count = 5; count <= 16; count++) {
+      const deck = dealRoles(count, skills);
+      const dark = deck.filter(p => p.faction === "dark");
+      const neutral = deck.filter(p => p.faction === "neutral");
+      const special = deck.filter(p => p.faction === "light" && p.role !== "mad");
+      const covers = deck.filter(p => p.role === "mad").map(p => p.cover);
+      const realRoles = deck.filter(p => p.role !== "mad").map(p => p.role);
+      assert.equal(deck.length, count);
+      assert.equal(dark.length, count >= 15 ? 3 : count < 7 ? 1 : 2);
+      assert.equal(neutral.length, count < 7 ? count - 5 : 2 - (count - dark.length) % 2);
+      assert.equal(special.length, covers.length);
+      assert.equal(new Set(realRoles).size, realRoles.length);
+      assert.ok(covers.every(cover => special.some(p => p.role === cover)));
+      assert.equal(special.length + covers.length + dark.length + neutral.length, count);
+      assert.ok(neutral.every(p => ["survivor", "serial", "thief", "sorcerer", "haunter"].includes(p.role)));
+      assert.ok(deck.every(p => p.role !== "village"));
+      if (count === 12) assert.equal(covers.length, 4);
+      if (count === 16) assert.equal(covers.length, 6);
+      assert.ok(deck.filter(p => ["snitch", "doctor", "mad"].includes(p.role)).every(p => p.faction === "light"));
+    }
   }
   assert.throws(() => dealRoles(12, ["doctor", "doctor", "tracker", "police"]));
   assert.throws(() => dealRoles(12, ["doctor", "village", "tracker", "police"]));

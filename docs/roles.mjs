@@ -82,23 +82,26 @@ export function restoreVillageSkills(skills) {
 
 export function villageLineup(size, skills) {
   const pool = selectVillageSkills(skills);
+  const orderedPool = [...pool, ...villageSkills.filter(role => !pool.includes(role))];
   const dark = size >= 15 ? 3 : size >= 7 ? 2 : 1;
   const neutral = size < 7 ? size - 5 : 2 - (size - dark) % 2;
   const pairs = (size - dark - neutral) / 2;
   return {
-    skills: Array.from({ length: pairs }, (_, index) => pool[index % pool.length]),
+    skills: orderedPool.slice(0, pairs),
     mad: pairs, dark, neutral
   };
 }
 
 export function dealRoles(size, skills) {
   const lineup = villageLineup(size, skills);
-  const covers = [...new Set(lineup.skills)];
+  const usedReal = new Set(lineup.skills);
+  const darkPool = [...nativeDark, ...dual.filter(role => !usedReal.has(role))];
+  const covers = [...usedReal];
   const sleepwalkers = Array.from({ length: lineup.mad }, () => ({
     role: "mad", faction: "light", cover: pick(covers)
   }));
   return shuffle([
-    ...shuffle([...nativeDark, ...dual]).slice(0, lineup.dark).map(role => ({ role, faction: "dark" })),
+    ...shuffle(darkPool).slice(0, lineup.dark).map(role => ({ role, faction: "dark" })),
     ...shuffle(neutrals).slice(0, lineup.neutral).map(role => ({ role, faction: "neutral" })),
     ...lineup.skills.map(role => ({ role, faction: "light" })),
     ...sleepwalkers
