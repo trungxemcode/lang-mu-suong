@@ -65,7 +65,7 @@ test("both Police factions block with the same rule while Imposter casting is se
   assert.equal(target.uses, undefined);
   assert.equal(witness.uses, undefined);
   assert.equal(other.alive, false);
-  assert.equal(log.some(x => x.includes("Snitch")), false);
+  assert.equal(log.some(x => x.includes("Kẻ Chỉ Điểm")), false);
   room.round++;
   assert.equal(nightPanel(room, light).targets.includes(target.id), false);
   assert.equal(nightPanel(room, dark).targets.includes(witness.id), false);
@@ -273,7 +273,7 @@ test("Snitch and Provoker refund uses when target dies at night, and Provoker ha
   assert.equal(snitch.uses, 0);
   assert.equal(provoker.uses, 0);
   assert.equal(room.penalties[victim.id], undefined);
-  assert.equal(log.some(l => l.includes("Snitch công bố")), false);
+  assert.equal(log.some(l => l.includes("Kẻ Chỉ Điểm công bố")), false);
 
   room.round++;
   room.actions = {};
@@ -313,12 +313,12 @@ test("Serial Killer kills every night and bypasses Police and Trapper", () => {
   assert.equal(v2.alive, false);
 });
 
-test("role cards use official Feign names, describe faction-specific goals and preserve a Mad cover", () => {
+test("role cards use Vietnamese names, describe faction-specific goals and preserve a Mad cover", () => {
   const [name, faction, mission, goal] = roleCard({ role: "doctor", faction: "light" });
-  assert.equal(name, "Doctor (Bác Sĩ)");
-  assert.equal(faction, "Innocent (Dân Làng)");
+  assert.equal(name, "Bác Sĩ");
+  assert.equal(faction, "Dân Làng");
   assert.match(mission, /chọn một người khác/);
-  assert.match(goal, /loại hết Imposter/);
+  assert.match(goal, /loại hết Kẻ Mạo Danh/);
   assert.match(roleCard({ role: "police", faction: "dark" })[2], /chat mật/);
   assert.match(roleCard({ role: "haunter", faction: "neutral" })[3], /bỏ phiếu trục xuất/);
   assert.deepEqual(roleCard({ role: "mad", cover: "doctor", faction: "light" }),
@@ -359,9 +359,9 @@ test("a shielded target never sends a successful hit cue", () => {
 
 
 test("Insane reveals straight as Insane when eliminated, respecting Cleaner and Blamer", () => {
-  assert.equal(revealedRole({ role: "mad", cover: "police", alive: false }), "Insane (Người Điên)");
+  assert.equal(revealedRole({ role: "mad", cover: "police", alive: false }), "Người Điên");
   assert.equal(revealedRole({ role: "mad", cover: "police", alive: false, hiddenRole: true }), "Không rõ (Đã dọn sạch)");
-  assert.equal(revealedRole({ role: "mad", cover: "police", alive: false, framedAs: "blamer" }), "Blamer (Kẻ Đổ Tội)");
-  assert.equal(roleCard({ role: "mad", cover: "police", faction: "light", alive: true })[0], "Police (Cảnh Sát)");
-  assert.equal(roleCard({ role: "mad", cover: "police", faction: "light", alive: false })[0], "Insane (Người Điên)");
+  assert.equal(revealedRole({ role: "mad", cover: "police", alive: false, framedAs: "blamer" }), "Kẻ Đổ Tội");
+  assert.equal(roleCard({ role: "mad", cover: "police", faction: "light", alive: true })[0], "Cảnh Sát");
+  assert.equal(roleCard({ role: "mad", cover: "police", faction: "light", alive: false })[0], "Người Điên");
 });

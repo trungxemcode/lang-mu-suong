@@ -52,7 +52,7 @@ const cues = {
   visitor: ["Có tiếng động ngoài cửa", "Ai đó vừa đến nhà bạn."],
   victim: ["Bạn đã bị hạ", "Mọi âm thanh vụt tắt."],
   striker: ["Đòn tấn công trúng đích", ""],
-  heal: ["Bạn vừa được cứu sống!", "Doctor đã kịp thời bảo vệ bạn trong đêm."]
+  heal: ["Bạn vừa được cứu sống!", "Bác Sĩ đã kịp thời bảo vệ bạn trong đêm."]
 };
 
 export function createNightEffects(grid, overlay, flash, stage, cue, soundButton, visitorSummary, phaseBanner) {

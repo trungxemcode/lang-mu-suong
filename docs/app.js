@@ -1,7 +1,7 @@
-import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=feign-7";
-import { timingFields, roomTimings } from "./timings.mjs?v=feign-7";
-import { createNightEffects } from "./night-fx.js?v=feign-7";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-7";
+import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=feign-8";
+import { timingFields, roomTimings } from "./timings.mjs?v=feign-8";
+import { createNightEffects } from "./night-fx.js?v=feign-8";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-8";
 const $ = id => document.getElementById(id);
 const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"), $("visitor-summary"), $("phase-banner"));
 const params = new URL(location.href).searchParams;
@@ -68,23 +68,23 @@ const phases = {
 };
 const stepOrder = ["preparation", "night", "replay", "discussion", "vote"];
 const skillPrompts = {
-  doctor: "Doctor · Chọn 1 người để bảo vệ đêm nay",
-  police: "Police · Chọn 1 nhà để khóa cửa từ đầu đêm",
-  lookout: "Lookout · Chọn 1 nhà để quan sát lượt ghé",
-  investigator: "Investigator · Chọn 1 nhà để soi 2 vai có thể",
-  tracker: "Tracker · Chọn 1 nhà để theo dấu chân",
-  trapper: "Trapper · Chọn 1 nhà để đặt bẫy trước cửa",
-  snitch: "Snitch · Chọn 1 người để chỉ điểm công khai (1 lần/ván)",
-  provoker: "Provoker · Chọn 1 người để gán +2 phiếu ngày mai (2 lần/ván)",
-  cleaner: "Cleaner · Chọn 1 nhà để dọn sạch danh tính",
-  blamer: "Blamer · Chọn 1 người để đổ tội vai Imposter giả",
-  survivor: "Survivor · Bấm vào nhà mình để dựng khiên (tối đa 3 lần)",
-  serial: "Serial Killer · Chọn 1 mục tiêu để hạ sát đêm nay",
-  thief: "Thief · Chọn 1 mục tiêu để hạ sát và cướp vai (1 lần/ván)",
-  sorcerer: "Sorcerer · Chọn 1 nhà và đoán đúng vai để giáng sét",
-  haunter: "Haunter · Chọn 1 nhà để đặt hoặc chuyển nến",
-  keeper: "Guardian · Chọn 1 người để bảo vệ",
-  courier: "Courier · Dự đoán người bị trục xuất"
+  doctor: "Bác Sĩ · Chọn 1 người để bảo vệ đêm nay",
+  police: "Cảnh Sát · Chọn 1 nhà để khóa cửa từ đầu đêm",
+  lookout: "Người Quan Sát · Chọn 1 nhà để theo dõi lượt ghé",
+  investigator: "Điều Tra Viên · Chọn 1 nhà để soi 2 vai có thể",
+  tracker: "Người Theo Dõi · Chọn 1 nhà để lần dấu chân",
+  trapper: "Thợ Bẫy · Chọn 1 nhà để đặt bẫy trước cửa",
+  snitch: "Kẻ Chỉ Điểm · Chọn 1 người để công bố vai (1 lần/ván)",
+  provoker: "Kẻ Khiêu Khích · Chọn 1 người để gán +2 phiếu ngày mai (2 lần/ván)",
+  cleaner: "Người Dọn Dẹp · Chọn 1 nhà để dọn sạch danh tính",
+  blamer: "Kẻ Đổ Tội · Chọn 1 người để gán vai Kẻ Mạo Danh giả",
+  survivor: "Người Sống Sót · Bấm vào nhà mình để dựng khiên (tối đa 3 lần)",
+  serial: "Sát Nhân Hàng Loạt · Chọn 1 mục tiêu để hạ sát đêm nay",
+  thief: "Kẻ Trộm · Chọn 1 mục tiêu để hạ sát và cướp vai (1 lần/ván)",
+  sorcerer: "Pháp Sư · Chọn 1 nhà và đoán đúng vai để giáng sét",
+  haunter: "Hồn Ma · Chọn 1 nhà để đặt hoặc chuyển nến",
+  keeper: "Người Giữ Lửa · Chọn 1 người để bảo vệ",
+  courier: "Người Đưa Tin · Dự đoán người bị trục xuất"
 };
 
 function drawVoteCounts(remaining) {
@@ -168,7 +168,7 @@ function drawActions(next) {
     targets: new Set(night.targets ?? []), selected: night.skillSelected, guesses: night.guesses
   });
   if (night?.kill) actions.push({
-    id: "kill", title: "Hạ sát (Imposter)",
+    id: "kill", title: "Hạ sát (Kẻ Mạo Danh)",
     hint: night.canChooseKill === false ? "Đồng đội đã nhận lượt hạ sát duy nhất đêm nay. Hãy dùng kỹ năng riêng." : "Chạm vào nhà mục tiêu để thực hiện lượt hạ sát chung.",
     targets: targets(night.canChooseKill === false ? [] : eligible.filter(p => !p.ally)), selected: night.killSelected
   });
@@ -193,7 +193,7 @@ function drawActions(next) {
     roleCue.textContent = skillPrompts[night.role] ?? "Chọn kỹ năng ban đêm";
     roleCue.hidden = false;
   } else if (night?.kill) {
-    roleCue.textContent = "Phe Imposter · Chọn hành động ban đêm";
+    roleCue.textContent = "Phe Kẻ Mạo Danh · Chọn hành động ban đêm";
     roleCue.hidden = false;
   } else {
     roleCue.hidden = true;
@@ -202,7 +202,7 @@ function drawActions(next) {
   teamHint.hidden = !night?.kill || !night.strikeLimit;
   if (!teamHint.hidden) {
     teamHint.textContent = `Lượt hạ sát chung: ${night.strikeCount}/${night.strikeLimit} · ` +
-      (night.canCombine ? "Bạn là Imposter cuối, có thể vừa hạ sát vừa dùng kỹ năng." : "Mỗi đêm chỉ 1 Imposter đi hạ sát, người còn lại dùng kỹ năng riêng.");
+      (night.canCombine ? "Bạn là Kẻ Mạo Danh cuối, có thể vừa hạ sát vừa dùng kỹ năng." : "Mỗi đêm chỉ 1 Kẻ Mạo Danh đi hạ sát, người còn lại dùng kỹ năng riêng.");
   }
   update("actionModes", actions.map(action => action.id), () => {
     $("house-action-modes").replaceChildren(...(actions.length > 1 ? actions.map(action => {
@@ -340,12 +340,24 @@ function draw(next) {
   const lineup = next.lineup;
   update("lineup", lineup, () => {
     if (!lineup) return;
+    const chip = (text, cls) => {
+      const li = item(text);
+      if (cls) li.className = cls;
+      return li;
+    };
     const skills = new Map();
     for (const role of lineup.skills ?? []) skills.set(role, (skills.get(role) ?? 0) + 1);
+    const darkItems = lineup.darkRoles?.length
+      ? lineup.darkRoles.map(role => chip("Kẻ Mạo Danh: " + roleName(role), "lineup-dark"))
+      : [chip("Kẻ Mạo Danh × " + lineup.dark, "lineup-dark")];
+    const neutralItems = lineup.neutralRoles?.length
+      ? lineup.neutralRoles.map(role => chip("Trung Lập: " + roleName(role), "lineup-neutral"))
+      : (lineup.neutral ? [chip("Trung Lập × " + lineup.neutral, "lineup-neutral")] : []);
     $("lineup").replaceChildren(
-      ...[...skills].map(([role, count]) => item(roleName(role) + (count > 1 ? " × " + count : ""))),
-      item("Insane × " + lineup.mad), item("Imposter × " + lineup.dark),
-      ...(lineup.neutral ? [item("Neutral × " + lineup.neutral)] : [])
+      ...[...skills].map(([role, count]) => chip(roleName(role) + (count > 1 ? " × " + count : ""), "lineup-light")),
+      chip("Người Điên × " + lineup.mad, "lineup-mad"),
+      ...darkItems,
+      ...neutralItems
     );
   });
   update("roster", [next.players, next.host, next.me.id, host], () => {
@@ -436,7 +448,7 @@ function draw(next) {
   const changedChannel = chatChannel !== channel;
   if (changedChannel) $("chat-text").value = "";
   chatChannel = channel;
-  $("chat-title").textContent = next.me.secretChat ? "Chat mật Imposter" : "Trò chuyện";
+  $("chat-title").textContent = next.me.secretChat ? "Chat mật Kẻ Mạo Danh" : "Trò chuyện";
   const chatMessages = next.me.secretChat ? next.me.privateMessages ?? [] : next.messages;
   update("messages", [channel, chatMessages], () => {
     const atBottom = chatList.scrollHeight - chatList.clientHeight - chatList.scrollTop < 28;
@@ -484,7 +496,7 @@ async function openDemo() {
   if (busy || demo) return;
   busy = true;
   try {
-    const { createDemo } = await import("./demo.mjs?v=feign-7");
+    const { createDemo } = await import("./demo.mjs?v=feign-8");
     generation++;
     stopListening?.();
     stopListening = undefined;

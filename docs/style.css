@@ -235,7 +235,11 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 #village-skills label{display:grid;gap:.3rem;margin:0;font-size:.8rem}
 #village-skills select{width:100%;min-width:0;min-height:38px;color:var(--ink);background:#242839;border:1px solid var(--line);border-radius:6px}
 .lineup{list-style:none;display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:8px 0;font-size:.74rem}
-.lineup li{padding:2px 7px;border-radius:4px;background:#2d313b;color:#f0dec4}
+.lineup li{padding:2px 7px;border-radius:4px;background:#2d313b;color:#f0dec4;border:1px solid #404657}
+.lineup li.lineup-light{background:#23312d;color:#cdebd7;border-color:#3b5d52}
+.lineup li.lineup-mad{background:#302b22;color:#f4d79f;border-color:#685636}
+.lineup li.lineup-dark{background:#38212b;color:#ffb9c6;border-color:#743c4f}
+.lineup li.lineup-neutral{background:#222c3c;color:#bfd7ff;border-color:#445c82}
 .village-board .house-grid{
   position:relative;display:block;min-height:clamp(480px,calc(100svh - 235px),850px);isolation:isolate;overflow:hidden;
   border:1px solid #45535b;border-radius:13px;

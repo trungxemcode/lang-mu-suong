@@ -1,37 +1,37 @@
 export const factions = {
-  light: "Innocent (Dân Làng)",
-  dark: "Imposter (Kẻ Mạo Danh)",
-  neutral: "Neutral (Trung Lập)"
+  light: "Dân Làng",
+  dark: "Kẻ Mạo Danh",
+  neutral: "Trung Lập"
 };
 
 const roles = {
-  village: ["Villager (Dân Làng)", "Ban đêm bạn ở nhà. Ban ngày hãy so sánh lời kể, tìm điểm mâu thuẫn và bỏ phiếu loại người bạn nghi thuộc phe Imposter."],
-  doctor: ["Doctor (Bác Sĩ)", "Luôn thuộc phe Innocent. Mỗi đêm chọn một người khác để bảo vệ khỏi đòn hạ sát thường (không thể tự cứu). Nếu cứu thành công, dấu (+) xanh hiện lên và bạn nhận báo cáo sáng hôm sau. Tia sét của Sorcerer và đòn ám của Haunter xuyên qua bảo vệ."],
-  mad: ["Insane (Người Điên)", "Luôn thuộc phe Innocent. Bạn được cấp thẻ của một vai Innocent khác và thấy mình di chuyển như vai đó, nhưng thực tế bạn vẫn ở nhà — hành động không có tác dụng thật, không để lại dấu chân và báo cáo bị trộn ngẫu nhiên."],
-  police: ["Police (Cảnh Sát)", "Khóa cửa nhà mục tiêu trước khi các vai khác hành động. Người bị khóa mất kỹ năng và lượt hạ sát đêm đó. Bạn không được khóa cùng một người hai đêm liên tiếp. Không chặn được Serial Killer và kỹ năng tại chỗ (Sorcerer, Survivor). Hai Police khóa lẫn nhau sẽ cùng mất lượt."],
-  lookout: ["Lookout (Người Quan Sát)", "Mỗi đêm canh trước một nhà để xem có bao nhiêu người thật sự ghé thăm, kèm tên và màu của họ vào sáng hôm sau. Bạn không thấy Serial Killer và không thấy Insane (vì Insane thực tế không rời nhà)."],
-  investigator: ["Investigator (Điều Tra Viên)", "Mỗi đêm điều tra một nhà và nhận 2 vai có thể xảy ra (trong đó có vai thật). Nếu mục tiêu đã bị Blamer đổ tội, kết quả chứa vai Imposter giả thay cho vai thật. Tên vai không tự xác nhận phe của người đó."],
-  trapper: ["Trapper (Thợ Bẫy)", "Mỗi đêm đặt bẫy trước cửa nhà một người sau khi khóa cửa đã xử lý. Vị khách đầu tiên đủ điều kiện sẽ mắc bẫy và mất hành động đêm đó. Serial Killer và Insane không kích hoạt bẫy thật."],
-  tracker: ["Tracker (Người Theo Dõi)", "Mỗi đêm đổ sơn trước cửa một nhà để theo dấu chân. Sáng hôm sau bạn biết người đó đã đi tới nhà nào. Nếu mục tiêu là Insane hoặc Serial Killer, bạn sẽ không thấy dấu chân nào rời khỏi nhà."],
-  snitch: ["Snitch (Kẻ Chỉ Điểm)", "Một lần mỗi ván, chọn một người vào ban đêm để công bố tên vai của họ với cả làng khi trời sáng. Nếu họ bị Blamer đổ tội, cả làng sẽ thấy vai giả. Nếu mục tiêu chết ngay trong đêm đó, lượt dùng được hoàn lại."],
-  provoker: ["Provoker (Kẻ Khiêu Khích)", "Tối đa hai lần mỗi ván, chọn một người vào ban đêm để gây áp lực trước nhà. Ở phiên bỏ phiếu kế tiếp, người đó chịu sẵn 2 phiếu bất lợi. Nếu mục tiêu chết trong đêm đó, lượt dùng được hoàn lại."],
-  cleaner: ["Cleaner (Người Dọn Dẹp)", "Mỗi đêm dọn dẹp tại nhà một người. Nếu người đó bị loại trong đêm đó hoặc phiên bỏ phiếu kế tiếp, vai công bố sẽ bị che thành Không rõ (Đã dọn sạch). Ưu tiên hơn dấu của Blamer."],
-  blamer: ["Blamer (Kẻ Đổ Tội)", "Mỗi đêm chọn một người để gán cho họ một vai Imposter giả. Dấu này tồn tại đến hết ván và đánh lạc hướng Investigator, Snitch cũng như kết quả công bố khi bị loại."],
-  survivor: ["Survivor (Người Sống Sót)", "Bạn có 3 lượt dựng khiên tự bảo vệ trong đêm. Khiên chặn đòn hạ sát thường, nhưng tia sét của Sorcerer và đòn ám của Haunter vẫn xuyên qua."],
-  serial: ["Serial Killer (Sát Nhân Hàng Loạt)", "Mỗi đêm chọn một mục tiêu để hạ sát. Bạn vượt qua khóa cửa của Police, tránh bẫy của Trapper và không bị Lookout hay Tracker phát hiện. Doctor vẫn có thể cứu mục tiêu của bạn."],
-  thief: ["Thief (Kẻ Trộm)", "Bạn có một lượt ám sát duy nhất và có thể để dành. Nếu đòn của bạn trực tiếp loại mục tiêu và bạn còn sống, bạn cướp luôn vai và phe của người đó. Gặp bảo vệ vẫn tính là đã dùng lượt; bị khóa cửa thì giữ lại lượt."],
-  sorcerer: ["Sorcerer (Pháp Sư)", "Chọn một người và đoán đúng vai thật của họ để giáng sét loại mục tiêu, xuyên qua mọi bảo vệ. Nếu đoán sai, tia sét phản lại loại chính bạn ngay lập tức. Bạn có thể bỏ qua khi chưa chắc chắn."],
-  haunter: ["Haunter (Hồn Ma)", "Mỗi đêm đặt hoặc đổi nến sang nhà một người. Nếu bị cả làng bỏ phiếu trục xuất vào ban ngày, bạn thắng ngay và đêm kế tiếp sẽ ám loại mục tiêu đang giữ nến (xuyên bảo vệ)."],
-  shade: ["Imposter (Kẻ Mạo Danh)", "Chọn mục tiêu hạ sát ban đêm."],
-  keeper: ["Guardian (Người Giữ Lửa)", "Chọn một người để bảo vệ khỏi đòn thường trong đêm."],
-  courier: ["Courier (Người Đưa Tin)", "Chọn người mà bạn dự đoán sẽ bị bỏ phiếu loại vào ngày kế tiếp."],
-  bell: ["Bellkeeper (Người Gác Chuông)", "Chọn một người để đánh dấu trong đêm."]
+  village: ["Dân Thường", "Ban đêm bạn ở nhà. Ban ngày hãy so sánh lời kể, tìm điểm mâu thuẫn và bỏ phiếu loại người bạn nghi thuộc phe Kẻ Mạo Danh."],
+  doctor: ["Bác Sĩ", "Luôn thuộc phe Dân Làng. Mỗi đêm chọn một người khác để bảo vệ khỏi đòn hạ sát thường (không thể tự cứu). Nếu cứu thành công, dấu (+) xanh hiện lên và bạn nhận báo cáo sáng hôm sau. Tia sét của Pháp Sư và đòn ám của Hồn Ma xuyên qua bảo vệ."],
+  mad: ["Người Điên", "Luôn thuộc phe Dân Làng. Bạn được cấp thẻ của một vai Dân Làng khác và thấy mình di chuyển như vai đó, nhưng thực tế bạn vẫn ở nhà — hành động không có tác dụng thật, không để lại dấu chân và báo cáo bị trộn ngẫu nhiên."],
+  police: ["Cảnh Sát", "Khóa cửa nhà mục tiêu trước khi các vai khác hành động. Người bị khóa mất kỹ năng và lượt hạ sát đêm đó. Bạn không được khóa cùng một người hai đêm liên tiếp. Không chặn được Sát Nhân Hàng Loạt và kỹ năng tại chỗ (Pháp Sư, Người Sống Sót). Hai Cảnh Sát khóa lẫn nhau sẽ cùng mất lượt."],
+  lookout: ["Người Quan Sát", "Mỗi đêm canh trước một nhà để xem có bao nhiêu người thật sự ghé thăm, kèm tên và màu của họ vào sáng hôm sau. Bạn không thấy Sát Nhân Hàng Loạt và không thấy Người Điên (vì Người Điên thực tế không rời nhà)."],
+  investigator: ["Điều Tra Viên", "Mỗi đêm điều tra một nhà và nhận 2 vai có thể xảy ra (trong đó có vai thật). Nếu mục tiêu đã bị Kẻ Đổ Tội gán tội, kết quả chứa vai Kẻ Mạo Danh giả thay cho vai thật. Tên vai không tự xác nhận phe của người đó."],
+  trapper: ["Thợ Bẫy", "Mỗi đêm đặt bẫy trước cửa nhà một người sau khi khóa cửa đã xử lý. Vị khách đầu tiên đủ điều kiện sẽ mắc bẫy và mất hành động đêm đó. Sát Nhân Hàng Loạt và Người Điên không kích hoạt bẫy thật."],
+  tracker: ["Người Theo Dõi", "Mỗi đêm đổ sơn trước cửa một nhà để theo dấu chân. Sáng hôm sau bạn biết người đó đã đi tới nhà nào. Nếu mục tiêu là Người Điên hoặc Sát Nhân Hàng Loạt, bạn sẽ không thấy dấu chân nào rời khỏi nhà."],
+  snitch: ["Kẻ Chỉ Điểm", "Một lần mỗi ván, chọn một người vào ban đêm để công bố tên vai của họ với cả làng khi trời sáng. Nếu họ bị Kẻ Đổ Tội gán tội, cả làng sẽ thấy vai giả. Nếu mục tiêu chết ngay trong đêm đó, lượt dùng được hoàn lại."],
+  provoker: ["Kẻ Khiêu Khích", "Tối đa hai lần mỗi ván, chọn một người vào ban đêm để gây áp lực trước nhà. Ở phiên bỏ phiếu kế tiếp, người đó chịu sẵn 2 phiếu bất lợi. Nếu mục tiêu chết trong đêm đó, lượt dùng được hoàn lại."],
+  cleaner: ["Người Dọn Dẹp", "Mỗi đêm dọn dẹp tại nhà một người. Nếu người đó bị loại trong đêm đó hoặc phiên bỏ phiếu kế tiếp, vai công bố sẽ bị che thành Không rõ (Đã dọn sạch). Ưu tiên hơn dấu của Kẻ Đổ Tội."],
+  blamer: ["Kẻ Đổ Tội", "Mỗi đêm chọn một người để gán cho họ một vai Kẻ Mạo Danh giả. Dấu này tồn tại đến hết ván và đánh lạc hướng Điều Tra Viên, Kẻ Chỉ Điểm cũng như kết quả công bố khi bị loại."],
+  survivor: ["Người Sống Sót", "Bạn có 3 lượt dựng khiên tự bảo vệ trong đêm. Khiên chặn đòn hạ sát thường, nhưng tia sét của Pháp Sư và đòn ám của Hồn Ma vẫn xuyên qua."],
+  serial: ["Sát Nhân Hàng Loạt", "Mỗi đêm chọn một mục tiêu để hạ sát. Bạn vượt qua khóa cửa của Cảnh Sát, tránh bẫy của Thợ Bẫy và không bị Người Quan Sát hay Người Theo Dõi phát hiện. Bác Sĩ vẫn có thể cứu mục tiêu của bạn."],
+  thief: ["Kẻ Trộm", "Bạn có một lượt ám sát duy nhất và có thể để dành. Nếu đòn của bạn trực tiếp loại mục tiêu và bạn còn sống, bạn cướp luôn vai và phe của người đó. Gặp bảo vệ vẫn tính là đã dùng lượt; bị khóa cửa thì giữ lại lượt."],
+  sorcerer: ["Pháp Sư", "Chọn một người và đoán đúng vai thật của họ để giáng sét loại mục tiêu, xuyên qua mọi bảo vệ. Nếu đoán sai, tia sét phản lại loại chính bạn ngay lập tức. Bạn có thể bỏ qua khi chưa chắc chắn."],
+  haunter: ["Hồn Ma", "Mỗi đêm đặt hoặc đổi nến sang nhà một người. Nếu bị cả làng bỏ phiếu trục xuất vào ban ngày, bạn thắng ngay và đêm kế tiếp sẽ ám loại mục tiêu đang giữ nến (xuyên bảo vệ)."],
+  shade: ["Kẻ Mạo Danh", "Chọn mục tiêu hạ sát ban đêm."],
+  keeper: ["Người Giữ Lửa", "Chọn một người để bảo vệ khỏi đòn thường trong đêm."],
+  courier: ["Người Đưa Tin", "Chọn người mà bạn dự đoán sẽ bị bỏ phiếu loại vào ngày kế tiếp."],
+  bell: ["Người Gác Chuông", "Chọn một người để đánh dấu trong đêm."]
 };
 
 const neutralGoals = {
   survivor: "Bạn cùng thắng nếu còn sống khi ván đấu kết thúc.",
   serial: "Bạn thắng khi là người duy nhất còn sống.",
-  thief: "Nếu vẫn giữ vai Thief và còn sống đến cuối trận, bạn cùng thắng. Nếu cướp được vai, bạn theo điều kiện thắng của vai và phe mới.",
+  thief: "Nếu vẫn giữ vai Kẻ Trộm và còn sống đến cuối trận, bạn cùng thắng. Nếu cướp được vai, bạn theo điều kiện thắng của vai và phe mới.",
   sorcerer: "Bạn thắng khi là người duy nhất còn sống.",
   haunter: "Bạn thắng nếu bị cả làng bỏ phiếu trục xuất vào ban ngày.",
   courier: "Bạn cùng thắng nếu từng dự đoán đúng người bị bỏ phiếu loại và còn sống đến cuối."
@@ -130,12 +130,12 @@ export function roleCard(player) {
   const faction = factionOf(player);
   const description = roles[display]?.[1] ?? "";
   const extra = faction === "dark"
-    ? " Ban đêm phe Imposter có chat mật và 1 lượt hạ sát chung mỗi đêm. Nếu còn từ 2 Imposter trở lên, mỗi người chọn đi hạ sát hoặc dùng kỹ năng riêng. Khi chỉ còn 1 Imposter, bạn có thể làm cả hai."
+    ? " Ban đêm phe Kẻ Mạo Danh có chat mật và 1 lượt hạ sát chung mỗi đêm. Nếu còn từ 2 Kẻ Mạo Danh trở lên, mỗi người chọn đi hạ sát hoặc dùng kỹ năng riêng. Khi chỉ còn 1 người phe mình, bạn có thể làm cả hai."
     : "";
   const goal = faction === "dark"
-    ? "Phe Imposter thắng khi số người phe mình còn sống bằng hoặc vượt số người còn lại, sau khi các vai Neutral có thể hạ sát độc lập đã bị loại."
+    ? "Phe Kẻ Mạo Danh thắng khi số người phe mình còn sống bằng hoặc vượt số người còn lại, sau khi các vai Trung Lập có thể hạ sát độc lập đã bị loại."
     : faction === "light"
-      ? "Phe Innocent thắng khi còn ít nhất một người Innocent và đã loại hết Imposter cùng các vai Neutral có thể hạ sát độc lập."
+      ? "Phe Dân Làng thắng khi còn ít nhất một người Dân Làng và đã loại hết Kẻ Mạo Danh cùng các vai Trung Lập có thể hạ sát độc lập."
       : neutralGoals[display];
   return [roleName(display), factions[faction], description + extra, goal, faction];
 }
@@ -269,7 +269,7 @@ function reportFindings(room, action, visits, log, show) {
     } else {
       room.snitches ??= [];
       room.snitches.push({ kind: "snitch", target: target.id, label: result });
-      log(`Snitch công bố vai của ${target.name}: ${result}.`);
+      log(`Kẻ Chỉ Điểm công bố vai của ${target.name}: ${result}.`);
     }
   }
   appendIntel(actor, `Đêm ${room.round} · ${target.name}: ${result}.`);

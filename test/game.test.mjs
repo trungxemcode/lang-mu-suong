@@ -30,6 +30,7 @@ test("five mobile clients can join, act privately and finish a match", () => {
   assert.equal(room.public.players.length, 5);
   assert.equal(send("host", "start").ok, true);
   assert.equal(room.public.phase, "preparation");
+  assert.deepEqual(room.public.lineup.darkRoles, [room.core.players.find(p => p.faction === "dark").role]);
   assert.equal(room.public.deadline - now, 30_000);
   for (const player of room.core.players) {
     const view = room.private[player.id].view;
@@ -114,7 +115,7 @@ test("five mobile clients can join, act privately and finish a match", () => {
   for (const p of room.public.players) {
     assert.equal(send(p.id, "vote", { target: p.id === shade ? "skip" : shade, round: 1 }).ok, true);
   }
-  assert.equal(room.public.winner, "Innocent (Dân Làng)");
+  assert.equal(room.public.winner, "Dân Làng");
   assert.equal(room.public.voteCounts[shade], 4);
   assert.equal(room.presence.lastSeen, lastSeen);
   assert.equal(send("host", "reset").ok, true);

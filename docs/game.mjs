@@ -1,6 +1,6 @@
 import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor, selectVillageSkills, restoreVillageSkills, villageLineup,
-  nightPanel, recordNight, playNight } from "./roles.mjs?v=feign-7";
-import { roomTimings } from "./timings.mjs?v=feign-7";
+  nightPanel, recordNight, playNight } from "./roles.mjs?v=feign-8";
+import { roomTimings } from "./timings.mjs?v=feign-8";
 
 const MIN = 5;
 const MAX = 16;
@@ -52,8 +52,8 @@ function checkWinner(room, now) {
   const threats = alive.filter(p => ["serial", "sorcerer"].includes(p.role));
   if (threats.length && alive.length > 1) return false;
   if (shadows && shadows < alive.length - shadows) return false;
-  room.winner = !alive.length ? "Hòa" : threats.length ? "Neutral (Trung Lập)" : shadows ? "Imposter (Kẻ Mạo Danh)" :
-    light ? "Innocent (Dân Làng)" : "Neutral (Trung Lập)";
+  room.winner = !alive.length ? "Hòa" : threats.length ? "Trung Lập" : shadows ? "Kẻ Mạo Danh" :
+    light ? "Dân Làng" : "Trung Lập";
   room.couriers = room.players.filter(p => p.haunterWon || (active(p) &&
     (["survivor", "thief"].includes(p.role) || (p.role === "courier" && p.seal)))).map(p => p.name);
   if (threats.length) room.couriers.push(...threats.map(p => p.name));
@@ -66,6 +66,14 @@ function begin(room, now) {
   const deck = dealRoles(room.players.length, room.villageSkills);
   delete room.nightVisitTotals;
   delete room.lastVoteCounts;
+  room.matchLineup = {
+    skills: deck.filter(p => p.faction === "light" && p.role !== "mad").map(p => p.role).sort(),
+    mad: deck.filter(p => p.role === "mad").length,
+    dark: deck.filter(p => p.faction === "dark").length,
+    neutral: deck.filter(p => p.faction === "neutral").length,
+    darkRoles: deck.filter(p => p.faction === "dark").map(p => p.role).sort(),
+    neutralRoles: deck.filter(p => p.faction === "neutral").map(p => p.role).sort()
+  };
   room.players.forEach((p, i) => Object.assign(p, deck[i], { alive: true, intel: [] }));
   Object.assign(room, { round: 1, morning: [], morningReports: {}, winner: null, couriers: [], actions: {}, kills: {}, votes: {},
     penalties: {}, concealed: {}, darkChat: [], events: [], messages: [] });
@@ -204,6 +212,7 @@ function modify(room, p, input, now) {
       if (!host || room.phase !== "finished") fail("Chỉ chủ phòng có thể mở ván mới sau khi kết thúc.");
       room.morning = [];
       room.morningReports = {};
+      delete room.matchLineup;
       room.players = room.players.filter(present).map(({ id, token, name, lastChat }) => ({ id, token, name, lastChat, alive: true }));
       Object.assign(room, { phase: "lobby", deadline: null, round: 0, events: [], messages: [], actions: {}, kills: {}, votes: {}, penalties: {}, concealed: {}, darkChat: [], winner: null, couriers: [] });
       break;
@@ -258,7 +267,7 @@ function view(room, p, now, voteCounts = visibleVoteCounts(room)) {
     code: room.code, host: room.host, phase: room.phase, round: room.round, deadline: room.deadline,
     phaseStartedAt: room.phaseStartedAt, voteCounts, voteMajority, morning: room.phase === "discussion" || finished ? room.morning : [],
     voteEffects: room.phase === "vote" ? Object.keys(room.penalties).map(target => ({ kind: "provoker", target })) : [],
-    lineup: villageLineup(Math.max(MIN, room.players.filter(present).length), room.villageSkills),
+    lineup: room.phase !== "lobby" && room.matchLineup ? room.matchLineup : villageLineup(Math.max(MIN, room.players.filter(present).length), room.villageSkills),
     now, min: MIN, max: MAX, winner: room.winner, couriers: room.couriers,
     events: room.events, messages: room.messages,
     players: room.players.filter(other => finished || room.deadline || present(other)).map(other => ({
