@@ -70,7 +70,8 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 .night-badge{padding:3px 8px;max-width:96%;border:1px solid var(--effect-color);border-radius:6px;background:#151822ee;color:var(--effect-color);font-size:.78rem;font-weight:700;text-align:center;box-shadow:0 4px 12px #090b14aa;animation:badge-rise 320ms ease-out both}
 .fx-blocked{border-style:double;border-width:2px;box-shadow:0 0 14px #8fb7ff55}
 .fx-heal,.fx-survivor{font-weight:800;box-shadow:0 0 16px #77efaa66}
-.fx-snitch,.fx-investigator{border-radius:10px}
+.fx-snitch,.fx-investigator{border-radius:10px;box-shadow:0 0 16px #ffd98a66}
+.fx-watch-trail,.fx-trail{font-size:.73rem;border-style:dashed}
 .fx-cleaner{border-color:#b9beca;color:#e0e3ec}
 .fx-blamer{box-shadow:0 0 16px #e68dbd66}
 .fx-provoker{box-shadow:0 0 14px #ffbe7366}
@@ -235,11 +236,22 @@ details{margin-top:24px}.room-head{display:flex;justify-content:space-between;ga
 #village-skills label{display:grid;gap:.3rem;margin:0;font-size:.8rem}
 #village-skills select{width:100%;min-width:0;min-height:38px;color:var(--ink);background:#242839;border:1px solid var(--line);border-radius:6px}
 .lineup{list-style:none;display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:8px 0;font-size:.74rem}
-.lineup li{padding:2px 7px;border-radius:4px;background:#2d313b;color:#f0dec4;border:1px solid #404657}
+.lineup li{display:inline-flex;padding:0;border-radius:5px;background:#2d313b;color:#f0dec4;border:1px solid #404657}
 .lineup li.lineup-light{background:#23312d;color:#cdebd7;border-color:#3b5d52}
 .lineup li.lineup-mad{background:#302b22;color:#f4d79f;border-color:#685636}
 .lineup li.lineup-dark{background:#38212b;color:#ffb9c6;border-color:#743c4f}
 .lineup li.lineup-neutral{background:#222c3c;color:#bfd7ff;border-color:#445c82}
+.lineup-chip{
+  appearance:none;border:0;background:transparent;color:inherit;
+  min-height:0;padding:2px 7px;border-radius:4px;font-size:inherit;font-weight:650;line-height:1.35;cursor:pointer;
+}
+.lineup-chip:hover{background:#ffffff14}
+.role-detail-modal{width:min(520px,calc(100vw - 24px))}
+.role-detail-modal[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.role-detail-modal[data-faction=dark] .rules-modal-head{background:#2c1d28}
+.role-detail-modal[data-faction=neutral] .rules-modal-head{background:#1d2738}
+.role-detail-body p{margin:0 0 14px;color:#e0dfe8}
+.role-detail-body p:last-child{margin-bottom:0}
 .village-board .house-grid{
   position:relative;display:block;min-height:clamp(480px,calc(100svh - 235px),850px);isolation:isolate;overflow:hidden;
   border:1px solid #45535b;border-radius:13px;

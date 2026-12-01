@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lora:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=feign-8">
-  <script type="module" src="./app.js?v=feign-8"></script>
+  <link rel="stylesheet" href="./style.css?v=feign-9">
+  <script type="module" src="./app.js?v=feign-9"></script>
 </head>
 <body>
   <header class="top">
@@ -219,6 +219,21 @@
           <li><strong>Bước 4 · Dọn dẹp &amp; Hạ sát:</strong> Cleaner che danh tính, đòn ám của Haunter (nếu đã bị treo cổ), lượt hạ sát chung của Imposter, Serial Killer và Thief.</li>
         </ol>
       </section>
+    </div>
+  </dialog>
+  <dialog id="role-detail-modal" class="rules-modal role-detail-modal" aria-labelledby="role-detail-title">
+    <div class="rules-modal-head">
+      <div>
+        <span class="eyebrow" id="role-detail-faction"></span>
+        <h2 id="role-detail-title"></h2>
+      </div>
+      <button id="close-role-detail" class="quiet" type="button">Đóng</button>
+    </div>
+    <div class="rules-body role-detail-body">
+      <h3>Nhiệm vụ &amp; Kỹ năng</h3>
+      <p id="role-detail-mission"></p>
+      <h3>Điều kiện thắng</h3>
+      <p id="role-detail-win"></p>
     </div>
   </dialog>
   <div id="screen-flash" aria-hidden="true"></div>

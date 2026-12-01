@@ -1,7 +1,7 @@
-import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=feign-8";
-import { timingFields, roomTimings } from "./timings.mjs?v=feign-8";
-import { createNightEffects } from "./night-fx.js?v=feign-8";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-8";
+import { villageSkills, defaultVillageSkills, roleName, roleCard } from "./roles.mjs?v=feign-9";
+import { timingFields, roomTimings } from "./timings.mjs?v=feign-9";
+import { createNightEffects } from "./night-fx.js?v=feign-9";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-9";
 const $ = id => document.getElementById(id);
 const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"), $("visitor-summary"), $("phase-banner"));
 const params = new URL(location.href).searchParams;
@@ -340,22 +340,26 @@ function draw(next) {
   const lineup = next.lineup;
   update("lineup", lineup, () => {
     if (!lineup) return;
-    const chip = (text, cls) => {
-      const li = item(text);
+    const chip = (text, cls, onClick) => {
+      const li = document.createElement("li");
       if (cls) li.className = cls;
+      const btn = button(text, onClick);
+      btn.className = "lineup-chip";
+      btn.title = "Bấm để xem chức năng vai trò";
+      li.append(btn);
       return li;
     };
     const skills = new Map();
     for (const role of lineup.skills ?? []) skills.set(role, (skills.get(role) ?? 0) + 1);
     const darkItems = lineup.darkRoles?.length
-      ? lineup.darkRoles.map(role => chip("Kẻ Mạo Danh: " + roleName(role), "lineup-dark"))
-      : [chip("Kẻ Mạo Danh × " + lineup.dark, "lineup-dark")];
+      ? lineup.darkRoles.map(role => chip("Kẻ Mạo Danh: " + roleName(role), "lineup-dark", () => openRoleDetail(role, "dark")))
+      : [chip("Kẻ Mạo Danh × " + lineup.dark, "lineup-dark", () => { showRulesTab("dark"); rulesModal.showModal(); })];
     const neutralItems = lineup.neutralRoles?.length
-      ? lineup.neutralRoles.map(role => chip("Trung Lập: " + roleName(role), "lineup-neutral"))
-      : (lineup.neutral ? [chip("Trung Lập × " + lineup.neutral, "lineup-neutral")] : []);
+      ? lineup.neutralRoles.map(role => chip("Trung Lập: " + roleName(role), "lineup-neutral", () => openRoleDetail(role, "neutral")))
+      : (lineup.neutral ? [chip("Trung Lập × " + lineup.neutral, "lineup-neutral", () => { showRulesTab("neutral"); rulesModal.showModal(); })] : []);
     $("lineup").replaceChildren(
-      ...[...skills].map(([role, count]) => chip(roleName(role) + (count > 1 ? " × " + count : ""), "lineup-light")),
-      chip("Người Điên × " + lineup.mad, "lineup-mad"),
+      ...[...skills].map(([role, count]) => chip(roleName(role) + (count > 1 ? " × " + count : ""), "lineup-light", () => openRoleDetail(role, "light"))),
+      chip("Người Điên × " + lineup.mad, "lineup-mad", () => openRoleDetail("mad", "light")),
       ...darkItems,
       ...neutralItems
     );
@@ -496,7 +500,7 @@ async function openDemo() {
   if (busy || demo) return;
   busy = true;
   try {
-    const { createDemo } = await import("./demo.mjs?v=feign-8");
+    const { createDemo } = await import("./demo.mjs?v=feign-9");
     generation++;
     stopListening?.();
     stopListening = undefined;
@@ -752,6 +756,22 @@ rulesModal?.addEventListener("click", event => {
 for (const tab of rulesModal?.querySelectorAll("[data-rules-tab]") ?? []) {
   tab.addEventListener("click", () => showRulesTab(tab.dataset.rulesTab));
 }
+const roleDetailModal = $("role-detail-modal");
+function openRoleDetail(role, faction) {
+  const card = roleCard({ role, faction });
+  if (!card || !roleDetailModal) return;
+  const [name, factionLabel, mission, goal] = card;
+  $("role-detail-title").textContent = name;
+  $("role-detail-faction").textContent = "Phe " + factionLabel;
+  $("role-detail-mission").textContent = mission;
+  $("role-detail-win").textContent = goal ?? "";
+  roleDetailModal.dataset.faction = faction;
+  roleDetailModal.showModal();
+}
+$("close-role-detail")?.addEventListener("click", () => roleDetailModal.close());
+roleDetailModal?.addEventListener("click", event => {
+  if (event.target === roleDetailModal) roleDetailModal.close();
+});
 
 document.addEventListener("visibilitychange", clock);
 setInterval(clock, 500);

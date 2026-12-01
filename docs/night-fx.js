@@ -14,6 +14,7 @@ const labels = {
   blocked: "🔒 Bị khóa cửa",
   police: "🔒 Khóa cửa",
   lookout: "👁 Quan sát",
+  "watch-trail": "👣 Ghé thăm",
   tracker: "👣 Theo dấu",
   investigator: "🔍 Điều tra",
   doctor: "✚ Bảo vệ",
@@ -31,7 +32,7 @@ const labels = {
   heal: "✚ Được cứu"
 };
 const colors = {
-  trail: "#63ead2", tracker: "#63ead2", heal: "#77efaa", survivor: "#6ad6f0",
+  trail: "#63ead2", "watch-trail": "#70e1f5", tracker: "#63ead2", heal: "#77efaa", survivor: "#6ad6f0",
   police: "#8fb7ff", blocked: "#8fb7ff", lookout: "#70e1f5", investigator: "#ffd98a",
   trapper: "#f5a16d", caught: "#f5a16d", strike: "#ea7588", "strike-landed": "#f5a1ad",
   approach: "#dc7885", visitor: "#f6bf73", sorcerer: "#ffe0a1", blamer: "#e68dbd",
@@ -189,6 +190,16 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     return el;
   }
 
+  function ensureArrowMarker() {
+    if (overlay.querySelector("#arrow-dir")) return;
+    const defs = svg("defs", {});
+    const marker = svg("marker", {
+      id: "arrow-dir", viewBox: "0 0 10 10", refX: "8", refY: "5",
+      markerWidth: "6", markerHeight: "6", orient: "auto-start-reverse"
+    }, defs);
+    svg("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: "context-stroke" }, marker);
+  }
+
   function pulse(type, duration = 260) {
     if (motion.matches || document.hidden) return;
     flash.className = type;
@@ -254,15 +265,14 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     after(visitorArrival * pace, () => openDoor(to, pace));
   }
 
-  function stampFootprints(path, color, pace) {
+  function stampFootprints(path, color, pace, steps = 6) {
     if (typeof path.getPointAtLength !== "function") return;
     const length = path.getTotalLength();
-    const steps = 5;
     for (let i = 1; i <= steps; i++) {
       const p1 = path.getPointAtLength(Math.max(0, length * (i / (steps + 1)) - 2));
       const p2 = path.getPointAtLength(Math.min(length, length * (i / (steps + 1)) + 2));
       const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI + 90;
-      after((i - 1) * 190 * pace, () => {
+      after((i - 1) * 165 * pace, () => {
         const pair = svg("g", {
           class: "svg-prop fx-footprint",
           transform: `translate(${p1.x},${p1.y}) rotate(${angle})`,
@@ -270,7 +280,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
         });
         svg("ellipse", { cx: -3.2, cy: -1.5, rx: 1.9, ry: 3.4 }, pair);
         svg("ellipse", { cx: 3.2, cy: 2.2, rx: 1.9, ry: 3.4 }, pair);
-        after(1900 * pace, () => pair.remove());
+        after(2100 * pace, () => pair.remove());
       });
     }
   }
@@ -279,15 +289,19 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     if (motion.matches || document.hidden) return;
     if (kind === "visitor") return visitorRoute(to, pace, index);
     if (!from || from === to) return;
+    const isTrail = kind === "trail" || kind === "watch-trail";
+    if (isTrail) ensureArrowMarker();
     const a = position(from, ".house-door", true);
     const b = position(to, ".house-door", true);
-    const bend = kind === "trail" ? 28 : -32;
-    const path = svg("path", {
+    const bend = kind === "trail" ? 28 : kind === "watch-trail" ? (index % 2 === 0 ? -24 : 24) : -32;
+    const pathAttrs = {
       d: `M${a.x},${a.y} Q${(a.x + b.x) / 2},${(a.y + b.y) / 2 + bend} ${b.x},${b.y}`,
-      stroke: color, class: kind === "trail" ? "night-path trail" : "night-path", fill: "none"
-    });
-    if (kind === "trail") {
-      stampFootprints(path, color, pace);
+      stroke: color, class: isTrail ? "night-path trail" : "night-path", fill: "none"
+    };
+    if (isTrail) pathAttrs["marker-end"] = "url(#arrow-dir)";
+    const path = svg("path", pathAttrs);
+    if (isTrail) {
+      stampFootprints(path, color, pace, 6);
     } else if (typeof path.getPointAtLength === "function") {
       openDoor(from, pace);
       const length = path.getTotalLength();
@@ -298,7 +312,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       after((walkTime - 230) * pace, () => openDoor(to, pace));
       animateNode(walker(color, b.x < a.x), points, walkTime * pace, 0);
     }
-    after((walkTime + 180) * pace, () => path.remove());
+    after((isTrail ? Math.max(walkTime, 2400) : walkTime + 180) * pace, () => path.remove());
   }
 
   function highlightHouse(tile, kind, pace) {
@@ -350,8 +364,9 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       svg("circle", { cx: 0, cy: 0, r: 4.5, fill: color }, g);
       svg("circle", { cx: 0, cy: 0, r: 1.8, fill: "#132330" }, g);
     } else if (kind === "investigator") {
-      svg("circle", { cx: -3, cy: -3, r: 8, fill: "#1f253699", stroke: color, "stroke-width": 2.4 }, g);
-      svg("line", { x1: 3, y1: 3, x2: 12, y2: 12, stroke: color, "stroke-width": 3, "stroke-linecap": "round" }, g);
+      svg("polygon", { points: "0,-26 -16,12 16,12", fill: "#ffd98a26", stroke: "#ffd98a66", "stroke-width": 1.2 }, g);
+      svg("circle", { cx: -3, cy: -3, r: 9, fill: "#1f2536cc", stroke: color, "stroke-width": 2.6 }, g);
+      svg("line", { x1: 4, y1: 4, x2: 14, y2: 14, stroke: color, "stroke-width": 3.4, "stroke-linecap": "round" }, g);
     } else if (kind === "cleaner") {
       svg("path", { d: "M-20,6 Q-6,-10 8,4 T22,-6", fill: "none", stroke: color, "stroke-width": 3, "stroke-linecap": "round" }, g);
       svg("path", { d: "M-16,13 Q-2,-2 12,10", fill: "none", stroke: color, "stroke-width": 2, opacity: .75, "stroke-linecap": "round" }, g);
@@ -379,7 +394,9 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     const to = card(event.target);
     if (!to) return;
     const from = event.kind !== "visitor" && event.from ? card(event.from) : null;
-    const color = colors[event.kind] || from?.dataset.color || "#fcce88";
+    const color = event.kind === "watch-trail" && from?.dataset.color
+      ? from.dataset.color
+      : (colors[event.kind] || from?.dataset.color || "#fcce88");
     const walkColor = event.from === me ? "#ffffff" : from?.dataset.color ?? color;
     route(from, to, walkColor, event.kind, pace, visitorIndex);
     const reveal = () => revealEffect(event, me, to, color, pace, drama);
@@ -392,7 +409,8 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
 
   function revealEffect(event, me, to, color, pace, drama) {
     const label = event.kind === "visitor" ? labels.visitor :
-      event.cards?.join(" · ") || (event.label ? (event.kind === "snitch" ? "👉 " + event.label : event.label) :
+      (event.cards ? "🔍 " + event.cards.join(" · ") : null) ||
+      (event.label ? (event.kind === "snitch" ? "👉 " + event.label : event.label) :
         (Number.isInteger(event.count) ? `👁 ${event.count} lượt ghé` : labels[event.kind]));
     if (event.kind === "sorcerer") {
       pulse("lightning-flash");
@@ -434,7 +452,8 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     badge.textContent = label;
     badge.style.setProperty("--effect-color", color);
     layer.append(badge);
-    after(1950 * pace, () => badge.remove());
+    const badgeLife = event.cards || event.kind === "trail" || event.kind === "watch-trail" ? 2500 : 1950;
+    after(badgeLife * pace, () => badge.remove());
   }
 
   function showVisitorTotal(count, past = false) {
@@ -483,9 +502,10 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
           const impact = batch.find(event => dramaticCue(event, state.me.id) === "victim") ??
             batch.find(event => dramaticCue(event, state.me.id) === "striker") ??
             batch.find(event => dramaticCue(event, state.me.id) === "heal");
+          let trailIdx = 0;
           for (const event of batch) {
             if (!visitors.includes(event) && event !== impact) {
-              show(event, state.me.id, pace);
+              show(event, state.me.id, pace, "", event.kind === "watch-trail" ? trailIdx++ : 0);
             }
           }
           visitors.forEach((event, index) => show(event, state.me.id, pace, index === 0 ? "visitor" : "", index));

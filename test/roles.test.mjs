@@ -159,23 +159,30 @@ test("a lone shadow can use a skill and kill, counting as one guest", () => {
   assert.equal(patient.hiddenRole, true);
 });
 
-test("Insane hallucinates walking on own screen while Tracker and Lookout see no real visit", () => {
+test("Insane hallucinates walking on own screen while Tracker and Lookout see only real visits", () => {
   const mad = { ...person("mad", "mad"), cover: "investigator" };
-  const tracker = person("track", "tracker");
+  const doctor = person("doc", "doctor");
+  const trackerMad = person("trackMad", "tracker");
+  const trackerDoc = person("trackDoc", "tracker");
   const lookout = person("look", "lookout");
   const target = person("target", "village");
-  const room = match([mad, tracker, lookout, target]);
+  const room = match([mad, doctor, trackerMad, trackerDoc, lookout, target]);
   assert.ok(recordNight(room, mad, "skill-target"));
-  assert.ok(recordNight(room, tracker, "skill-mad"));
+  assert.ok(recordNight(room, doctor, "skill-target"));
+  assert.ok(recordNight(room, trackerMad, "skill-mad"));
+  assert.ok(recordNight(room, trackerDoc, "skill-doc"));
   assert.ok(recordNight(room, lookout, "skill-target"));
   const effects = [];
   playNight(room, () => {}, (id, event) => effects.push({ id, ...event }));
   assert.ok(effects.some(e => e.id === mad.id && e.from === mad.id && e.target === target.id));
-  assert.equal(effects.some(e => e.id === tracker.id && e.kind === "trail"), false);
-  assert.match(tracker.intel.at(-1), /Không thấy dấu/);
+  assert.equal(effects.some(e => e.id === trackerMad.id && e.kind === "trail"), false);
+  assert.match(trackerMad.intel.at(-1), /Không thấy dấu/);
+  assert.ok(effects.some(e => e.id === trackerDoc.id && e.kind === "trail" && e.from === doctor.id && e.target === target.id));
   assert.ok(effects.some(e => e.id === lookout.id && e.kind === "lookout" && e.count === 1));
-  assert.equal(effects.filter(e => e.kind === "visitor" && e.id === target.id).length, 1);
-  assert.ok(lookout.intel.some(line => line.includes(lookout.name)));
+  assert.ok(effects.some(e => e.id === lookout.id && e.kind === "watch-trail" && e.from === doctor.id && e.target === target.id));
+  assert.equal(effects.filter(e => e.kind === "visitor" && e.id === target.id).length, 2);
+  assert.ok(lookout.intel.some(line => line.includes(doctor.name)));
+  assert.equal(lookout.intel.some(line => line.includes(lookout.name)), false);
   assert.equal(lookout.intel.some(line => line.includes(mad.name)), false);
 });
 

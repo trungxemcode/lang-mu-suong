@@ -243,9 +243,12 @@ function reportFindings(room, action, visits, log, show) {
   const living = room.players.filter(alive);
   let result;
   if (role === "lookout") {
-    const visitors = makeBelieve ? randomFindings(living.filter(p => p !== target), 3)
-      : [...new Set(visible.filter(v => v.target === target).map(v => v.actor))];
+    const visitors = makeBelieve ? randomFindings(living.filter(p => p !== target && p !== actor), 3)
+      : [...new Set(visible.filter(v => v.target === target && v.actor !== actor).map(v => v.actor))];
     show(actor, 3, "lookout", target, { count: visitors.length });
+    for (const v of visitors) {
+      show(actor, 3, "watch-trail", target, { from: v.id, label: `${v.name} → ${target.name}` });
+    }
     const names = visitors.map(p => p.name + " (" + seatColor(room.players.indexOf(p))[0] + ")");
     result = names.length ? names.length + " lượt ghé: " + names.join(", ") : "Không thấy ai";
   } else if (role === "tracker") {
@@ -253,7 +256,7 @@ function reportFindings(room, action, visits, log, show) {
       : [...new Set(visible.filter(v => v.actor === target).map(v => v.target))];
     result = destinations.length ? destinations.map(p => p.name).join(", ") : "Không thấy dấu";
     for (const p of destinations) {
-      show(actor, 3, "trail", p, { from: target.id });
+      show(actor, 3, "trail", p, { from: target.id, label: `${target.name} → ${p.name}` });
     }
   } else if (role === "investigator") {
     const apparent = target.framedAs ?? target.role;
