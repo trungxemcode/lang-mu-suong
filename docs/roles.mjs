@@ -122,7 +122,9 @@ export function seatColor(index) { return colors[index % colors.length]; }
 export function roleName(role) { return roles[role]?.[0] ?? "Không rõ"; }
 export function roleCard(player) {
   if (!player.role) return undefined;
-  const display = player.cover ?? player.role;
+  const exposedMad = player.alive === false && player.role === "mad" && player.cover;
+  const display = exposedMad ? "mad" : (player.cover ?? player.role);
+  const title = exposedMad ? `Insane · ${roleName(player.cover)}` : roleName(display);
   const faction = factionOf(player);
   const description = roles[display]?.[1] ?? "";
   const extra = faction === "dark"
@@ -133,7 +135,7 @@ export function roleCard(player) {
     : faction === "light"
       ? "Phe Innocent thắng khi còn ít nhất một người Innocent và đã loại hết Imposter cùng các vai Neutral có thể hạ sát độc lập."
       : neutralGoals[display];
-  return [roleName(display), factions[faction], description + extra, goal, faction];
+  return [title, factions[faction], description + extra, goal, faction];
 }
 
 export function alive(p) { return p.alive && !p.left; }
@@ -220,7 +222,10 @@ export function allNightChoices(room) {
 }
 
 export function revealedRole(player) {
-  return player.hiddenRole ? "Không rõ (Đã dọn sạch)" : roleName(player.framedAs ?? player.role);
+  if (player.hiddenRole) return "Không rõ (Đã dọn sạch)";
+  if (player.framedAs) return roleName(player.framedAs);
+  if (player.role === "mad" && player.cover) return `Insane · ${roleName(player.cover)}`;
+  return roleName(player.role);
 }
 
 export function appendIntel(player, text) {

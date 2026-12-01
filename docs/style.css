@@ -433,36 +433,59 @@ main:has(#room:not([hidden])){padding-top:12px;padding-bottom:calc(72px + env(sa
   #phase-panel{align-items:flex-start;flex-direction:column}
   #phase-panel .clock{top:12px;translate:0}
 }
-@media(orientation:landscape) and (max-height:520px){
+@media(orientation:landscape) and (max-height:540px){
   body:has(#room:not([hidden])) .top{display:none}
-  main:has(#room:not([hidden])){padding-top:6px}
+  main:has(#room:not([hidden])){
+    width:100%;
+    padding:6px max(8px,env(safe-area-inset-right)) calc(52px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  }
+  .landing{min-height:0}
+  .cover-text{padding:20px 22px 64px}
+  .entry-panel{padding:20px}
   #room .room-head{flex-direction:row;align-items:center;margin-bottom:5px}
   #room .room-head .eyebrow{display:none}
   #room .toolbar{gap:4px}
-  #room .toolbar button{min-height:34px;padding:3px 6px;font-size:.78rem}
+  #room .toolbar button{min-height:32px;padding:3px 7px;font-size:.76rem}
+  #role-reveal{grid-template-columns:112px minmax(0,1fr);margin-bottom:8px}
+  .role-reveal-art{min-height:0;padding:12px}
+  .role-emblem{width:74px;font-size:2.3rem}
+  .role-reveal-content{padding:12px 16px}
+  .role-reveal-content h2{font-size:1.35rem;margin:2px 0}
+  .role-instructions h3{margin:6px 0 2px;font-size:.88rem}
+  .role-instructions p,.reveal-timer{font-size:.82rem;margin-top:4px}
   .game-layout{gap:6px}
-  #phase-panel{flex-direction:row;align-items:center;padding-block:4px}
+  #phase-panel{flex-direction:row;align-items:center;padding:6px 58px 6px 10px}
   #phase-panel .phase-heading{display:flex;align-items:center;gap:8px}
   #phase-panel .eyebrow{font-size:.68rem}
+  #phase-panel h2{font-size:1.15rem}
+  #phase-panel p{font-size:.8rem}
   #phase-panel .clock{top:50%;translate:0 -50%}
   .phase-stepper{display:none}
-  .village-board{padding:6px;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
-  .village-heading h2{font-size:1rem}
+  .village-board{padding:6px 8px;display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+  .village-heading{gap:3px 8px}
+  .village-heading h2{font-size:.96rem}
   .village-heading .lineup{font-size:.64rem}
-  .village-board .house-actions{margin:0;gap:4px;padding:4px 8px}
-  .village-board .house-actions [role=status]{flex:1 1 auto;font-size:.76rem}
-  .village-board .house-actions button,.village-board #role-guess{min-height:32px;font-size:.76rem}
+  #visitor-summary{font-size:.74rem;padding:2px 6px}
+  .village-board .house-actions{margin:0;gap:4px 6px;padding:4px 8px}
+  .action-role-cue{font-size:.74rem;padding:1px 6px}
+  .village-board .house-actions [role=status]{flex:1 1 auto;font-size:.74rem}
+  .village-board .house-actions button,.village-board #role-guess{min-height:30px;padding:3px 8px;font-size:.74rem}
   .village-map{grid-column:1 / -1}
   .village-board .house-grid,.village-board .house-grid:has(.house-card:nth-child(13)){
     display:grid;grid-template-columns:repeat(var(--landscape-columns,6),minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
-    align-content:stretch;align-items:center;gap:8px;min-height:max(205px,calc(100svh - 135px));margin-top:0;padding:7px 9px;
+    align-content:stretch;align-items:center;gap:6px 5px;min-height:max(185px,calc(100svh - 148px));margin-top:0;padding:6px 8px;
   }
   .village-board .house-grid .house-card{position:relative;left:auto;top:auto;translate:none;width:100%;min-width:0}
-  .village-board .choose-house{max-width:100px}
-  .village-board .house-visual{height:36px;max-width:65px}
+  .village-board .choose-house{max-width:none;padding:3px 2px;gap:2px;min-height:40px}
+  .village-board .house-visual{height:28px;max-width:52px;margin-top:4px}
+  .house-votes{min-width:19px;height:19px;font-size:.7rem;top:-9px;right:-6px}
+  .village-board .player-name{font-size:.68rem}
+  .village-board .house-badges{gap:2px}
+  .house-pill{font-size:.58rem;padding:1px 4px}
+  .phase-banner{top:8px;padding:5px 14px;font-size:.88rem}
+  .rules-modal{width:min(760px,calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:92dvh}
+  .chat-panel{height:min(240px,calc(var(--chat-viewport-height,100dvh) - 24px - env(safe-area-inset-bottom)))}
+  .chat-panel.chat-large{height:min(360px,calc(var(--chat-viewport-height,100dvh) - 20px - env(safe-area-inset-bottom)))}
   #night-cue{inset-inline:12px;width:max-content;max-width:calc(100% - 130px);padding:5px 10px}
   #night-cue strong{font-size:1rem}
-}
-@media(orientation:landscape) and (max-height:520px) and (max-width:710px){
-  .village-board{grid-template-columns:minmax(0,1fr)}
 }

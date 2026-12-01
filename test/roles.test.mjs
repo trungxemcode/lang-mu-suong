@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dealRoles, playNight, recordNight, nightPanel, factionOf, roleCard, roleName, restoreVillageSkills, canUseSkill } from "../docs/roles.mjs";
+import { dealRoles, playNight, recordNight, nightPanel, factionOf, roleCard, roleName, revealedRole, restoreVillageSkills, canUseSkill } from "../docs/roles.mjs";
 
 test("Insane covers use active Innocent skills and preserve Feign faction sizes", () => {
   const skills = ["doctor", "police", "investigator", "snitch"];
@@ -348,4 +348,13 @@ test("a shielded target never sends a successful hit cue", () => {
   assert.equal(target.alive, true);
   assert.ok(effects.some(e => e.id === attacker.id && e.kind === "heal"));
   assert.equal(effects.some(e => ["strike-landed", "strike"].includes(e.kind)), false);
+});
+
+
+test("Insane reveals its Insane identity and cover role when eliminated, respecting Cleaner and Blamer", () => {
+  assert.equal(revealedRole({ role: "mad", cover: "police", alive: false }), "Insane · Police (Cảnh Sát)");
+  assert.equal(revealedRole({ role: "mad", cover: "police", alive: false, hiddenRole: true }), "Không rõ (Đã dọn sạch)");
+  assert.equal(revealedRole({ role: "mad", cover: "police", alive: false, framedAs: "blamer" }), "Blamer (Kẻ Đổ Tội)");
+  assert.equal(roleCard({ role: "mad", cover: "police", faction: "light", alive: true })[0], "Police (Cảnh Sát)");
+  assert.equal(roleCard({ role: "mad", cover: "police", faction: "light", alive: false })[0], "Insane · Police (Cảnh Sát)");
 });
