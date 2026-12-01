@@ -358,10 +358,10 @@ test("a shielded target never sends a successful hit cue", () => {
 });
 
 
-test("Insane reveals its Insane identity and cover role when eliminated, respecting Cleaner and Blamer", () => {
-  assert.equal(revealedRole({ role: "mad", cover: "police", alive: false }), "Insane · Police (Cảnh Sát)");
+test("Insane reveals straight as Insane when eliminated, respecting Cleaner and Blamer", () => {
+  assert.equal(revealedRole({ role: "mad", cover: "police", alive: false }), "Insane (Người Điên)");
   assert.equal(revealedRole({ role: "mad", cover: "police", alive: false, hiddenRole: true }), "Không rõ (Đã dọn sạch)");
   assert.equal(revealedRole({ role: "mad", cover: "police", alive: false, framedAs: "blamer" }), "Blamer (Kẻ Đổ Tội)");
   assert.equal(roleCard({ role: "mad", cover: "police", faction: "light", alive: true })[0], "Police (Cảnh Sát)");
-  assert.equal(roleCard({ role: "mad", cover: "police", faction: "light", alive: false })[0], "Insane · Police (Cảnh Sát)");
+  assert.equal(roleCard({ role: "mad", cover: "police", faction: "light", alive: false })[0], "Insane (Người Điên)");
 });

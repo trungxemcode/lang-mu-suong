@@ -1,7 +1,7 @@
-import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=feign-6";
-import { timingFields, roomTimings } from "./timings.mjs?v=feign-6";
-import { createNightEffects } from "./night-fx.js?v=feign-6";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-6";
+import { villageSkills, defaultVillageSkills, roleName } from "./roles.mjs?v=feign-7";
+import { timingFields, roomTimings } from "./timings.mjs?v=feign-7";
+import { createNightEffects } from "./night-fx.js?v=feign-7";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-7";
 const $ = id => document.getElementById(id);
 const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"), $("visitor-summary"), $("phase-banner"));
 const params = new URL(location.href).searchParams;
@@ -484,7 +484,7 @@ async function openDemo() {
   if (busy || demo) return;
   busy = true;
   try {
-    const { createDemo } = await import("./demo.mjs?v=feign-6");
+    const { createDemo } = await import("./demo.mjs?v=feign-7");
     generation++;
     stopListening?.();
     stopListening = undefined;

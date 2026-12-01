@@ -1,5 +1,5 @@
-import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=feign-6";
-import { factionOf, nightPanel } from "./roles.mjs?v=feign-6";
+import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=feign-7";
+import { factionOf, nightPanel } from "./roles.mjs?v=feign-7";
 
 const host = "demo-player";
 const names = ["An", "Bích", "Chi", "Dũng", "Giang", "Hà", "Khôi", "Lan", "Minh", "Ngọc", "Phúc"];
