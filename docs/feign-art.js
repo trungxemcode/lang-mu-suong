@@ -186,6 +186,32 @@ const hudArt = {
   `,
   arrow: `
     <path d="M5 16h18M17 10l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  `,
+  "sound-on": `
+    <path d="M5 12h5l7-6v20l-7-6H5Z" fill="#26201c" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M21 11c2.4 2.8 2.4 7.2 0 10M24.5 7.5c4.2 4.8 4.2 12.2 0 17" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
+  `,
+  "sound-off": `
+    <path d="M5 12h5l7-6v20l-7-6H5Z" fill="#64748b" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M21 12l7 8M28 12l-7 8" fill="none" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>
+  `,
+  chat: `
+    <path d="M5 7h22a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H14l-6 4v-4H5a3 3 0 0 1-3-3V10a3 3 0 0 1 3-3Z" fill="#fff" stroke="${INK}" stroke-width="2.3" stroke-linejoin="round"/>
+    <circle cx="11" cy="16" r="1.8" fill="${INK}"/><circle cx="16" cy="16" r="1.8" fill="${INK}"/><circle cx="21" cy="16" r="1.8" fill="${INK}"/>
+  `,
+  step: `
+    <polygon points="5,7 16,16 5,25" fill="#26201c" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+    <polygon points="16,7 27,16 16,25" fill="#26201c" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+  `,
+  leave: `
+    <path d="M14 5H7a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h7" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M12 16h14M21 10l6 6-6 6" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  `,
+  "card-back": `
+    <rect x="3" y="3" width="26" height="26" rx="6" fill="#283655" stroke="${INK}" stroke-width="2.2"/>
+    <rect x="6.5" y="6.5" width="19" height="19" rx="3.5" fill="none" stroke="#ffce6d" stroke-width="1.8" stroke-dasharray="3 2"/>
+    <path d="M13 13.2c0-1.9 1.4-3.1 3.1-3.1 1.7 0 3 1.1 3 2.7 0 1.6-1.4 2.3-2.6 3-.6.4-.8.8-.8 1.6" fill="none" stroke="#ffce6d" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="15.8" cy="21.4" r="1.5" fill="#ffce6d"/>
   `
 };
 

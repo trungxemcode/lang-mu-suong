@@ -1,5 +1,5 @@
-import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=feign-10";
-import { factionOf, nightPanel, selectVillageSkills } from "./roles.mjs?v=feign-10";
+import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=feign-11";
+import { factionOf, nightPanel, selectVillageSkills } from "./roles.mjs?v=feign-11";
 
 const host = "demo-player";
 const names = [

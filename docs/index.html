@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lora:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=feign-10">
-  <script type="module" src="./app.js?v=feign-10"></script>
+  <link rel="stylesheet" href="./style.css?v=feign-11">
+  <script type="module" src="./app.js?v=feign-11"></script>
 </head>
 <body>
   <header class="top">
@@ -117,11 +117,19 @@
               <span class="tag">Tối thiểu 5 · Tối đa 16</span>
             </div>
             <div id="demo-bot-controls" class="demo-bot-controls" hidden>
-              <span>Số người trong phòng:</span>
-              <div class="stepper-btns">
-                <button id="demo-minus-bot" type="button" aria-label="Giảm 1 người">−1</button>
-                <strong id="demo-count-badge">12</strong>
-                <button id="demo-plus-bot" type="button" aria-label="Thêm 1 người">+1</button>
+              <div class="demo-bot-row">
+                <span>Số người trong phòng:</span>
+                <div class="stepper-btns">
+                  <button id="demo-minus-bot" type="button" aria-label="Giảm 1 người">−1</button>
+                  <strong id="demo-count-badge">12</strong>
+                  <button id="demo-plus-bot" type="button" aria-label="Thêm 1 người">+1</button>
+                </div>
+              </div>
+              <div class="demo-lobby-presets" role="group" aria-label="Chọn nhanh quy mô phòng">
+                <button type="button" class="lobby-preset-btn" data-lobby-preset="5">5 người</button>
+                <button type="button" class="lobby-preset-btn" data-lobby-preset="8">8 người</button>
+                <button type="button" class="lobby-preset-btn" data-lobby-preset="12">12 người</button>
+                <button type="button" class="lobby-preset-btn" data-lobby-preset="16">16 người</button>
               </div>
             </div>
             <ul id="lobby-players" class="lobby-player-list"></ul>
@@ -192,10 +200,19 @@
           </section>
 
           <div class="stage-toolbar">
-            <button id="room-rules" class="hud-btn hud-btn-info" type="button" title="Luật & Vai trò" aria-label="Luật và Vai trò">!</button>
-            <button id="effect-sound" class="hud-btn" type="button" aria-pressed="false">Âm hiệu: tắt</button>
-            <button id="demo-step" class="hud-btn hud-btn-step" hidden type="button">Pha tiếp</button>
-            <button id="stage-leave" class="hud-btn" type="button">Rời</button>
+            <button id="room-rules" class="hud-btn hud-btn-info" type="button" title="Luật &amp; Vai trò" aria-label="Luật và Vai trò">!</button>
+            <button id="effect-sound" class="hud-btn hud-btn-icon-text" type="button" aria-pressed="false" title="Bật/tắt âm hiệu">
+              <span class="hud-btn-icon" aria-hidden="true"></span>
+              <span class="hud-btn-label">Âm: tắt</span>
+            </button>
+            <button id="demo-step" class="hud-btn hud-btn-step hud-btn-icon-text" hidden type="button" title="Chuyển nhanh sang pha tiếp theo">
+              <span class="hud-btn-icon" id="demo-step-icon" aria-hidden="true"></span>
+              <span class="hud-btn-label">Pha tiếp</span>
+            </button>
+            <button id="stage-leave" class="hud-btn hud-btn-icon-text" type="button" title="Rời phòng">
+              <span class="hud-btn-icon" id="stage-leave-icon" aria-hidden="true"></span>
+              <span class="hud-btn-label">Rời</span>
+            </button>
             <button id="stage-close-room" class="hud-btn danger" hidden type="button">Đóng</button>
           </div>
         </div>
@@ -251,7 +268,7 @@
 
           <!-- BOTTOM ACTION / SKIP DOCK (bottom-center) -->
           <div id="house-actions" class="house-actions" hidden>
-            <div class="action-bar-head">
+            <div class="action-bar-head" id="action-bar-head">
               <p id="action-role-cue" class="action-role-cue" hidden></p>
               <p id="dark-action-status" hidden></p>
             </div>
@@ -265,7 +282,7 @@
             </button>
           </div>
 
-          <div class="stage-footer-spacer" aria-hidden="true"></div>
+          <div class="stage-footer-chat" id="stage-chat-slot"></div>
         </footer>
 
         <!-- MORNING SUMMARY TOAST -->
@@ -281,16 +298,25 @@
             <p class="reveal-intro">Vai trò của bạn là</p>
             <div class="role-reveal-hero">
               <div id="reveal-bean" class="reveal-bean" aria-hidden="true"></div>
-              <div class="role-emblem" id="reveal-emblem" aria-hidden="true"></div>
+              <div class="reveal-flip-scene">
+                <div class="reveal-flip-card" id="reveal-flip-card">
+                  <div class="reveal-card-face reveal-card-front" id="reveal-card-back" aria-hidden="true"></div>
+                  <div class="reveal-card-face reveal-card-back role-emblem" id="reveal-emblem" aria-hidden="true"></div>
+                </div>
+                <span class="reveal-burst" aria-hidden="true"></span>
+              </div>
             </div>
-            <h2 id="reveal-role"></h2>
-            <p id="reveal-faction" class="role-faction"></p>
-            <div class="role-instructions">
-              <h3>Nhiệm vụ</h3>
-              <p id="reveal-mission"></p>
-              <h3>Điều kiện thắng</h3>
-              <p id="reveal-win"></p>
+            <div class="reveal-details" id="reveal-details">
+              <h2 id="reveal-role"></h2>
+              <p id="reveal-faction" class="role-faction"></p>
+              <div class="role-instructions">
+                <h3>Nhiệm vụ</h3>
+                <p id="reveal-mission"></p>
+                <h3>Điều kiện thắng</h3>
+                <p id="reveal-win"></p>
+              </div>
             </div>
+            <div class="reveal-progress" aria-hidden="true"><span id="reveal-progress-bar"></span></div>
             <p id="reveal-timer" class="reveal-timer"></p>
             <button id="reveal-skip-demo" class="primary reveal-skip-btn" type="button" hidden>Vào Đêm 1 ngay</button>
           </div>
@@ -301,8 +327,21 @@
           <div class="feign-card exile-card">
             <h2 id="exile-title"></h2>
             <div class="exile-visuals">
-              <div id="exile-bean" aria-hidden="true"></div>
-              <div id="exile-role-icon" class="exile-role-icon" aria-hidden="true"></div>
+              <div class="exile-stage-ring" id="exile-stage-ring">
+                <svg class="exile-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="exile-ring-track" cx="60" cy="60" r="50"/>
+                  <circle class="exile-ring-fill" cx="60" cy="60" r="50"/>
+                </svg>
+                <div class="exile-pedestal">
+                  <div id="exile-bean" aria-hidden="true"></div>
+                </div>
+              </div>
+              <div class="exile-flip-scene">
+                <div class="exile-flip-card" id="exile-flip-card">
+                  <div class="reveal-card-face reveal-card-front" id="exile-card-back" aria-hidden="true"></div>
+                  <div class="reveal-card-face reveal-card-back exile-role-icon" id="exile-role-icon" aria-hidden="true"></div>
+                </div>
+              </div>
             </div>
             <p id="exile-role-name" class="exile-role-name"></p>
             <p id="exile-votes" class="exile-votes"></p>
@@ -342,7 +381,8 @@
       </div>
 
       <div id="chat-dock" class="chat-dock">
-        <button id="open-chat" class="primary" type="button" aria-expanded="false" aria-controls="chat-panel">
+        <button id="open-chat" class="primary chat-open-btn" type="button" aria-expanded="false" aria-controls="chat-panel">
+          <span class="hud-btn-icon" id="open-chat-icon" aria-hidden="true"></span>
           <span>Trò chuyện</span>
           <span id="chat-unread" class="chat-unread" hidden>0</span>
         </button>

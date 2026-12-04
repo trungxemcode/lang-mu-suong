@@ -208,7 +208,7 @@ function makeClient(sdk, db, uid, admin) {
   }
 
   async function coordinate(code, callbacks) {
-    const { nextRoom } = await import("./game.mjs?v=feign-10");
+    const { nextRoom } = await import("./game.mjs?v=feign-11");
     const roomRef = path(code);
     const presenceRef = path(code, "/presence");
     let disposed = false;

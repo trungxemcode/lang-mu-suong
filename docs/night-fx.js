@@ -1,4 +1,4 @@
-import { roleIconSvg } from "./feign-art.js?v=feign-10";
+import { roleIconSvg, hudIconSvg } from "./feign-art.js?v=feign-11";
 
 const svgNS = "http://www.w3.org/2000/svg";
 const replayDefault = 9000;
@@ -73,6 +73,17 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
 
   if (soundButton) {
     soundButton.hidden = !AudioContextClass;
+    const syncSoundBtn = () => {
+      soundButton.dataset.sound = soundOn ? "on" : "off";
+      soundButton.setAttribute("aria-pressed", String(soundOn));
+      soundButton.setAttribute("aria-label", soundOn ? "Âm hiệu đang bật" : "Âm hiệu đang tắt");
+      const iconEl = soundButton.querySelector(".hud-btn-icon");
+      const labelEl = soundButton.querySelector(".hud-btn-label");
+      if (iconEl) iconEl.innerHTML = hudIconSvg(soundOn ? "sound-on" : "sound-off");
+      if (labelEl) labelEl.textContent = soundOn ? "Âm: bật" : "Âm: tắt";
+      if (!iconEl && !labelEl) soundButton.textContent = soundOn ? "Âm: bật" : "Âm: tắt";
+    };
+    syncSoundBtn();
     soundButton.addEventListener("click", async () => {
       if (!soundOn) {
         try {
@@ -85,8 +96,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       } else {
         soundOn = false;
       }
-      soundButton.textContent = soundOn ? "Âm hiệu: bật" : "Âm hiệu: tắt";
-      soundButton.setAttribute("aria-pressed", String(soundOn));
+      syncSoundBtn();
     });
   }
 
