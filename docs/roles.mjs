@@ -46,6 +46,13 @@ const retired = ["village"];
 const legacyIds = ["shade", "keeper", "courier", "bell"];
 const roleOptions = Object.keys(roles).filter(id => !legacyIds.includes(id) && !retired.includes(id));
 
+export const allRoleIds = [...roleOptions];
+export function roleFactionOf(roleId) {
+  if (nativeDark.includes(roleId) || roleId === "shade") return "dark";
+  if (neutrals.includes(roleId) || roleId === "courier") return "neutral";
+  return "light";
+}
+
 function randomIndex(count) {
   const ceiling = 2 ** 32 - 2 ** 32 % count;
   let n;
@@ -114,10 +121,10 @@ export function factionOf(player) {
 }
 
 const colors = [
-  ["Đỏ", "#b63e51"], ["Cam", "#a95025"], ["Vàng", "#986918"], ["Ô liu", "#677a32"],
-  ["Lục", "#317a57"], ["Ngọc", "#268277"], ["Lam", "#276cc0"], ["Chàm", "#464fac"],
-  ["Tím", "#8650a5"], ["Hồng", "#ab477e"], ["Nâu", "#8c5a42"], ["Xám", "#626d7f"],
-  ["Xanh đậm", "#305a78"], ["Đỏ rượu", "#893956"], ["Xanh rêu", "#48693a"], ["Đồng", "#986538"]
+  ["Đỏ", "#ef4444"], ["Cam", "#f97316"], ["Vàng", "#eab308"], ["Chanh", "#84cc16"],
+  ["Lục", "#22c55e"], ["Ngọc", "#14b8a6"], ["Lơ", "#06b6d4"], ["Lam", "#3b82f6"],
+  ["Chàm", "#6366f1"], ["Tím", "#a855f7"], ["Hồng", "#ec4899"], ["Trắng", "#f8fafc"],
+  ["Nâu", "#b45309"], ["San hô", "#fb7185"], ["Bạc hà", "#34d399"], ["Oải hương", "#c084fc"]
 ];
 
 export function seatColor(index) { return colors[index % colors.length]; }
@@ -236,7 +243,7 @@ function randomFindings(candidates, limit) {
   return shuffle(candidates).slice(0, 1 + randomIndex(limit));
 }
 
-function reportFindings(room, action, visits, log, show) {
+function reportFindings(room, action, visits, log, show, pushPrivateLog, targetMeta) {
   const { actor, target, role } = action;
   const makeBelieve = actor.role === "mad";
   const visible = visits.filter(v => v.actor.role !== "serial");
@@ -251,6 +258,13 @@ function reportFindings(room, action, visits, log, show) {
     }
     const names = visitors.map(p => p.name + " (" + seatColor(room.players.indexOf(p))[0] + ")");
     result = names.length ? names.length + " lượt ghé: " + names.join(", ") : "Không thấy ai";
+    pushPrivateLog?.(actor, {
+      kind: "lookout",
+      ...targetMeta(target),
+      outcome: visitors.length ? "ok" : "unknown",
+      extraTargets: visitors.map(v => ({ id: v.id, name: v.name, color: seatColor(room.players.indexOf(v))[1] })),
+      detail: result
+    });
   } else if (role === "tracker") {
     const destinations = makeBelieve ? randomFindings(living.filter(p => p !== target), 2)
       : [...new Set(visible.filter(v => v.actor === target).map(v => v.target))];
@@ -258,22 +272,54 @@ function reportFindings(room, action, visits, log, show) {
     for (const p of destinations) {
       show(actor, 3, "trail", p, { from: target.id, label: `${target.name} → ${p.name}` });
     }
+    pushPrivateLog?.(actor, {
+      kind: "tracker",
+      ...targetMeta(target),
+      outcome: destinations.length ? "ok" : "unknown",
+      extraTargets: destinations.map(p => ({ id: p.id, name: p.name, color: seatColor(room.players.indexOf(p))[1] })),
+      detail: result
+    });
   } else if (role === "investigator") {
     const apparent = target.framedAs ?? target.role;
     const roles = makeBelieve ? shuffle(roleOptions).slice(0, 2)
       : shuffle([apparent, ...shuffle(roleOptions.filter(id => id !== apparent)).slice(0, 1)]);
     const cards = roles.map(roleName);
     result = cards.join(" hoặc ");
-    show(actor, 3, "investigator", target, { cards });
+    show(actor, 3, "investigator", target, { cards, cardIds: roles });
+    pushPrivateLog?.(actor, {
+      kind: "investigator",
+      ...targetMeta(target),
+      outcome: "ok",
+      cards: roles,
+      detail: result
+    });
   } else {
-    result = makeBelieve ? roleName(pick(roleOptions)) : revealedRole(target);
+    const fakeRole = makeBelieve ? pick(roleOptions) : null;
+    result = makeBelieve ? roleName(fakeRole) : revealedRole(target);
+    const roleKey = makeBelieve ? fakeRole : (target.hiddenRole ? "cleaned" : (target.framedAs ?? target.role));
+    const faction = makeBelieve ? roleFactionOf(fakeRole) : (target.hiddenRole ? "unknown" : (target.framedAs ? "dark" : factionOf(target)));
     if (makeBelieve) {
-      show(actor, 3, "snitch", target, { label: result });
+      show(actor, 3, "snitch", target, { label: result, roleKey });
     } else {
       room.snitches ??= [];
-      room.snitches.push({ kind: "snitch", target: target.id, label: result });
+      room.snitches.push({ kind: "snitch", target: target.id, label: result, roleKey });
+      room.publicNightLogs?.push({
+        round: room.round,
+        kind: "snitch",
+        ...targetMeta(target),
+        roleKey,
+        roleName: result,
+        faction
+      });
       log(`Kẻ Chỉ Điểm công bố vai của ${target.name}: ${result}.`);
     }
+    pushPrivateLog?.(actor, {
+      kind: "snitch",
+      ...targetMeta(target),
+      outcome: "ok",
+      cards: [roleKey],
+      detail: result
+    });
   }
   appendIntel(actor, `Đêm ${room.round} · ${target.name}: ${result}.`);
 }
@@ -290,12 +336,18 @@ export function playNight(room, log, effect = () => {}) {
     return target ? [{ actor, target, role: effectiveRole(actor), guess: choice.guess }] : [];
   });
   const traps = new Map();
+  const caughtTrappers = new Set();
   const blocked = new Set();
   const visits = [];
   const visitorPairs = new Map();
   const reports = [];
   const provoked = [];
+  const activeDoctors = [];
+  const activeTrappers = [];
+  const savedDoctors = new Set();
   room.snitches = [];
+  room.visualLogs = {};
+  room.publicNightLogs = [];
   const announcements = [];
   const deaths = new Map();
   const shields = new Map();
@@ -304,6 +356,20 @@ export function playNight(room, log, effect = () => {}) {
   const real = a => a.actor.role !== "mad";
   const tell = (p, text) => appendIntel(p, `Đêm ${room.round}: ${text}`);
   const show = (p, wave, kind, target, extra) => effect(p.id, { wave, kind, target: target.id, ...extra });
+  const targetMeta = target => target ? {
+    targetId: target.id,
+    targetName: target.name,
+    targetColor: seatColor(room.players.indexOf(target))[1]
+  } : {};
+  const pushPrivateLog = (player, entry) => {
+    if (!player?.id) return;
+    (room.visualLogs[player.id] ??= []).push({
+      round: room.round,
+      actorId: player.id,
+      actorColor: seatColor(room.players.indexOf(player))[1],
+      ...entry
+    });
+  };
   const eliminate = (target, source) => {
     if (!deaths.has(target.id)) deaths.set(target.id, { target, source });
   };
@@ -323,9 +389,18 @@ export function playNight(room, log, effect = () => {}) {
     const guard = traps.get(a.target.id);
     if (!guard || guard.actor === a.actor || !real(a) || a.actor.role === "serial") return false;
     traps.delete(a.target.id);
+    caughtTrappers.add(guard.actor.id);
     tell(a.actor, "Bạn dính bẫy và mất hành động.");
     show(a.actor, wave, "caught", a.actor);
     show(guard.actor, wave, "caught", a.target);
+    pushPrivateLog(a.actor, { kind: "caught", ...targetMeta(a.target), outcome: "fail", detail: `Dính bẫy tại nhà ${a.target.name}` });
+    pushPrivateLog(guard.actor, {
+      kind: "trapper",
+      ...targetMeta(a.target),
+      outcome: "ok",
+      extraTargets: [{ id: a.actor.id, name: a.actor.name, color: seatColor(room.players.indexOf(a.actor))[1] }],
+      detail: `${a.actor.name} đã dính bẫy tại nhà ${a.target.name}`
+    });
     return true;
   };
   const canMove = (a, wave) => {
@@ -342,6 +417,7 @@ export function playNight(room, log, effect = () => {}) {
     blocked.add(target.id);
     tell(target, "Cửa nhà bạn bị khóa. Bạn mất hành động đêm nay.");
     show(target, 0, "blocked", target);
+    pushPrivateLog(target, { kind: "blocked", ...targetMeta(target), outcome: "fail", detail: "Cửa bị khóa — mất hành động" });
   }
   let officers = actions.filter(a => a.role === "police" && real(a));
   while (officers.length) {
@@ -357,6 +433,7 @@ export function playNight(room, log, effect = () => {}) {
       a.actor.lastPoliceRound = room.round;
       visit(a, 0);
       if (!["serial", "sorcerer", "survivor"].includes(a.target.role)) lockDoor(a.target);
+      pushPrivateLog(a.actor, { kind: "police", ...targetMeta(a.target), outcome: "ok", detail: `Đã khóa cửa nhà ${a.target.name}` });
     }
     officers = officers.filter(a => targeted.has(a.actor.id) && !blocked.has(a.actor.id));
   }
@@ -367,20 +444,24 @@ export function playNight(room, log, effect = () => {}) {
       spend(a);
       shields.set(a.actor.id, [a.actor]);
       show(a.actor, 1, "survivor", a.actor);
+      pushPrivateLog(a.actor, { kind: "survivor", ...targetMeta(a.actor), outcome: "ok", detail: "Dựng khiên bảo vệ" });
     } else if (a.target.role === a.guess) {
       eliminate(a.target, a);
       show(a.actor, 1, "sorcerer", a.target);
+      pushPrivateLog(a.actor, { kind: "sorcerer", ...targetMeta(a.target), outcome: "ok", detail: `Giáng sét trúng ${a.target.name}` });
     } else {
       a.actor.misses = (a.actor.misses ?? 0) + 1;
       tell(a.actor, `Đoán sai vai của ${a.target.name} — tia sét phản lại chính bạn.`);
       eliminate(a.actor, a);
       show(a.actor, 1, "sorcerer", a.actor);
+      pushPrivateLog(a.actor, { kind: "sorcerer", ...targetMeta(a.target), outcome: "fail", detail: `Đoán sai vai ${a.target.name} — bị phản sét` });
     }
   }
 
   for (const a of actions.filter(a => a.role === "trapper" && real(a) && !blocked.has(a.actor.id))) {
     visit(a, 1);
     if (!traps.has(a.target.id)) traps.set(a.target.id, a);
+    activeTrappers.push(a);
   }
 
   // 3. Reserve surveillance reports until all visits have resolved.
@@ -399,22 +480,34 @@ export function playNight(room, log, effect = () => {}) {
       if (role === "police") {
         actor.lastPoliceTarget = target.id;
         actor.lastPoliceRound = room.round;
+        pushPrivateLog(actor, { kind: "police", ...targetMeta(target), outcome: "ok", detail: `Đã khóa cửa nhà ${target.name}` });
       }
+      if (role === "trapper") activeTrappers.push(a);
       if (role === "investigator" || role === "snitch") reports.push(a);
-      if (role === "doctor" && randomIndex(5) === 0) {
-        tell(actor, `${target.name} được bảo vệ thành công.`);
-        show(actor, 3, "heal", target);
+      if (role === "provoker") {
+        pushPrivateLog(actor, { kind: "provoker", ...targetMeta(target), outcome: "ok", detail: `Gây áp lực +2 phiếu lên ${target.name}` });
+      }
+      if (role === "doctor") {
+        if (randomIndex(5) === 0) {
+          tell(actor, `${target.name} được bảo vệ thành công.`);
+          show(actor, 3, "heal", target);
+          pushPrivateLog(actor, { kind: "heal", ...targetMeta(target), outcome: "ok", detail: `${target.name} được bảo vệ thành công (+)` });
+        } else {
+          pushPrivateLog(actor, { kind: "doctor", ...targetMeta(target), outcome: "unknown", detail: `Đã bảo vệ ${target.name}` });
+        }
       }
       continue;
     }
     if (role === "doctor" || role === "keeper") {
       shields.set(target.id, [...(shields.get(target.id) ?? []), actor]);
+      activeDoctors.push(a);
     }
     if (role === "blamer") {
       target.framedAs ??= pick([...nativeDark, ...dual]);
       for (const ally of players.values()) {
         if (ally !== actor && factionOf(ally) === "dark") show(ally, 2, "blamer", target);
       }
+      pushPrivateLog(actor, { kind: "blamer", ...targetMeta(target), outcome: "ok", cards: [target.framedAs], detail: `Đổ tội giả (${roleName(target.framedAs)}) cho ${target.name}` });
     }
     if (role === "provoker") {
       room.penalties[target.id] = 2;
@@ -422,14 +515,20 @@ export function playNight(room, log, effect = () => {}) {
       tell(target, "Có tiếng loa khiêu khích trước nhà bạn (+2 phiếu bất lợi vào ngày mai).");
       show(target, 2, "provoker", target);
     }
-    if (role === "haunter") actor.candle = target.id;
+    if (role === "haunter") {
+      actor.candle = target.id;
+      pushPrivateLog(actor, { kind: "haunter", ...targetMeta(target), outcome: "ok", detail: `Đặt nến tại nhà ${target.name}` });
+    }
     if (role === "courier") actor.prediction = target.id;
     if ([...clues, "snitch"].includes(role)) reports.push(a);
   }
 
   // 5. Concealment, shared Imposter strike, neutral attacks and transfers.
   for (const a of actions.filter(a => a.role === "cleaner")) {
-    if (canMove(a, 3)) concealed.add(a.target.id);
+    if (canMove(a, 3)) {
+      concealed.add(a.target.id);
+      pushPrivateLog(a.actor, { kind: "cleaner", ...targetMeta(a.target), outcome: "ok", detail: `Dọn sạch hiện trường tại ${a.target.name}` });
+    }
   }
   const strikes = plannedStrikes.filter(strike => canMove(strike, 3));
   for (const a of actions.filter(a => ["serial", "thief"].includes(a.role) && !blocked.has(a.actor.id))) {
@@ -450,11 +549,31 @@ export function playNight(room, log, effect = () => {}) {
     if (protection) {
       show(a.actor, 3, "heal", a.target);
       show(a.target, 3, "heal", a.target);
+      pushPrivateLog(a.actor, {
+        kind: a.role === "serial" ? "serial" : a.role === "thief" ? "thief" : "strike",
+        ...targetMeta(a.target),
+        outcome: "fail",
+        detail: `${a.target.name} đã được bảo vệ`
+      });
       for (const protector of protection) {
         tell(protector, `${a.target.name} được bảo vệ thành công.`);
-        if (protector !== a.target) show(protector, 3, "heal", a.target);
+        if (protector !== a.target) {
+          savedDoctors.add(protector.id);
+          show(protector, 3, "heal", a.target);
+          pushPrivateLog(protector, { kind: "heal", ...targetMeta(a.target), outcome: "ok", detail: `${a.target.name} được bảo vệ thành công (+)` });
+        }
       }
     } else eliminate(a.target, a);
+  }
+  for (const a of activeDoctors) {
+    if (!savedDoctors.has(a.actor.id)) {
+      pushPrivateLog(a.actor, { kind: a.role, ...targetMeta(a.target), outcome: "unknown", detail: `Đã bảo vệ ${a.target.name}` });
+    }
+  }
+  for (const a of activeTrappers) {
+    if (!caughtTrappers.has(a.actor.id)) {
+      pushPrivateLog(a.actor, { kind: "trapper", ...targetMeta(a.target), outcome: "unknown", detail: `Đặt bẫy tại nhà ${a.target.name}` });
+    }
   }
   room.concealed = Object.fromEntries([...concealed].map(id => [id, true]));
   for (const a of provoked) {
@@ -462,23 +581,46 @@ export function playNight(room, log, effect = () => {}) {
       refund(a);
       delete room.penalties[a.target.id];
       tell(a.actor, `${a.target.name} đã bị loại trong đêm — lượt Khiêu Khích được hoàn lại.`);
+      pushPrivateLog(a.actor, { kind: "provoker", ...targetMeta(a.target), outcome: "unknown", detail: `${a.target.name} đã bị loại — hoàn lượt` });
+    } else {
+      pushPrivateLog(a.actor, { kind: "provoker", ...targetMeta(a.target), outcome: "ok", detail: `Gây áp lực +2 phiếu lên ${a.target.name}` });
     }
   }
   for (const a of reports) {
     if (a.role === "snitch" && real(a) && deaths.has(a.target.id)) {
       refund(a);
       tell(a.actor, `${a.target.name} đã bị loại trong đêm — lượt Chỉ Điểm được hoàn lại.`);
+      pushPrivateLog(a.actor, { kind: "snitch", ...targetMeta(a.target), outcome: "unknown", detail: `${a.target.name} đã bị loại — hoàn lượt` });
       continue;
     }
-    reportFindings(room, a, visits, text => announcements.push(text), show);
+    reportFindings(room, a, visits, text => announcements.push(text), show, pushPrivateLog, targetMeta);
   }
   room.morning = [];
   for (const { target, source } of deaths.values()) {
     target.alive = false;
     target.hiddenRole = concealed.has(target.id);
     show(target, 3, "strike", target);
-    if (source.actor !== target) show(source.actor, 3, "strike-landed", target);
+    if (source.actor !== target) {
+      show(source.actor, 3, "strike-landed", target);
+      pushPrivateLog(source.actor, {
+        kind: source.role === "serial" ? "serial" : source.role === "thief" ? "thief" : source.role === "haunter" ? "haunter" : "strike",
+        ...targetMeta(target),
+        outcome: "ok",
+        detail: `Đã hạ ${target.name}`
+      });
+    }
+    pushPrivateLog(target, { kind: "strike", ...targetMeta(target), outcome: "fail", detail: "Bạn đã bị loại trong đêm" });
+    const roleKey = target.hiddenRole ? "cleaned" : (target.framedAs ?? target.role);
+    const faction = target.hiddenRole ? "unknown" : (target.framedAs ? "dark" : factionOf(target));
     room.morning.push({ kind: target.hiddenRole ? "cleaner" : "strike", target: target.id });
+    room.publicNightLogs.push({
+      round: room.round,
+      kind: "night-death",
+      ...targetMeta(target),
+      roleKey,
+      roleName: revealedRole(target),
+      faction
+    });
     log(`Đêm ${room.round}: ${target.name} bị loại · ${revealedRole(target)}.`);
   }
   for (const { target, source } of deaths.values()) {
@@ -487,11 +629,20 @@ export function playNight(room, log, effect = () => {}) {
     if (target.cover) source.actor.cover = target.cover;
     tell(source.actor, `Bạn đã cướp vai ${roleName(target.role)}.`);
     show(source.actor, 3, "transfer", source.actor, { from: target.id });
+    pushPrivateLog(source.actor, { kind: "transfer", ...targetMeta(target), outcome: "ok", cards: [target.role], detail: `Cướp vai ${roleName(target.role)}` });
   }
   if (!deaths.size) log(`Đêm ${room.round}: tất cả người còn trong ván đều trở về bình an.`);
   for (const p of players.values()) {
     if (shields.has(p.id) && strikes.some(a => a.target === p) && !deaths.has(p.id)) {
       room.morning.push({ kind: "heal", target: p.id });
+      room.publicNightLogs.push({
+        round: room.round,
+        kind: "heal",
+        ...targetMeta(p),
+        roleKey: "heal",
+        roleName: "Được bảo vệ (+)",
+        faction: "light"
+      });
       log(`${p.name} sống sót nhờ được bảo vệ (+).`);
     }
   }

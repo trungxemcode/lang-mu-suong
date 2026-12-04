@@ -1,15 +1,24 @@
-import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=feign-9";
-import { factionOf, nightPanel } from "./roles.mjs?v=feign-9";
+import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=feign-10";
+import { factionOf, nightPanel, selectVillageSkills } from "./roles.mjs?v=feign-10";
 
 const host = "demo-player";
-const names = ["An", "Bích", "Chi", "Dũng", "Giang", "Hà", "Khôi", "Lan", "Minh", "Ngọc", "Phúc"];
-const timings = { night: 25, discussion: 15, replay: 9 };
+const names = [
+  "An", "Bích", "Chi", "Dũng", "Giang", "Hà", "Khôi", "Lan",
+  "Minh", "Ngọc", "Phúc", "Quân", "Thảo", "Uyên", "Vũ"
+];
+const timings = { night: 25, discussion: 20, replay: 9 };
 const pick = values => values[Math.floor(Math.random() * values.length)];
+const clampCount = n => Math.max(5, Math.min(16, Number.isFinite(Number(n)) ? Math.round(Number(n)) : 12));
 
-export function createDemo(onState, clock = Date.now) {
+export function createDemo(onState, options = {}) {
+  const opts = typeof options === "function" ? { clock: options, startInLobby: false } : options;
+  const clock = opts.clock ?? Date.now;
   let offset = 0;
+  let targetCount = clampCount(opts.playerCount ?? 12);
+  let preferredRole = opts.preferredRole ?? "random";
   const now = () => clock() + offset;
-  let record = createRoom("DEMO", host, "Bạn", now(), "", "", timings);
+  let record = createRoom("DEMO", host, opts.playerName || "Bạn", now(), "", "", timings, opts.skills);
+
   function render() {
     const player = record.core.players.find(p => p.id === host);
     onState(playerRoomView(record.core, player, now()));
@@ -26,20 +35,43 @@ export function createDemo(onState, clock = Date.now) {
     return Boolean(updated);
   }
 
-  function seed() {
-    tick(now(), names.map((name, i) => ["bot-" + i, "join", { name, proof: "" }]));
+  function syncBots(count = targetCount) {
+    targetCount = clampCount(count);
+    if (record.core.phase !== "lobby") return;
+    const desiredBots = targetCount - 1;
+    const currentBots = record.core.players.filter(p => p.id !== host && !p.left);
+    const currentIds = new Set(currentBots.map(p => p.id));
+    const commands = [];
+    for (let i = 0; i < desiredBots; i++) {
+      const id = "bot-" + i;
+      if (!currentIds.has(id)) commands.push([id, "join", { name: names[i], proof: "" }]);
+    }
+    for (const bot of currentBots) {
+      const idx = Number(bot.id.replace("bot-", ""));
+      if (!Number.isInteger(idx) || idx >= desiredBots) commands.push([bot.id, "leave", {}]);
+    }
+    if (commands.length) tick(now(), commands);
   }
 
-  function start() {
-    tick(now(), [[host, "start", {}]]);
+  function applyPreferredRole() {
+    if (!preferredRole || preferredRole === "random") return;
     const players = record.core.players;
     const current = players.find(p => p.id === host);
-    const doctor = players.find(p => p.role === "doctor");
-    if (doctor && current !== doctor) {
+    const match = players.find(p => p.role === preferredRole);
+    if (match && current && match !== current) {
       for (const field of ["role", "faction", "cover"]) {
-        [current[field], doctor[field]] = [doctor[field], current[field]];
+        const temp = current[field];
+        if (match[field] === undefined) delete current[field];
+        else current[field] = match[field];
+        if (temp === undefined) delete match[field];
+        else match[field] = temp;
       }
     }
+  }
+
+  function startMatch() {
+    tick(now(), [[host, "start", {}]]);
+    applyPreferredRole();
   }
 
   function botCommands() {
@@ -54,7 +86,10 @@ export function createDemo(onState, clock = Date.now) {
     for (const bot of bots) {
       const candidates = living.filter(p => p.id !== bot.id && (round !== 1 || p.id !== host));
       if (!night) {
-        if (!votes[bot.id]) orders.push([bot.id, "vote", { round, target: pick(candidates)?.id ?? "skip" }]);
+        if (!votes[bot.id]) {
+          const choice = Math.random() < 0.2 ? "skip" : (pick(candidates)?.id ?? "skip");
+          orders.push([bot.id, "vote", { round, target: choice }]);
+        }
         continue;
       }
       const options = nightPanel(record.core, bot);
@@ -89,18 +124,43 @@ export function createDemo(onState, clock = Date.now) {
     render();
   }
 
-  seed();
-  start();
+  syncBots(targetCount);
+  if (opts.startInLobby === false) startMatch();
   const timer = setInterval(() => {
     if (record.core.deadline && now() >= record.core.deadline) step();
   }, 150);
+
   return {
     render,
     step,
-    send(action, data) {
-      if (action === "reset") {
+    setPlayerCount(count) {
+      syncBots(count);
+      render();
+    },
+    setSkills(skills) {
+      if (record.core.phase !== "lobby") return;
+      record.core.villageSkills = selectVillageSkills(skills);
+      render();
+    },
+    setPreferredRole(role) {
+      preferredRole = role || "random";
+    },
+    getMeta() {
+      return {
+        preferredRole,
+        skills: [...(record.core.villageSkills ?? [])],
+        playerCount: record.core.players.filter(p => !p.left).length
+      };
+    },
+    send(action, data = {}) {
+      if (action === "start") {
+        startMatch();
+      } else if (action === "reset") {
         tick(now(), [[host, "reset", {}]]);
-        start();
+        syncBots(targetCount);
+      } else if (action === "kick") {
+        tick(now(), [[host, "kick", data]]);
+        targetCount = Math.max(5, record.core.players.filter(p => !p.left).length);
       } else {
         if (record.core.deadline && now() >= record.core.deadline) step();
         tick(now(), [[host, action, data]]);

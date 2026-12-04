@@ -1,3 +1,5 @@
+import { roleIconSvg } from "./feign-art.js?v=feign-10";
+
 const svgNS = "http://www.w3.org/2000/svg";
 const replayDefault = 9000;
 const waveTimes = [0, 950, 2150, 3450];
@@ -123,9 +125,9 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     const bKey = [state.code, state.phase, state.round].join("/");
     if (bKey === lastBannerKey) return;
     lastBannerKey = bKey;
-    const text = state.phase === "night" ? `🌙 Đêm ${state.round} bắt đầu` :
-      state.phase === "discussion" ? `☀ Trời đã sáng — Ngày ${state.round}` :
-      state.phase === "vote" ? `⚖ Bỏ phiếu trục xuất · Cần ${state.voteMajority ?? "?"} phiếu đa số` :
+    const text = state.phase === "night" ? `Đêm ${state.round} bắt đầu` :
+      state.phase === "discussion" ? `Trời đã sáng · Ngày ${state.round}` :
+      state.phase === "vote" ? `Bỏ phiếu trục xuất · Cần ${state.voteMajority ?? "?"} phiếu đa số` :
       "";
     if (!text) {
       phaseBanner.hidden = true;
@@ -177,9 +179,9 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
 
   function card(id) { return grid.querySelector('[data-player="' + CSS.escape(id) + '"]'); }
 
-  function position(element, anchor = ".house-visual", foot = false) {
+  function position(element, anchor = ".house-svg-wrap", foot = false) {
     const bounds = overlay.getBoundingClientRect();
-    const r = (element.querySelector(anchor) ?? element).getBoundingClientRect();
+    const r = (element.querySelector(anchor) ?? element.querySelector(".house-visual") ?? element).getBoundingClientRect();
     return { x: r.left + r.width / 2 - bounds.left, y: (foot ? r.bottom : r.top + r.height / 2) - bounds.top };
   }
 
@@ -229,20 +231,21 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     const sprite = document.createElementNS(svgNS, "g");
     sprite.setAttribute("class", "character-step");
     const facing = flipX ? " scale(-1,1)" : "";
-    sprite.setAttribute("transform", "translate(0,0)" + facing);
+    sprite.setAttribute("transform", "translate(0,-6)" + facing);
     sprite.innerHTML =
-      '<path class="character-body character-cloak" d="M-9 8V-1a9 9 0 0 1 18 0v9l-4.5 3.5-4.5-2.8-4.5 2.8Z"/>' +
-      '<circle class="character-body" cx="0" cy="-2" r="5.5"/>' +
-      '<circle class="character-eyes" cx="1.8" cy="-2.2" r="1"/>' +
-      '<circle class="character-eyes" cx="4.2" cy="-2.2" r=".9"/>' +
-      '<circle class="character-lantern" cx="10.5" cy="2" r="2.6"/>';
-    sprite.setAttribute("fill", color);
+      '<ellipse cx="0" cy="14" rx="9.5" ry="2.8" fill="#0f172a55"/>' +
+      '<ellipse cx="-4.5" cy="11" rx="3.4" ry="2.6" fill="' + color + '" stroke="#26201c" stroke-width="1.8"/>' +
+      '<ellipse cx="4.5" cy="11" rx="3.4" ry="2.6" fill="' + color + '" stroke="#26201c" stroke-width="1.8"/>' +
+      '<rect x="-9" y="-12" width="18" height="24" rx="9" fill="' + color + '" stroke="#26201c" stroke-width="2.2"/>' +
+      '<circle class="character-eyes" cx="2" cy="-3.5" r="1.6" fill="#26201c"/>' +
+      '<circle class="character-eyes" cx="6.2" cy="-3.5" r="1.5" fill="#26201c"/>' +
+      '<circle class="character-lantern" cx="12.5" cy="2" r="3" fill="#fde047" stroke="#26201c" stroke-width="1.4"/>';
     actor.append(sprite);
     return actor;
   }
 
   function visitorRoute(to, pace, index) {
-    const end = position(to, ".house-door", true);
+    const end = position(to, ".house-door-anchor", true);
     const width = overlay.clientWidth;
     const height = overlay.clientHeight;
     const xSign = end.x < width / 2 ? 1 : -1;
@@ -291,8 +294,8 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     if (!from || from === to) return;
     const isTrail = kind === "trail" || kind === "watch-trail";
     if (isTrail) ensureArrowMarker();
-    const a = position(from, ".house-door", true);
-    const b = position(to, ".house-door", true);
+    const a = position(from, ".house-door-anchor", true);
+    const b = position(to, ".house-door-anchor", true);
     const bend = kind === "trail" ? 28 : kind === "watch-trail" ? (index % 2 === 0 ? -24 : 24) : -32;
     const pathAttrs = {
       d: `M${a.x},${a.y} Q${(a.x + b.x) / 2},${(a.y + b.y) / 2 + bend} ${b.x},${b.y}`,
@@ -445,6 +448,13 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     if (event.kind === "heal") {
       highlightHouse(to, "heal", pace);
       spawnHealCrosses(layer, pace);
+    }
+    if (event.kind === "investigator" && event.cardIds?.length) {
+      const cardsWrap = document.createElement("div");
+      cardsWrap.className = "fx-investigator-cards";
+      cardsWrap.innerHTML = event.cardIds.map(id => `<span class="fx-mini-card">${roleIconSvg(id, "fx-mini-svg")}</span>`).join("");
+      layer.append(cardsWrap);
+      after(2500 * pace, () => cardsWrap.remove());
     }
     if (!label) return;
     const badge = document.createElement("span");

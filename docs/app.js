@@ -1,9 +1,21 @@
-import { villageSkills, defaultVillageSkills, roleName, roleCard } from "./roles.mjs?v=feign-9";
-import { timingFields, roomTimings } from "./timings.mjs?v=feign-9";
-import { createNightEffects } from "./night-fx.js?v=feign-9";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-9";
+import { villageSkills, defaultVillageSkills, roleName, roleCard, roleFactionOf } from "./roles.mjs?v=feign-10";
+import { timingFields, roomTimings } from "./timings.mjs?v=feign-10";
+import { roleIconSvg, hudIconSvg, beanSpriteSvg, houseSvg, villageScenerySvg } from "./feign-art.js?v=feign-10";
+import { createNightEffects } from "./night-fx.js?v=feign-10";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-10";
+
 const $ = id => document.getElementById(id);
-const effects = createNightEffects($("house-grid"), $("svg-overlay"), $("screen-flash"), $("replay-stage"), $("night-cue"), $("effect-sound"), $("visitor-summary"), $("phase-banner"));
+const effects = createNightEffects(
+  $("house-grid"),
+  $("svg-overlay"),
+  $("screen-flash"),
+  $("replay-stage"),
+  $("night-cue"),
+  $("effect-sound"),
+  $("visitor-summary"),
+  $("phase-banner")
+);
+
 const params = new URL(location.href).searchParams;
 const storeKey = "lang-mu-suong-session-v2";
 const home = new URL("./", location.href);
@@ -21,6 +33,21 @@ let houseActions = [];
 let houseActionMode;
 let roleGuess;
 let pendingSorcererTarget;
+let lastPlazaPhase = "";
+let shownExileKey = "";
+let exileTimer;
+let endgameInspected = false;
+let lastMessageCount = 0;
+let unreadChat = 0;
+
+// Initialize landing and village scenery art.
+if ($("brand-mark")) $("brand-mark").innerHTML = beanSpriteSvg("#ffce6d", { seatIndex: 7 });
+if ($("cover-beans")) {
+  $("cover-beans").innerHTML = ["#ef4444", "#3b82f6", "#22c55e", "#f97316", "#a855f7", "#ec4899"]
+    .map((color, idx) => beanSpriteSvg(color, { seatIndex: idx }))
+    .join("");
+}
+if ($("village-scenery")) $("village-scenery").innerHTML = villageScenerySvg();
 
 function readSession() {
   try { return JSON.parse(localStorage.getItem(storeKey)); } catch { return null; }
@@ -60,13 +87,22 @@ function update(key, value, render) {
 const phases = {
   lobby: ["Phòng chờ", "Gửi mã hoặc lời mời cho bạn bè. Chủ phòng có thể bắt đầu khi đủ 5 người."],
   preparation: ["Chuẩn bị vào ván", "Đọc kỹ thẻ vai của bạn. Hết giờ chuẩn bị, game sẽ vào Đêm 1."],
-  night: ["Đêm xuống", "Các vai có năng lực sẽ chọn mục tiêu bí mật trên bản đồ."],
-  replay: ["Đêm đang khép lại", "Lựa chọn đã khóa. Đang diễn hoạt các sự kiện ban đêm…"],
-  discussion: ["Trời sáng", "Đọc nhật ký, báo cáo riêng và trao đổi manh mối trước khi bỏ phiếu."],
-  vote: ["Bỏ phiếu", "Chọn người bạn nghi ngờ hoặc bỏ qua. Cần đạt đa số phiếu để trục xuất."],
+  night: ["Đêm xuống", "Các vai có năng lực hãy chọn mục tiêu trên bản đồ."],
+  replay: ["Đêm đang khép lại", "Đang diễn hoạt các sự kiện ban đêm…"],
+  discussion: ["Trời sáng", "Xem nhật ký bên phải, đối chiếu manh mối và thảo luận."],
+  vote: ["Bỏ phiếu", "Chọn ngôi nhà bạn nghi ngờ hoặc bấm Bỏ qua."],
   finished: ["Kết thúc", ""]
 };
 const stepOrder = ["preparation", "night", "replay", "discussion", "vote"];
+const phaseIcons = {
+  preparation: "moon",
+  night: "moon",
+  replay: "hourglass",
+  discussion: "sun",
+  vote: "podium",
+  finished: "crown"
+};
+
 const skillPrompts = {
   doctor: "Bác Sĩ · Chọn 1 người để bảo vệ đêm nay",
   police: "Cảnh Sát · Chọn 1 nhà để khóa cửa từ đầu đêm",
@@ -87,19 +123,106 @@ const skillPrompts = {
   courier: "Người Đưa Tin · Dự đoán người bị trục xuất"
 };
 
+function lotPosition(index, total) {
+  const cx = 50;
+  const cy = 50.5;
+  const rx = total <= 8 ? 35 : total <= 12 ? 38.5 : 41.5;
+  const ry = total <= 8 ? 31 : total <= 12 ? 34.5 : 37;
+  const angle = 2 * Math.PI * index / Math.max(1, total) - Math.PI / 2;
+  return {
+    x: cx + rx * Math.cos(angle),
+    y: cy + ry * Math.sin(angle)
+  };
+}
+
+function plazaPosition(aliveIndex, aliveTotal) {
+  const cx = 50;
+  const cy = 51;
+  if (aliveTotal <= 1) return { x: cx, y: cy };
+  const innerLimit = aliveTotal > 10 ? 8 : aliveTotal;
+  if (aliveIndex < innerLimit) {
+    const rx = aliveTotal <= 6 ? 8.5 : 11.5;
+    const ry = aliveTotal <= 6 ? 9.5 : 12.5;
+    const angle = 2 * Math.PI * aliveIndex / innerLimit - Math.PI / 2;
+    return { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) };
+  }
+  const outerCount = aliveTotal - innerLimit;
+  const outerIdx = aliveIndex - innerLimit;
+  const angle = 2 * Math.PI * outerIdx / outerCount - Math.PI / 2 + 0.3;
+  return { x: cx + 17.5 * Math.cos(angle), y: cy + 18 * Math.sin(angle) };
+}
+
+function applyMapPositions(players, phase) {
+  const grid = $("house-grid");
+  const count = players.length;
+  const houseWidth = count <= 8
+    ? "clamp(80px, 9.4vw, 116px)"
+    : count <= 12
+      ? "clamp(68px, 8.2vw, 102px)"
+      : "clamp(58px, 6.9vw, 86px)";
+  grid.style.setProperty("--house-w", houseWidth);
+  const scenery = $("village-scenery");
+  if (scenery) scenery.style.transform = "";
+
+  for (const [index, tile] of [...grid.children].entries()) {
+    const pos = lotPosition(index, count);
+    tile.style.setProperty("--lot-x", pos.x + "%");
+    tile.style.setProperty("--lot-y", pos.y + "%");
+  }
+
+  const plaza = $("plaza-actors");
+  if (!plaza) return;
+  const alivePlayers = players.filter(p => p.alive);
+  const isDayStage = ["discussion", "vote"].includes(phase);
+  const isNightStage = ["night", "replay"].includes(phase);
+  for (const bean of plaza.children) {
+    const id = bean.dataset.player;
+    const playerIdx = players.findIndex(p => p.id === id);
+    const aliveIdx = alivePlayers.findIndex(p => p.id === id);
+    if (playerIdx < 0 || aliveIdx < 0) continue;
+    const housePos = lotPosition(playerIdx, count);
+    const dayPos = plazaPosition(aliveIdx, alivePlayers.length);
+    if (isDayStage) {
+      bean.style.setProperty("--bean-x", dayPos.x + "%");
+      bean.style.setProperty("--bean-y", dayPos.y + "%");
+      bean.classList.remove("is-hidden-inside");
+    } else if (isNightStage) {
+      bean.style.setProperty("--bean-x", housePos.x + "%");
+      bean.style.setProperty("--bean-y", (housePos.y + 3) + "%");
+      bean.classList.add("is-hidden-inside");
+    } else {
+      bean.style.setProperty("--bean-x", dayPos.x + "%");
+      bean.style.setProperty("--bean-y", dayPos.y + "%");
+      bean.classList.toggle("is-hidden-inside", phase === "preparation");
+    }
+  }
+}
+
 function drawVoteCounts(remaining) {
+  if (!state) return;
   const showFinal = state.phase === "finished" ||
-    (state.phase === "night" && state.deadline - state.phaseStartedAt - remaining < 5000);
+    (state.phase === "night" && state.deadline && state.deadline - state.phaseStartedAt - remaining < 5000);
   const totals = state.phase === "vote" || showFinal ? state.voteCounts : undefined;
-  update("voteCounts", totals, () => {
+  const skipTotal = state.phase === "vote" || showFinal ? (state.skipVotes ?? 0) : 0;
+
+  update("voteCounts", { totals, skipTotal }, () => {
+    const values = Object.values(totals ?? {});
+    const maxVote = values.length ? Math.max(...values) : 0;
     for (const tile of $("house-grid").children) {
       const count = totals?.[tile.dataset.player];
       const badge = tile.querySelector(".house-votes");
       const pick = tile.querySelector(".choose-house");
-      const label = "Chọn nhà " + tile.querySelector(".player-name").title;
+      const label = "Chọn nhà " + tile.querySelector(".player-name-text").textContent;
       badge.hidden = !Number.isInteger(count);
       badge.textContent = badge.hidden ? "" : count;
+      badge.dataset.hasVotes = String(Number.isInteger(count) && count > 0);
+      tile.classList.toggle("is-voted-leader", Number.isInteger(count) && count > 0 && count === maxVote);
       pick.setAttribute("aria-label", badge.hidden ? label : `${label}, ${count} phiếu`);
+    }
+    const skipBadge = $("skip-count");
+    if (skipBadge) {
+      skipBadge.hidden = state.phase !== "vote";
+      skipBadge.textContent = String(skipTotal);
     }
   });
 }
@@ -123,7 +246,8 @@ function selectHouse(target) {
   if (action.id === "skill" && target !== "skip" && action.guesses?.length && !roleGuess) {
     pendingSorcererTarget = target;
     const picked = state.players.find(p => p.id === target);
-    $("house-pick-status").textContent = `Đã chọn nhà của ${picked?.name ?? "mục tiêu"} — hãy chọn vai dự đoán ở danh sách bên cạnh.`;
+    $("house-pick-status").textContent = `Đã chọn nhà của ${picked?.name ?? "mục tiêu"} — hãy chọn vai dự đoán.`;
+    paintHouseActions();
     $("role-guess").focus();
     return;
   }
@@ -135,26 +259,44 @@ function selectHouse(target) {
 
 function paintHouseActions() {
   const action = houseActions.find(entry => entry.id === houseActionMode);
-  for (const house of $("house-grid").querySelectorAll(".choose-house")) {
-    const id = house.closest("[data-player]").dataset.player;
+  const badgeRole = action?.id === "kill" ? "strike" : (state?.me?.roleKey || "doctor");
+  for (const tile of $("house-grid").children) {
+    const house = tile.querySelector(".choose-house");
+    const id = tile.dataset.player;
+    const pressed = action?.selected === id || pendingSorcererTarget === id;
     house.disabled = !action?.targets.has(id);
-    house.setAttribute("aria-pressed", String(action?.selected === id || pendingSorcererTarget === id));
+    house.setAttribute("aria-pressed", String(pressed));
+
+    const wrap = tile.querySelector(".house-svg-wrap");
+    let targetBadge = wrap?.querySelector(".night-target-badge");
+    if (state?.phase === "night" && pressed && action?.id !== "vote") {
+      if (!targetBadge) {
+        targetBadge = document.createElement("div");
+        targetBadge.className = "night-target-badge";
+        wrap.append(targetBadge);
+      }
+      targetBadge.innerHTML = roleIconSvg(badgeRole);
+    } else if (targetBadge) {
+      targetBadge.remove();
+    }
   }
   for (const mode of $("house-action-modes").querySelectorAll("button")) {
     mode.setAttribute("aria-pressed", String(mode.dataset.mode === houseActionMode));
   }
   const guesses = action?.guesses;
   $("role-guess").hidden = !guesses?.length;
+  $("sorcerer-guess-grid").hidden = !guesses?.length;
   const skip = $("skip-house");
   skip.setAttribute("aria-pressed", String(action?.selected === "skip"));
+  $("skip-label").textContent = action?.id === "vote" ? "Bỏ qua (Skip)" : "Không dùng đêm nay";
   const selected = state.players.find(p => p.id === action?.selected);
   const pending = state.players.find(p => p.id === pendingSorcererTarget);
   $("house-pick-status").textContent = selected
-    ? `Đã chọn: ${action.title} → ${selected.name} (chạm nhà khác để đổi trước khi hết giờ)`
+    ? `Đã chọn: ${action.title} → ${selected.name} (chạm nhà khác để đổi)`
     : action?.selected === "skip"
       ? `${action.title} · Đã chọn bỏ qua`
       : pending
-        ? `Đã chọn nhà của ${pending.name} — hãy chọn vai dự đoán.`
+        ? `Đã chọn ${pending.name} — hãy chọn biểu tượng vai dự đoán.`
         : action?.hint ?? "";
 }
 
@@ -168,13 +310,13 @@ function drawActions(next) {
     targets: new Set(night.targets ?? []), selected: night.skillSelected, guesses: night.guesses
   });
   if (night?.kill) actions.push({
-    id: "kill", title: "Hạ sát (Kẻ Mạo Danh)",
+    id: "kill", title: "Hạ sát (Imposter)",
     hint: night.canChooseKill === false ? "Đồng đội đã nhận lượt hạ sát duy nhất đêm nay. Hãy dùng kỹ năng riêng." : "Chạm vào nhà mục tiêu để thực hiện lượt hạ sát chung.",
     targets: targets(night.canChooseKill === false ? [] : eligible.filter(p => !p.ally)), selected: night.killSelected
   });
   if (canAct) actions.push({
     id: "vote", title: "Bỏ phiếu",
-    hint: next.voteMajority ? `Chạm vào nhà để bỏ phiếu (cần đủ ${next.voteMajority} phiếu đa số).` : "Chạm vào nhà để bỏ phiếu.",
+    hint: next.voteMajority ? `Chạm vào nhà để bỏ phiếu (cần ${next.voteMajority} phiếu đa số).` : "Chạm vào nhà để bỏ phiếu.",
     targets: targets(eligible), selected
   });
   houseActions = actions;
@@ -201,8 +343,8 @@ function drawActions(next) {
   const teamHint = $("dark-action-status");
   teamHint.hidden = !night?.kill || !night.strikeLimit;
   if (!teamHint.hidden) {
-    teamHint.textContent = `Lượt hạ sát chung: ${night.strikeCount}/${night.strikeLimit} · ` +
-      (night.canCombine ? "Bạn là Kẻ Mạo Danh cuối, có thể vừa hạ sát vừa dùng kỹ năng." : "Mỗi đêm chỉ 1 Kẻ Mạo Danh đi hạ sát, người còn lại dùng kỹ năng riêng.");
+    teamHint.textContent = `Lượt hạ sát: ${night.strikeCount}/${night.strikeLimit} · ` +
+      (night.canCombine ? "Bạn là Imposter cuối, có thể vừa giết vừa dùng kỹ năng." : "Mỗi đêm chỉ 1 Imposter đi hạ sát.");
   }
   update("actionModes", actions.map(action => action.id), () => {
     $("house-action-modes").replaceChildren(...(actions.length > 1 ? actions.map(action => {
@@ -214,18 +356,48 @@ function drawActions(next) {
       return mode;
     }) : []));
   });
+
   const guessMenu = $("role-guess");
+  const guessGrid = $("sorcerer-guess-grid");
   update("guesses", night?.guesses ?? [], () => {
     guessMenu.replaceChildren(new Option("Chọn vai dự đoán", ""),
       ...(night?.guesses ?? []).map(option => new Option(option.name, option.id)));
+    guessGrid.replaceChildren(...(night?.guesses ?? []).map(option => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "guess-icon-btn";
+      btn.title = option.name;
+      btn.dataset.guessId = option.id;
+      btn.setAttribute("aria-label", "Đoán vai " + option.name);
+      btn.innerHTML = roleIconSvg(option.id);
+      btn.addEventListener("click", () => {
+        roleGuess = option.id;
+        guessMenu.value = option.id;
+        syncGuessButtons();
+        if (pendingSorcererTarget && houseActionMode === "skill") {
+          const target = pendingSorcererTarget;
+          pendingSorcererTarget = undefined;
+          selectHouse(target);
+        }
+      });
+      return btn;
+    }));
   });
   roleGuess ??= night?.guessSelected ?? "";
   guessMenu.value = roleGuess;
+  syncGuessButtons();
   paintHouseActions();
+}
+
+function syncGuessButtons() {
+  for (const btn of $("sorcerer-guess-grid").children) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.guessId === roleGuess));
+  }
 }
 
 $("role-guess").addEventListener("change", event => {
   roleGuess = event.target.value;
+  syncGuessButtons();
   if (roleGuess && pendingSorcererTarget && houseActionMode === "skill") {
     const target = pendingSorcererTarget;
     pendingSorcererTarget = undefined;
@@ -238,33 +410,408 @@ function drawRole(next) {
   const role = next.me.role;
   const preparing = next.phase === "preparation";
   const card = $("role-reveal");
-  const entering = preparing && role && card.hidden;
+  const panel = $("role-panel");
   card.hidden = !(preparing && role);
-  $("role-panel").hidden = !role || preparing;
+  panel.hidden = !role || preparing || next.phase === "lobby";
   if (!role) return;
   const [name, faction, mission, goal, key] = role;
+  const roleKey = next.me.roleKey || "doctor";
+  const myPlayer = next.players.find(p => p.id === next.me.id);
   $("role-title").textContent = name + " · " + faction;
   $("role-info").textContent = mission;
   $("role-win").textContent = goal ?? "";
+  $("role-mini-icon").innerHTML = roleIconSvg(roleKey);
   if (preparing) {
-    card.dataset.faction = key ?? "";
-    $("reveal-emblem").textContent = { light: "☀", dark: "☾", neutral: "◈" }[key] ?? "✦";
+    card.querySelector(".role-reveal").dataset.faction = key ?? "";
+    $("reveal-bean").innerHTML = beanSpriteSvg(myPlayer?.color ?? "#ef4444", { seatIndex: myPlayer?.seatIndex ?? 0 });
+    $("reveal-emblem").innerHTML = roleIconSvg(roleKey);
     $("reveal-role").textContent = name;
     $("reveal-faction").textContent = "Phe " + faction;
     $("reveal-mission").textContent = mission;
     $("reveal-win").textContent = goal ?? "";
-    if (entering) card.scrollIntoView({ block: "nearest" });
+    if ($("reveal-skip-demo")) $("reveal-skip-demo").hidden = !demo;
   }
 }
+
+$("role-mini-btn")?.addEventListener("click", () => {
+  if (!state?.me?.roleKey) return;
+  openRoleDetail(state.me.roleKey, state.me.factionKey || "light", state.me.role);
+});
+
+function buildLineupEntries(lineup) {
+  if (!lineup) return [];
+  const entries = [];
+  const skillCounts = new Map();
+  for (const role of lineup.skills ?? []) skillCounts.set(role, (skillCounts.get(role) ?? 0) + 1);
+  for (const [role, count] of skillCounts) {
+    entries.push({ role, faction: "light", count, label: roleName(role) });
+  }
+  if (lineup.mad) {
+    entries.push({ role: "mad", faction: "mad", count: lineup.mad, label: roleName("mad") });
+  }
+  if (lineup.darkRoles?.length) {
+    for (const role of lineup.darkRoles) {
+      entries.push({ role, faction: "dark", count: 1, label: roleName(role) });
+    }
+  } else if (lineup.dark) {
+    entries.push({ role: "strike", faction: "dark", count: lineup.dark, label: "Kẻ Mạo Danh", generic: true });
+  }
+  if (lineup.neutralRoles?.length) {
+    for (const role of lineup.neutralRoles) {
+      entries.push({ role, faction: "neutral", count: 1, label: roleName(role) });
+    }
+  } else if (lineup.neutral) {
+    entries.push({ role: "sorcerer", faction: "neutral", count: lineup.neutral, label: "Trung Lập", generic: true });
+  }
+  return entries;
+}
+
+function drawRoleStrip(next) {
+  const entries = buildLineupEntries(next.lineup);
+  const myKey = next.me.roleKey;
+  const myFaction = next.me.factionKey;
+  update("roleStrip", [entries, myKey, myFaction], () => {
+    let highlighted = false;
+    $("role-strip").replaceChildren(...entries.map(entry => {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "role-strip-btn";
+      if (entry.faction === "dark") btn.classList.add("is-dark-slot");
+      if (entry.faction === "neutral") btn.classList.add("is-neutral-slot");
+      const matchFaction = entry.faction === "mad" ? myFaction === "light" : entry.faction === myFaction;
+      if (!highlighted && myKey && entry.role === myKey && (!myFaction || matchFaction)) {
+        btn.classList.add("is-mine");
+        highlighted = true;
+      }
+      btn.title = entry.label + (entry.count > 1 ? ` × ${entry.count}` : "");
+      btn.innerHTML = roleIconSvg(entry.role);
+      if (entry.count > 1) {
+        const badge = document.createElement("span");
+        badge.className = "role-strip-count";
+        badge.textContent = String(entry.count);
+        btn.append(badge);
+      }
+      btn.addEventListener("click", () => {
+        if (entry.generic) {
+          showRulesTab(entry.faction);
+          rulesModal.showModal();
+        } else {
+          openRoleDetail(entry.role, entry.faction === "mad" ? "light" : entry.faction);
+        }
+      });
+      li.append(btn);
+      return li;
+    }));
+  });
+}
+
+function drawLobby(next) {
+  const host = session.owner && next.host === next.me.id;
+  $("lobby-code").textContent = next.code;
+  $("lobby-player-count").textContent = `${next.players.length} / ${next.max}`;
+  $("close-room").hidden = !host || !!demo;
+  $("invite").hidden = !!demo;
+  $("demo-bot-controls").hidden = !demo;
+  $("lobby-skills-editor").hidden = !demo;
+  if (demo) {
+    $("demo-count-badge").textContent = String(next.players.length);
+    $("demo-minus-bot").disabled = next.players.length <= next.min;
+    $("demo-plus-bot").disabled = next.players.length >= next.max;
+  }
+
+  update("lobbyPlayers", [next.players, next.host, next.me.id, host], () => {
+    $("lobby-players").replaceChildren(...next.players.map((p, idx) => {
+      const li = document.createElement("li");
+      li.className = "lobby-player-row" + (p.id === next.me.id ? " is-me" : "");
+      const bean = document.createElement("span");
+      bean.className = "lobby-bean-icon";
+      bean.innerHTML = beanSpriteSvg(p.color, { seatIndex: p.seatIndex ?? idx });
+      const name = document.createElement("span");
+      name.className = "lobby-player-name";
+      name.textContent = p.name + (p.id === next.me.id ? " (Bạn)" : "");
+      li.append(bean, name);
+      if (p.id === next.host) {
+        const crown = document.createElement("span");
+        crown.className = "lobby-crown";
+        crown.title = "Chủ phòng";
+        crown.innerHTML = hudIconSvg("crown");
+        li.append(crown);
+      }
+      if (host && p.id !== next.me.id && (!demo || next.players.length > next.min)) {
+        const kick = button("Kick", () => {
+          if (demo || confirm("Mời " + p.name + " ra khỏi phòng?")) command("kick", { target: p.id });
+        });
+        kick.className = "kick danger";
+        li.append(kick);
+      }
+      return li;
+    }));
+  });
+
+  const entries = buildLineupEntries(next.lineup);
+  update("lobbyRoles", [entries, next.players.length], () => {
+    const groups = [
+      { key: "light", title: "Phe Dân Làng", cls: "role-group-light", items: entries.filter(e => e.faction === "light" || e.faction === "mad") },
+      { key: "dark", title: "Phe Kẻ Mạo Danh", cls: "role-group-dark", items: entries.filter(e => e.faction === "dark") },
+      { key: "neutral", title: "Phe Trung Lập", cls: "role-group-neutral", items: entries.filter(e => e.faction === "neutral") }
+    ].filter(g => g.items.length > 0);
+
+    $("lobby-roles").replaceChildren(...groups.map(group => {
+      const sec = document.createElement("div");
+      const head = document.createElement("div");
+      head.className = "role-group-head " + group.cls;
+      const total = group.items.reduce((sum, item) => sum + item.count, 0);
+      head.innerHTML = `<span>${group.title}</span><span>${total} người</span>`;
+      const grid = document.createElement("div");
+      grid.className = "role-card-grid";
+      for (const entry of group.items) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "lobby-role-card faction-" + entry.faction;
+        card.innerHTML = `${roleIconSvg(entry.role)}<span>${entry.label}</span>` +
+          (entry.count > 1 ? `<span class="lobby-role-count">×${entry.count}</span>` : "");
+        card.addEventListener("click", () => {
+          if (entry.generic) {
+            showRulesTab(entry.faction);
+            rulesModal.showModal();
+          } else {
+            openRoleDetail(entry.role, entry.faction === "mad" ? "light" : entry.faction);
+          }
+        });
+        grid.append(card);
+      }
+      sec.append(head, grid);
+      return sec;
+    }));
+  });
+
+  const effectiveSize = Math.max(next.min, next.players.length);
+  $("lobby-settings-summary").innerHTML = `
+    <div class="lobby-setting-item"><span>Quy mô ván</span><strong>${next.players.length} người (${next.min}–${next.max})</strong></div>
+    <div class="lobby-setting-item"><span>Cấu trúc chia phe</span><strong>${next.lineup.skills.length} Dân thật · ${next.lineup.mad} Điên · ${next.lineup.dark} Imposter · ${next.lineup.neutral} Trung lập</strong></div>
+    <div class="lobby-setting-item"><span>Điều kiện bỏ phiếu</span><strong>Quá nửa đa số (${Math.floor(effectiveSize / 2) + 1} phiếu)</strong></div>
+  `;
+
+  const hostAction = $("host-action");
+  hostAction.hidden = !host;
+  hostAction.disabled = busy || next.players.length < next.min;
+  $("lobby-ready-hint").textContent = next.players.length < next.min
+    ? `Cần thêm ${next.min - next.players.length} người nữa để bắt đầu.`
+    : host ? "Sẵn sàng bắt đầu ván đấu với đội hình hiện tại." : "Đang chờ chủ phòng bấm Bắt đầu ván.";
+}
+
+function drawVisualLog(next) {
+  const privateEntries = (next.me.privateLog ?? []).map(entry => ({ ...entry, scope: "private" }));
+  const publicEntries = (next.publicLog ?? []).map(entry => ({ ...entry, scope: "public" }));
+  const combined = [...publicEntries, ...privateEntries].sort((a, b) => (b.round ?? 0) - (a.round ?? 0));
+
+  update("visualLog", combined, () => {
+    const list = $("visual-log-list");
+    if (!combined.length) {
+      list.innerHTML = `<li class="visual-log-empty">Nhật ký biểu tượng sau mỗi đêm và phiên bỏ phiếu sẽ hiện tại đây.</li>`;
+      return;
+    }
+    list.replaceChildren(...combined.map(entry => {
+      const li = document.createElement("li");
+      li.className = "vlog-row" + (entry.scope === "public" ? " is-public" : "");
+      const chain = document.createElement("div");
+      chain.className = "vlog-chain";
+
+      const addBean = (color, seatIndex = 0) => {
+        const span = document.createElement("span");
+        span.className = "vlog-bean";
+        span.innerHTML = beanSpriteSvg(color || "#94a3b8", { seatIndex });
+        chain.append(span);
+      };
+      const addArrow = () => {
+        const span = document.createElement("span");
+        span.className = "vlog-arrow";
+        span.innerHTML = hudIconSvg("arrow");
+        chain.append(span);
+      };
+      const addIcon = (roleKey, faction = "") => {
+        const span = document.createElement("span");
+        span.className = "vlog-icon-box" + (faction ? " faction-" + faction : "");
+        span.innerHTML = roleIconSvg(roleKey);
+        chain.append(span);
+      };
+
+      const targetPlayer = next.players.find(p => p.id === entry.targetId);
+      const actorPlayer = next.players.find(p => p.id === entry.actorId);
+
+      if (entry.scope === "public") {
+        addBean(entry.targetColor ?? targetPlayer?.color, targetPlayer?.seatIndex ?? 0);
+        addArrow();
+        addIcon(entry.kind === "heal" ? "heal" : entry.kind === "snitch" ? "snitch" : "strike");
+        if (entry.roleKey && entry.kind !== "heal") {
+          addArrow();
+          addIcon(entry.roleKey, entry.faction);
+        }
+      } else {
+        addBean(entry.actorColor ?? actorPlayer?.color, actorPlayer?.seatIndex ?? 0);
+        addArrow();
+        addIcon(entry.kind);
+        if (entry.targetId && entry.targetId !== entry.actorId) {
+          addBean(entry.targetColor ?? targetPlayer?.color, targetPlayer?.seatIndex ?? 0);
+        }
+        if (entry.cards?.length) {
+          addArrow();
+          for (const cardId of entry.cards) addIcon(cardId);
+        }
+        if (entry.extraTargets?.length) {
+          addArrow();
+          for (const extra of entry.extraTargets) {
+            const extraPlayer = next.players.find(p => p.id === extra.id);
+            addBean(extra.color ?? extraPlayer?.color, extraPlayer?.seatIndex ?? 0);
+          }
+        }
+        const out = document.createElement("span");
+        out.className = "vlog-outcome";
+        const outKind = entry.outcome === "ok" ? "check" : entry.outcome === "fail" ? "cross" : "question";
+        out.innerHTML = hudIconSvg(outKind);
+        chain.append(out);
+      }
+
+      const cap = document.createElement("div");
+      cap.className = "vlog-caption";
+      const prefix = entry.scope === "public"
+        ? (entry.kind === "vote-exile" ? `Ngày ${entry.round}` : `Đêm ${entry.round}`)
+        : `Đêm ${entry.round}`;
+      const text = entry.detail || (entry.targetName ? `${entry.targetName} · ${entry.roleName}` : "");
+      cap.textContent = `${prefix}: ${text}`;
+      li.append(chain, cap);
+      return li;
+    }));
+  });
+}
+
+function drawExile(next) {
+  const exile = next.lastExile;
+  if (!exile) {
+    $("exile-modal").hidden = true;
+    return;
+  }
+  const exileKey = `${next.code}/${exile.round}/${exile.target}`;
+  if (exileKey === shownExileKey) return;
+  shownExileKey = exileKey;
+  clearTimeout(exileTimer);
+  $("exile-title").textContent = `Vai trò của ${exile.name} là…`;
+  $("exile-bean").innerHTML = beanSpriteSvg(exile.color ?? "#94a3b8", { dead: true, seatIndex: exile.seatIndex ?? 0 });
+  const iconWrap = $("exile-role-icon");
+  iconWrap.dataset.faction = exile.faction ?? "light";
+  iconWrap.innerHTML = roleIconSvg(exile.roleKey ?? "cleaned");
+  $("exile-role-name").textContent = exile.role;
+  $("exile-votes").textContent = `Bị trục xuất với ${exile.votes}/${exile.majority} phiếu đa số`;
+  $("exile-modal").hidden = false;
+  exileTimer = setTimeout(() => { $("exile-modal").hidden = true; }, 4400);
+}
+
+$("dismiss-exile")?.addEventListener("click", () => {
+  clearTimeout(exileTimer);
+  $("exile-modal").hidden = true;
+});
+
+function drawEndgame(next) {
+  const modal = $("endgame-modal");
+  const reopen = $("reopen-endgame");
+  if (next.phase !== "finished") {
+    endgameInspected = false;
+    modal.hidden = true;
+    reopen.hidden = true;
+    return;
+  }
+  const host = session.owner && next.host === next.me.id;
+  $("endgame-lobby").hidden = !host;
+  reopen.hidden = !endgameInspected;
+  modal.hidden = endgameInspected;
+
+  update("endgame", [next.code, next.winner, next.players, next.me.won], () => {
+    const banner = $("endgame-banner");
+    const isDraw = next.winner === "Hòa";
+    const outcome = isDraw ? "draw" : next.me.won ? "won" : "lost";
+    banner.dataset.outcome = outcome;
+    $("endgame-title").textContent = isDraw ? "VÁN ĐẤU HÒA!" : next.me.won ? "CHIẾN THẮNG!" : "THẤT BẠI!";
+    $("endgame-subtitle").textContent = (isDraw ? "Không còn ai sống sót." : `Phe ${next.winner} giành chiến thắng!`) +
+      (next.couriers?.length ? ` Cùng thắng: ${next.couriers.join(", ")}.` : "");
+
+    const order = { light: 0, dark: 1, neutral: 2 };
+    const sorted = [...next.players].sort((a, b) => (order[a.trueFaction] ?? 9) - (order[b.trueFaction] ?? 9));
+    $("endgame-table").replaceChildren(...sorted.map(p => {
+      const tr = document.createElement("tr");
+      tr.dataset.faction = p.trueFaction ?? "light";
+      const tdBean = document.createElement("td");
+      tdBean.innerHTML = `<span class="endgame-bean">${beanSpriteSvg(p.color, { seatIndex: p.seatIndex ?? 0 })}</span>`;
+      const tdName = document.createElement("td");
+      tdName.textContent = p.name + (p.id === next.me.id ? " (Bạn)" : "");
+      const tdRole = document.createElement("td");
+      const roleWrap = document.createElement("div");
+      roleWrap.className = "endgame-role-cell";
+      roleWrap.innerHTML = `${roleIconSvg(p.trueRoleKey ?? p.roleKey ?? "cleaned")}<span>${p.trueRoleName ?? p.role ?? "Không rõ"}</span>`;
+      tdRole.append(roleWrap);
+      if (p.trueRoleKey === "mad" && p.coverRoleName) {
+        const note = document.createElement("div");
+        note.className = "endgame-cover-note";
+        note.textContent = `Tưởng mình là ${p.coverRoleName}`;
+        tdRole.append(note);
+      }
+      const tdStatus = document.createElement("td");
+      tdStatus.textContent = p.left ? "Rời trận" : p.alive ? "Còn sống" : "Bị loại";
+      tr.append(tdBean, tdName, tdRole, tdStatus);
+      return tr;
+    }));
+  });
+}
+
+$("endgame-inspect")?.addEventListener("click", () => {
+  endgameInspected = true;
+  $("endgame-modal").hidden = true;
+  $("reopen-endgame").hidden = false;
+});
+$("reopen-endgame")?.addEventListener("click", () => {
+  endgameInspected = false;
+  $("endgame-modal").hidden = false;
+  $("reopen-endgame").hidden = true;
+});
+$("endgame-lobby")?.addEventListener("click", () => command("reset"));
+$("endgame-leave")?.addEventListener("click", () => command("leave"));
+
+// Visual log tabs and drawer toggle
+function setLogTab(tab) {
+  const isVisual = tab === "visual";
+  $("log-tab-visual").setAttribute("aria-selected", String(isVisual));
+  $("log-tab-text").setAttribute("aria-selected", String(!isVisual));
+  $("visual-log-body").hidden = !isVisual;
+  $("text-log-wrap").hidden = isVisual;
+}
+$("log-tab-visual")?.addEventListener("click", () => setLogTab("visual"));
+$("log-tab-text")?.addEventListener("click", () => setLogTab("text"));
+let userToggledLog = false;
+function syncResponsiveLogDrawer() {
+  const panel = $("visual-log-panel");
+  const toggle = $("toggle-log-drawer");
+  if (!panel || !toggle || userToggledLog) return;
+  const mobile = window.innerWidth <= 820;
+  panel.classList.toggle("is-collapsed", mobile);
+  toggle.setAttribute("aria-expanded", String(!mobile));
+  toggle.textContent = mobile ? "Mở log" : "Thu gọn";
+}
+$("toggle-log-drawer")?.addEventListener("click", () => {
+  userToggledLog = true;
+  const panel = $("visual-log-panel");
+  const collapsed = panel.classList.toggle("is-collapsed");
+  $("toggle-log-drawer").setAttribute("aria-expanded", String(!collapsed));
+  $("toggle-log-drawer").textContent = collapsed ? "Mở log" : "Thu gọn";
+  if (state) applyMapPositions(state.players, state.phase);
+});
+syncResponsiveLogDrawer();
 
 const chatDock = $("chat-dock");
 const chatPanel = $("chat-panel");
 const chatList = $("messages");
 const chatViewport = window.visualViewport;
 
-function scrollChatToLatest() {
-  chatList.scrollTop = chatList.scrollHeight;
-}
+function scrollChatToLatest() { chatList.scrollTop = chatList.scrollHeight; }
 
 function fitChatToViewport() {
   if (chatPanel.hidden || !chatViewport) return;
@@ -280,6 +827,8 @@ function setChatOpen(open, focus = true) {
   opener.setAttribute("aria-expanded", String(open));
   opener.hidden = open;
   if (open) {
+    unreadChat = 0;
+    $("chat-unread").hidden = true;
     fitChatToViewport();
     scrollChatToLatest();
     if (focus) $("close-chat").focus({ preventScroll: true });
@@ -311,155 +860,183 @@ function draw(next) {
   receivedAt = performance.now();
   $("landing").hidden = true;
   $("room").hidden = false;
-  $("room-code").textContent = next.code;
-  $("round").textContent = next.round > 0 ? "VÒNG " + next.round : "CHỜ NGƯỜI CHƠI";
-  const [title, hint] = phases[next.phase];
-  $("phase-title").textContent = title;
-  $("phase-hint").textContent = next.winner ?
-    (next.winner === "Hòa" ? "Ván đấu hòa." : "Phe " + next.winner + " thắng!") +
-      (next.couriers.length ? " Cùng thắng: " + next.couriers.join(", ") + "." : "") :
-    next.deadline && !next.me.alive ? "Bạn đã bị loại và có thể theo dõi phần còn lại." :
-    next.phase === "vote" && next.voteMajority ? `Chọn người bạn nghi ngờ hoặc bỏ qua. Cần ${next.voteMajority} phiếu đa số để trục xuất.` : hint;
-  const stepper = $("phase-stepper");
-  const currentStep = stepOrder.indexOf(next.phase);
-  stepper.hidden = next.phase === "lobby";
-  for (const li of stepper.children) {
-    const idx = stepOrder.indexOf(li.dataset.step);
-    li.dataset.state = next.phase === "finished" ? "done" : idx === currentStep ? "active" : idx >= 0 && idx < currentStep ? "done" : "";
+  $("room").dataset.phase = next.phase;
+
+  const isLobby = next.phase === "lobby";
+  $("lobby-view").hidden = !isLobby;
+  $("stage-view").hidden = isLobby;
+
+  if (isLobby) {
+    effects.clear();
+    shownExileKey = "";
+    lastPlazaPhase = "lobby";
+    drawLobby(next);
+  } else {
+    $("round").textContent = next.round > 0 ? "VÒNG " + next.round : "";
+    const [title, hint] = phases[next.phase];
+    $("phase-title").textContent = title;
+    $("phase-hint").textContent = next.winner
+      ? (next.winner === "Hòa" ? "Ván đấu hòa." : "Phe " + next.winner + " thắng!")
+      : !next.me.alive ? "Bạn đã bị loại và có thể theo dõi hết ván."
+      : next.phase === "vote" && next.voteMajority ? `Chọn nhà để bỏ phiếu (cần ${next.voteMajority} phiếu).`
+      : hint;
+    $("phase-icon").innerHTML = hudIconSvg(phaseIcons[next.phase] ?? "sun");
+
+    const stepper = $("phase-stepper");
+    const currentStep = stepOrder.indexOf(next.phase);
+    for (const li of stepper.children) {
+      const idx = stepOrder.indexOf(li.dataset.step);
+      li.dataset.state = next.phase === "finished" ? "done" : idx === currentStep ? "active" : idx >= 0 && idx < currentStep ? "done" : "";
+    }
+
+    const host = session.owner && next.host === next.me.id;
+    $("stage-close-room").hidden = !host || !!demo;
+    $("demo-step").hidden = !demo || !next.deadline;
+
+    drawRoleStrip(next);
+
+    update("roster", [next.players, next.host, next.me.id], () => {
+      const grid = $("house-grid");
+      const plaza = $("plaza-actors");
+      delete lastRender.voteCounts;
+      const count = next.players.length;
+      grid.style.setProperty("--landscape-columns", Math.max(1, Math.ceil(count / 2)));
+
+      grid.replaceChildren(...next.players.map((p, index) => {
+        const li = document.createElement("li");
+        li.className = p.alive ? "house-card" : "house-card out";
+        li.dataset.player = p.id;
+        li.dataset.color = p.color ?? "#f8fafc";
+        li.classList.toggle("own-house", p.id === next.me.id);
+        li.classList.toggle("ally-house", Boolean(p.ally));
+
+        const layers = document.createElement("div");
+        layers.className = "card-fx-layer";
+        layers.setAttribute("aria-hidden", "true");
+
+        const svgWrap = document.createElement("div");
+        svgWrap.className = "house-svg-wrap";
+        svgWrap.innerHTML = houseSvg();
+        const doorAnchor = document.createElement("span");
+        doorAnchor.className = "house-door-anchor";
+        const votes = document.createElement("span");
+        votes.className = "house-votes";
+        votes.hidden = true;
+        svgWrap.append(doorAnchor, votes);
+
+        if (!p.alive) {
+          const corpse = document.createElement("div");
+          corpse.className = "house-corpse";
+          corpse.innerHTML = beanSpriteSvg(p.color, { dead: true, seatIndex: p.seatIndex ?? index });
+          svgWrap.append(corpse);
+        }
+
+        const text = document.createElement("div");
+        text.className = "player-name";
+        text.title = p.name;
+        if (p.alive) {
+          const dot = document.createElement("span");
+          dot.className = "player-name-dot";
+          dot.style.backgroundColor = p.color ?? "#f8fafc";
+          text.append(dot);
+        } else {
+          const skull = document.createElement("span");
+          skull.className = "player-name-skull";
+          skull.innerHTML = hudIconSvg("skull");
+          text.append(skull);
+        }
+        const nameText = document.createElement("span");
+        nameText.className = "player-name-text";
+        nameText.textContent = p.name;
+        text.append(nameText);
+
+        const badges = document.createElement("div");
+        badges.className = "house-badges";
+        const pill = (label, cls, faction) => {
+          const span = document.createElement("span");
+          span.className = "house-pill " + cls;
+          if (faction) span.dataset.faction = faction;
+          span.textContent = label;
+          return span;
+        };
+        if (p.id === next.me.id) badges.append(pill("Bạn", "pill-self"));
+        if (p.ally) badges.append(pill("Đồng đội", "pill-ally"));
+        if (p.role) badges.append(pill(p.role, "pill-role", p.revealedFaction));
+
+        const pickHouse = button("", () => selectHouse(p.id));
+        pickHouse.className = "choose-house";
+        pickHouse.setAttribute("aria-label", "Chọn nhà " + p.name);
+        pickHouse.append(svgWrap, text);
+        if (badges.childElementCount) pickHouse.append(badges);
+
+        li.append(pickHouse, layers);
+        return li;
+      }));
+
+      // Rebuild plaza bean sprites for alive players
+      const aliveBeans = next.players.filter(p => p.alive).map((p, idx) => {
+        const bean = document.createElement("div");
+        bean.className = "plaza-bean";
+        bean.dataset.player = p.id;
+        bean.innerHTML = `<div class="plaza-bean-sprite">${beanSpriteSvg(p.color, { seatIndex: p.seatIndex ?? idx })}</div>` +
+          `<span class="plaza-bean-name">${p.name}</span>`;
+        return bean;
+      });
+      plaza.replaceChildren(...aliveBeans);
+    });
+
+    if (lastPlazaPhase !== next.phase) {
+      const enteringDay = next.phase === "discussion" && ["night", "replay"].includes(lastPlazaPhase);
+      const enteringNight = next.phase === "night" && ["discussion", "vote", "preparation"].includes(lastPlazaPhase);
+      if (enteringDay || enteringNight) {
+        const plaza = $("plaza-actors");
+        for (const bean of plaza.children) bean.classList.add("is-walking");
+        setTimeout(() => {
+          for (const bean of plaza.children) bean.classList.remove("is-walking");
+        }, 950);
+      }
+      lastPlazaPhase = next.phase;
+    }
+
+    applyMapPositions(next.players, next.phase);
+
+    const report = next.me.morningReport ?? [];
+    update("morning-report", [next.round, report], () => {
+      $("morning-report").hidden = !report.length || next.phase !== "discussion";
+      $("morning-lines").replaceChildren(...report.map(item));
+    });
+
+    drawActions(next);
+    clock();
+    effects.update(next);
+    drawRole(next);
+    drawVisualLog(next);
+    drawExile(next);
+    drawEndgame(next);
+
+    update("intel", next.me.intel, () => $("intel").replaceChildren(...(next.me.intel.length ? next.me.intel : ["Chưa có báo cáo riêng."]).slice().reverse().map(item)));
+    update("events", next.events, () => $("events").replaceChildren(...(next.events.length ? next.events : ["Sự kiện trong ván sẽ hiện tại đây."]).slice().reverse().map(item)));
   }
-  const host = session.owner && next.host === next.me.id;
-  $("close-room").hidden = !host || !!demo;
-  $("invite").hidden = !!demo;
-  $("demo-step").hidden = !demo || !next.deadline;
-  const lobby = next.phase === "lobby";
-  const hostAction = $("host-action");
-  hostAction.hidden = !(host && (lobby || next.phase === "finished"));
-  hostAction.disabled = busy || (lobby && next.players.length < next.min);
-  hostAction.textContent = lobby ? "Bắt đầu ván" : "Mở ván mới";
-  $("roster-title").textContent = "Người chơi · " + next.players.filter(p => !p.left).length + "/" + next.max;
-  const lineup = next.lineup;
-  update("lineup", lineup, () => {
-    if (!lineup) return;
-    const chip = (text, cls, onClick) => {
-      const li = document.createElement("li");
-      if (cls) li.className = cls;
-      const btn = button(text, onClick);
-      btn.className = "lineup-chip";
-      btn.title = "Bấm để xem chức năng vai trò";
-      li.append(btn);
-      return li;
-    };
-    const skills = new Map();
-    for (const role of lineup.skills ?? []) skills.set(role, (skills.get(role) ?? 0) + 1);
-    const darkItems = lineup.darkRoles?.length
-      ? lineup.darkRoles.map(role => chip("Kẻ Mạo Danh: " + roleName(role), "lineup-dark", () => openRoleDetail(role, "dark")))
-      : [chip("Kẻ Mạo Danh × " + lineup.dark, "lineup-dark", () => { showRulesTab("dark"); rulesModal.showModal(); })];
-    const neutralItems = lineup.neutralRoles?.length
-      ? lineup.neutralRoles.map(role => chip("Trung Lập: " + roleName(role), "lineup-neutral", () => openRoleDetail(role, "neutral")))
-      : (lineup.neutral ? [chip("Trung Lập × " + lineup.neutral, "lineup-neutral", () => { showRulesTab("neutral"); rulesModal.showModal(); })] : []);
-    $("lineup").replaceChildren(
-      ...[...skills].map(([role, count]) => chip(roleName(role) + (count > 1 ? " × " + count : ""), "lineup-light", () => openRoleDetail(role, "light"))),
-      chip("Người Điên × " + lineup.mad, "lineup-mad", () => openRoleDetail("mad", "light")),
-      ...darkItems,
-      ...neutralItems
-    );
-  });
-  update("roster", [next.players, next.host, next.me.id, host], () => {
-    const grid = $("house-grid");
-    delete lastRender.voteCounts;
-    grid.style.setProperty("--landscape-columns", Math.max(1, Math.ceil(next.players.length / 2)));
-    grid.replaceChildren(...next.players.map((p, index) => {
-      const li = document.createElement("li");
-      li.className = p.alive ? "house-card" : "house-card out";
-      li.dataset.player = p.id;
-      li.classList.toggle("own-house", p.id === next.me.id);
-      li.classList.toggle("ally-house", Boolean(p.ally));
-      const angle = 2 * Math.PI * index / next.players.length - Math.PI / 2;
-      li.style.setProperty("--lot-x", (50 + 40 * Math.cos(angle)) + "%");
-      li.style.setProperty("--lot-y", (50 + 39 * Math.sin(angle)) + "%");
-      li.dataset.color = p.color ?? "#fcce88";
-      const layers = document.createElement("div");
-      layers.className = "card-fx-layer";
-      layers.setAttribute("aria-hidden", "true");
-      const house = document.createElement("span");
-      house.className = "house-visual";
-      house.setAttribute("aria-hidden", "true");
-      const door = document.createElement("span");
-      door.className = "house-door";
-      const votes = document.createElement("span");
-      votes.className = "house-votes";
-      votes.hidden = true;
-      house.append(door, votes);
-      const avatar = document.createElement("span");
-      avatar.className = "avatar";
-      if (p.color) avatar.style.backgroundColor = p.color;
-      avatar.setAttribute("aria-hidden", "true");
-      avatar.textContent = Array.from(p.name)[0].toUpperCase();
-      const text = document.createElement("div");
-      text.className = "player-name";
-      text.title = p.name;
-      text.textContent = p.name;
-      const meta = [p.id === next.me.id && "Bạn", p.id === next.host && "Chủ phòng",
-        !p.alive && "Đã loại", p.role, p.ally && !p.role && "Đồng đội"].filter(Boolean);
-      if (meta.length) {
-        const small = document.createElement("small");
-        small.textContent = meta.join(" · ");
-        text.append(small);
-      }
-      const badges = document.createElement("div");
-      badges.className = "house-badges";
-      const pill = (label, cls) => {
-        const span = document.createElement("span");
-        span.className = "house-pill " + cls;
-        span.textContent = label;
-        span.title = label;
-        return span;
-      };
-      if (p.id === next.me.id) badges.append(pill("Bạn", "pill-self"));
-      if (p.ally) badges.append(pill("Đồng đội", "pill-ally"));
-      if (!p.alive) badges.append(pill("Đã loại", "pill-dead"));
-      if (p.role) badges.append(pill(p.role, "pill-role"));
-      const pickHouse = button("", () => selectHouse(p.id));
-      pickHouse.className = "choose-house";
-      pickHouse.setAttribute("aria-label", "Chọn nhà " + p.name);
-      house.style.setProperty("--seat-color", p.id === next.me.id ? "#fff" : p.color ?? "#fcce88");
-      pickHouse.append(house, text);
-      if (badges.childElementCount) pickHouse.append(badges);
-      li.append(avatar, pickHouse, layers);
-      if (host && !demo && p.id !== next.me.id && !p.left) {
-        const kick = button("Kick", () => {
-          if (confirm("Mời " + p.name + " ra khỏi phòng?")) command("kick", { target: p.id });
-        });
-        kick.className = "kick danger";
-        kick.setAttribute("aria-label", "Kick " + p.name);
-        li.append(kick);
-      }
-      return li;
-    }));
-  });
-  const report = next.me.morningReport ?? [];
-  update("morning-report", [next.round, report], () => {
-    $("morning-report").hidden = !report.length;
-    $("morning-lines").replaceChildren(...report.map(item));
-  });
-  drawActions(next);
-  clock();
-  effects.update(next);
-  drawRole(next);
-  update("intel", next.me.intel, () => $("intel").replaceChildren(...next.me.intel.map(item)));
-  update("events", next.events, () => $("events").replaceChildren(...(next.events.length ? next.events : ["Sự kiện trong ván sẽ hiện tại đây."]).slice().reverse().map(item)));
+
   const channel = next.me.secretChat ? "dark" : "day";
   const changedChannel = chatChannel !== channel;
   if (changedChannel) $("chat-text").value = "";
   chatChannel = channel;
-  $("chat-title").textContent = next.me.secretChat ? "Chat mật Kẻ Mạo Danh" : "Trò chuyện";
+  $("chat-title").textContent = next.me.secretChat ? "Chat mật Imposter" : "Trò chuyện";
   const chatMessages = next.me.secretChat ? next.me.privateMessages ?? [] : next.messages;
+  if (chatPanel.hidden && chatMessages.length > lastMessageCount) {
+    unreadChat += chatMessages.length - lastMessageCount;
+    $("chat-unread").textContent = String(unreadChat);
+    $("chat-unread").hidden = false;
+  }
+  lastMessageCount = chatMessages.length;
+
   update("messages", [channel, chatMessages], () => {
     const atBottom = chatList.scrollHeight - chatList.clientHeight - chatList.scrollTop < 28;
     chatList.replaceChildren(...(chatMessages.length ? chatMessages.map(msg => {
       const li = item(" " + msg.text);
       const name = document.createElement("strong");
-      name.textContent = msg.name + " ·";
+      name.textContent = msg.name + " · ";
       li.prepend(name);
       return li;
     }) : [item("Chưa có tin nhắn.")]));
@@ -467,12 +1044,14 @@ function draw(next) {
   });
   $("chat").hidden = !next.me.canChat;
   $("chat-hint").hidden = next.me.canChat;
-  $("chat-hint").textContent = next.phase === "preparation" ? "Hãy dành thời gian này để đọc kỹ vai của bạn." : next.me.alive ? "Trò chuyện mở lại vào ban ngày." : "Người bị loại có thể theo dõi cuộc trò chuyện.";
+  $("chat-hint").textContent = next.phase === "preparation"
+    ? "Hãy dành thời gian này để đọc kỹ vai của bạn."
+    : next.me.alive ? "Trò chuyện mở lại vào ban ngày." : "Người bị loại có thể theo dõi cuộc trò chuyện.";
 }
-
 
 function showLanding(note = "") {
   effects.clear();
+  clearTimeout(exileTimer);
   generation++;
   stopListening?.();
   stopListening = undefined;
@@ -485,6 +1064,10 @@ function showLanding(note = "") {
   }
   state = undefined;
   lastRender = {};
+  shownExileKey = "";
+  lastPlazaPhase = "";
+  lastMessageCount = 0;
+  unreadChat = 0;
   setChatOpen(false, false);
   setChatLarge(false);
   $("chat-text").value = "";
@@ -496,21 +1079,72 @@ function showLanding(note = "") {
   history.replaceState(null, "", home);
 }
 
-async function openDemo() {
+// Demo Launcher (5-16 players)
+const demoSlider = $("demo-count");
+function syncDemoSlider(value) {
+  const count = Math.max(5, Math.min(16, Number(value) || 12));
+  if (demoSlider) demoSlider.value = String(count);
+  if ($("demo-count-label")) $("demo-count-label").textContent = `${count} người (${count - 1} bot)`;
+  for (const btn of document.querySelectorAll("[data-demo-preset]")) {
+    btn.setAttribute("aria-pressed", String(Number(btn.dataset.demoPreset) === count));
+  }
+}
+demoSlider?.addEventListener("input", () => syncDemoSlider(demoSlider.value));
+for (const btn of document.querySelectorAll("[data-demo-preset]")) {
+  btn.addEventListener("click", () => syncDemoSlider(btn.dataset.demoPreset));
+}
+syncDemoSlider(12);
+
+// Demo Lobby Skill Selectors
+const demoSkillSelects = $("demo-skill-selects");
+if (demoSkillSelects) {
+  defaultVillageSkills.forEach((preferred, index) => {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Vai kỹ năng " + (index + 1));
+    for (const role of villageSkills) select.add(new Option(roleName(role), role));
+    select.value = preferred;
+    select.addEventListener("change", () => {
+      if (!demo) return;
+      const selects = [...demoSkillSelects.querySelectorAll("select")];
+      const chosen = selects.map(s => s.value);
+      if (new Set(chosen).size < 4) {
+        const missing = villageSkills.find(r => !chosen.includes(r));
+        const dup = selects.find(s => s !== select && s.value === select.value);
+        if (dup && missing) dup.value = missing;
+      }
+      try { demo.setSkills(selects.map(s => s.value)); } catch {}
+    });
+    demoSkillSelects.append(select);
+  });
+}
+$("demo-preferred-role")?.addEventListener("change", event => {
+  demo?.setPreferredRole(event.target.value);
+});
+$("demo-minus-bot")?.addEventListener("click", () => {
+  if (!demo || !state) return;
+  demo.setPlayerCount(state.players.length - 1);
+});
+$("demo-plus-bot")?.addEventListener("click", () => {
+  if (!demo || !state) return;
+  demo.setPlayerCount(state.players.length + 1);
+});
+
+async function openDemo(count = Number(demoSlider?.value || 12)) {
   if (busy || demo) return;
   busy = true;
   try {
-    const { createDemo } = await import("./demo.mjs?v=feign-9");
+    const { createDemo } = await import("./demo.mjs?v=feign-10");
     generation++;
     stopListening?.();
     stopListening = undefined;
     effects.clear();
     lastRender = {};
     session = { code: "DEMO", name: "Bạn", owner: true };
-    demo = createDemo(draw);
+    demo = createDemo(draw, { playerCount: count, startInLobby: true, playerName: $("name")?.value.trim() || "Bạn" });
     const url = new URL(home);
     url.searchParams.set("demo", "1");
     history.replaceState(null, "", url);
+    busy = false;
     demo.render();
   } catch {
     $("entry-error").textContent = "Không tải được ván chơi thử. Hãy mở lại trang.";
@@ -519,8 +1153,11 @@ async function openDemo() {
   }
 }
 
-$("play-demo").addEventListener("click", openDemo);
+$("play-demo").addEventListener("click", () => openDemo());
 $("demo-step").addEventListener("click", () => {
+  if (!busy) demo?.step();
+});
+$("reveal-skip-demo")?.addEventListener("click", () => {
   if (!busy) demo?.step();
 });
 
@@ -576,6 +1213,7 @@ function showAdminStatus() {
   if (admin) $("admin-form").hidden = true;
   $("entry").querySelector("button[value=create]").hidden = !admin;
 }
+
 async function openRoom(mode, code, name, password = "", timings, skills) {
   busy = true;
   const epoch = ++generation;
@@ -667,16 +1305,21 @@ $("entry").addEventListener("submit", async event => {
   }
 });
 
-$("dismiss-morning").addEventListener("click", () => { $("morning-report").hidden = true; });
-$("host-action").addEventListener("click", () => command(state.phase === "lobby" ? "start" : "reset"));
-$("leave").addEventListener("click", () => {
+$("dismiss-morning")?.addEventListener("click", () => { $("morning-report").hidden = true; });
+$("host-action")?.addEventListener("click", () => command(state.phase === "lobby" ? "start" : "reset"));
 
-  if (!session.owner && state.deadline && !confirm("Rời ván đang diễn ra?")) return;
+function handleLeaveClick() {
+  if (!session?.owner && state?.deadline && !confirm("Rời ván đang diễn ra?")) return;
   command("leave");
-});
-$("close-room").addEventListener("click", () => {
-  if (session.owner && confirm("Đóng phòng cho tất cả người chơi?")) command("close");
-});
+}
+function handleCloseClick() {
+  if (session?.owner && confirm("Đóng phòng cho tất cả người chơi?")) command("close");
+}
+$("leave")?.addEventListener("click", handleLeaveClick);
+$("stage-leave")?.addEventListener("click", handleLeaveClick);
+$("close-room")?.addEventListener("click", handleCloseClick);
+$("stage-close-room")?.addEventListener("click", handleCloseClick);
+
 let pendingAdminLink = "";
 $("admin-signin").addEventListener("click", () => {
   $("admin-form").hidden = !$("admin-form").hidden;
@@ -721,6 +1364,7 @@ $("admin-form").addEventListener("submit", async event => {
     busy = false;
   }
 });
+
 $("invite").addEventListener("click", async () => {
   const url = new URL(home);
   url.searchParams.set("room", state.code);
@@ -732,12 +1376,14 @@ $("invite").addEventListener("click", async () => {
     window.prompt("Sao chép đường dẫn mời", url.href);
   }
 });
+
 $("chat").addEventListener("submit", async event => {
   event.preventDefault();
   const input = $("chat-text");
   const sent = input.value.trim();
   if (sent && await command("chat", { text: sent, ...(state.me.secretChat ? { target: "dark", round: state.round } : {}) }) && input.value.trim() === sent) input.value = "";
 });
+
 const rulesModal = $("rules-modal");
 function showRulesTab(name) {
   for (const tab of rulesModal.querySelectorAll("[data-rules-tab]")) {
@@ -748,6 +1394,7 @@ function showRulesTab(name) {
   }
 }
 $("open-rules")?.addEventListener("click", () => rulesModal.showModal());
+$("lobby-rules")?.addEventListener("click", () => rulesModal.showModal());
 $("room-rules")?.addEventListener("click", () => rulesModal.showModal());
 $("close-rules")?.addEventListener("click", () => rulesModal.close());
 rulesModal?.addEventListener("click", event => {
@@ -756,11 +1403,13 @@ rulesModal?.addEventListener("click", event => {
 for (const tab of rulesModal?.querySelectorAll("[data-rules-tab]") ?? []) {
   tab.addEventListener("click", () => showRulesTab(tab.dataset.rulesTab));
 }
+
 const roleDetailModal = $("role-detail-modal");
-function openRoleDetail(role, faction) {
-  const card = roleCard({ role, faction });
+function openRoleDetail(role, faction, overrideCard) {
+  const card = overrideCard || roleCard({ role, faction: faction || roleFactionOf(role) });
   if (!card || !roleDetailModal) return;
   const [name, factionLabel, mission, goal] = card;
+  $("role-detail-icon").innerHTML = roleIconSvg(role);
   $("role-detail-title").textContent = name;
   $("role-detail-faction").textContent = "Phe " + factionLabel;
   $("role-detail-mission").textContent = mission;
@@ -773,6 +1422,10 @@ roleDetailModal?.addEventListener("click", event => {
   if (event.target === roleDetailModal) roleDetailModal.close();
 });
 
+window.addEventListener("resize", () => {
+  syncResponsiveLogDrawer();
+  if (state && state.phase !== "lobby") applyMapPositions(state.players, state.phase);
+});
 document.addEventListener("visibilitychange", clock);
 setInterval(clock, 500);
 
@@ -803,9 +1456,3 @@ if (!solo && !params.has("oobCode") && !params.has("apiKey") && session?.code &&
     else $("entry-error").textContent = error.message;
   });
 }
-
-
-
-
-
-

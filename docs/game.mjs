@@ -1,6 +1,6 @@
-import { dealRoles, alive as active, factionOf, roleCard, revealedRole, appendIntel, seatColor, selectVillageSkills, restoreVillageSkills, villageLineup,
-  nightPanel, recordNight, playNight } from "./roles.mjs?v=feign-9";
-import { roomTimings } from "./timings.mjs?v=feign-9";
+import { dealRoles, alive as active, factionOf, roleCard, roleName, revealedRole, appendIntel, seatColor, selectVillageSkills, restoreVillageSkills, villageLineup,
+  nightPanel, recordNight, playNight } from "./roles.mjs?v=feign-10";
+import { roomTimings } from "./timings.mjs?v=feign-10";
 
 const MIN = 5;
 const MAX = 16;
@@ -66,6 +66,7 @@ function begin(room, now) {
   const deck = dealRoles(room.players.length, room.villageSkills);
   delete room.nightVisitTotals;
   delete room.lastVoteCounts;
+  delete room.lastExile;
   room.matchLineup = {
     skills: deck.filter(p => p.faction === "light" && p.role !== "mad").map(p => p.role).sort(),
     mad: deck.filter(p => p.role === "mad").length,
@@ -75,7 +76,7 @@ function begin(room, now) {
     neutralRoles: deck.filter(p => p.faction === "neutral").map(p => p.role).sort()
   };
   room.players.forEach((p, i) => Object.assign(p, deck[i], { alive: true, intel: [] }));
-  Object.assign(room, { round: 1, morning: [], morningReports: {}, winner: null, couriers: [], actions: {}, kills: {}, votes: {},
+  Object.assign(room, { round: 1, morning: [], morningReports: {}, publicLog: [], privateLogs: {}, winner: null, couriers: [], actions: {}, kills: {}, votes: {},
     penalties: {}, concealed: {}, darkChat: [], events: [], messages: [] });
   log(room, "Đèn trong làng tắt dần. Đêm đầu tiên bắt đầu.");
   setPhase(room, "preparation", now);
@@ -95,6 +96,8 @@ function resolveNight(room, now) {
   }
   room.pendingNight = {
     reports,
+    visualLogs: result.visualLogs ?? {},
+    publicNightLogs: result.publicNightLogs ?? [],
     players: Object.fromEntries(result.players.map(p => [p.id, p])),
     events: result.events, originalEvents: room.events, penalties: result.penalties, concealed: result.concealed, morning: result.morning
   };
@@ -114,6 +117,11 @@ function finishNight(room, now) {
     room.concealed = result.concealed ?? {};
     room.morning = result.morning ?? [];
     room.morningReports = result.reports ?? {};
+    room.publicLog = [...(room.publicLog ?? []), ...(result.publicNightLogs ?? [])].slice(-18);
+    room.privateLogs ??= {};
+    for (const [uid, entries] of Object.entries(result.visualLogs ?? {})) {
+      if (entries?.length) room.privateLogs[uid] = [...(room.privateLogs[uid] ?? []), ...entries].slice(-16);
+    }
   }
   room.nightVisitTotals = {
     round: room.round,
@@ -143,9 +151,10 @@ function houseVoteCounts(counts) {
 
 function resolveVote(room, now) {
   room.morning = [];
+  delete room.lastExile;
   const alive = room.players.filter(active);
   const counts = countVotes(room, alive);
-  room.lastVoteCounts = { round: room.round, houses: houseVoteCounts(counts) };
+  room.lastVoteCounts = { round: room.round, houses: houseVoteCounts(counts), skip: counts.get("skip") ?? 0 };
   const majority = Math.floor(alive.length / 2) + 1;
   const playerVotes = [...counts].filter(([id]) => id !== "skip");
   const highest = playerVotes.length ? Math.max(...playerVotes.map(([, n]) => n)) : 0;
@@ -164,7 +173,35 @@ function resolveVote(room, now) {
         p.intel = [...p.intel.slice(-7), `Ngày ${room.round}: dự đoán đúng ${target.name}.`];
       }
     }
-    log(room, `Ngày ${room.round}: ${target.name} bị trục xuất với ${highest}/${majority} phiếu · ${revealedRole(target)}.`);
+    const seatIndex = room.players.indexOf(target);
+    const roleKey = target.hiddenRole ? "cleaned" : (target.framedAs ?? target.role);
+    const faction = target.hiddenRole ? "unknown" : (target.framedAs ? "dark" : factionOf(target));
+    const roleText = revealedRole(target);
+    room.lastExile = {
+      round: room.round,
+      target: target.id,
+      name: target.name,
+      seatIndex,
+      color: seatColor(seatIndex)[1],
+      role: roleText,
+      roleKey,
+      faction,
+      votes: highest,
+      majority
+    };
+    room.publicLog = [...(room.publicLog ?? []), {
+      round: room.round,
+      kind: "vote-exile",
+      targetId: target.id,
+      targetName: target.name,
+      targetColor: seatColor(seatIndex)[1],
+      roleKey,
+      roleName: roleText,
+      faction,
+      votes: highest,
+      majority
+    }].slice(-18);
+    log(room, `Ngày ${room.round}: ${target.name} bị trục xuất với ${highest}/${majority} phiếu · ${roleText}.`);
   } else {
     log(room, `Ngày ${room.round}: không ai đạt đủ ${majority} phiếu đa số — không có ai bị loại.`);
   }
@@ -213,8 +250,11 @@ function modify(room, p, input, now) {
       room.morning = [];
       room.morningReports = {};
       delete room.matchLineup;
+      delete room.lastExile;
+      delete room.lastVoteCounts;
+      delete room.nightVisitTotals;
       room.players = room.players.filter(present).map(({ id, token, name, lastChat }) => ({ id, token, name, lastChat, alive: true }));
-      Object.assign(room, { phase: "lobby", deadline: null, round: 0, events: [], messages: [], actions: {}, kills: {}, votes: {}, penalties: {}, concealed: {}, darkChat: [], winner: null, couriers: [] });
+      Object.assign(room, { phase: "lobby", deadline: null, round: 0, events: [], messages: [], publicLog: [], privateLogs: {}, actions: {}, kills: {}, votes: {}, penalties: {}, concealed: {}, darkChat: [], winner: null, couriers: [] });
       break;
     case "leave":
       if (inMatch) { p.left = true; p.alive = false; log(room, `${p.name} đã rời ván.`); }
@@ -258,26 +298,67 @@ function visibleVoteCounts(room) {
       (room.phase === "finished" && previous?.round === room.round)) return previous.houses;
 }
 
+function visibleSkipVotes(room) {
+  if (room.phase === "vote") return countVotes(room, room.players.filter(active)).get("skip") ?? 0;
+  const previous = room.lastVoteCounts;
+  if ((room.phase === "night" && previous?.round === room.round - 1) ||
+      (room.phase === "finished" && previous?.round === room.round)) return previous.skip ?? 0;
+}
+
+function visibleExile(room) {
+  const exile = room.lastExile;
+  if (!exile) return undefined;
+  if ((room.phase === "night" && exile.round === room.round - 1) ||
+      (room.phase === "finished" && exile.round === room.round)) return exile;
+}
+
+function playerWon(room, p) {
+  if (room.phase !== "finished" || !p.role || room.winner === "Hòa") return false;
+  if ((room.couriers ?? []).includes(p.name)) return true;
+  const f = factionOf(p);
+  return (room.winner === "Dân Làng" && f === "light") ||
+    (room.winner === "Kẻ Mạo Danh" && f === "dark");
+}
+
 function view(room, p, now, voteCounts = visibleVoteCounts(room)) {
   const finished = room.phase === "finished";
   const dark = factionOf(p) === "dark";
   const secretChat = room.phase === "night" && active(p) && dark;
   const voteMajority = room.phase === "vote" ? Math.floor(room.players.filter(active).length / 2) + 1 : undefined;
+  const ownFaction = p.role ? factionOf(p) : undefined;
+  const ownRoleKey = p.role ? (p.alive === false && p.role === "mad" ? "mad" : (p.cover ?? p.role)) : undefined;
   return {
     code: room.code, host: room.host, phase: room.phase, round: room.round, deadline: room.deadline,
-    phaseStartedAt: room.phaseStartedAt, voteCounts, voteMajority, morning: room.phase === "discussion" || finished ? room.morning : [],
+    phaseStartedAt: room.phaseStartedAt, voteCounts, skipVotes: visibleSkipVotes(room), voteMajority,
+    lastExile: visibleExile(room),
+    morning: room.phase === "discussion" || finished ? room.morning : [],
     voteEffects: room.phase === "vote" ? Object.keys(room.penalties).map(target => ({ kind: "provoker", target })) : [],
     lineup: room.phase !== "lobby" && room.matchLineup ? room.matchLineup : villageLineup(Math.max(MIN, room.players.filter(present).length), room.villageSkills),
     now, min: MIN, max: MAX, winner: room.winner, couriers: room.couriers,
-    events: room.events, messages: room.messages,
-    players: room.players.filter(other => finished || room.deadline || present(other)).map(other => ({
-      id: other.id, name: other.name, alive: active(other),
-      role: finished || (room.deadline && !active(other)) ? revealedRole(other) : undefined, left: !!other.left,
-      color: seatColor(room.players.indexOf(other))[1],
-      ally: dark && factionOf(other) === "dark" && other !== p
-    })),
+    events: room.events, publicLog: room.publicLog ?? [], messages: room.messages,
+    players: room.players.filter(other => finished || room.deadline || present(other)).map(other => {
+      const seatIndex = room.players.indexOf(other);
+      const revealed = finished || (room.deadline && !active(other));
+      return {
+        id: other.id, name: other.name, alive: active(other), seatIndex,
+        role: revealed ? revealedRole(other) : undefined,
+        roleKey: revealed ? (other.hiddenRole ? "cleaned" : (other.framedAs ?? other.role)) : undefined,
+        revealedFaction: revealed ? (other.hiddenRole ? "unknown" : (other.framedAs ? "dark" : factionOf(other))) : undefined,
+        trueRoleKey: finished ? other.role : undefined,
+        trueRoleName: finished && other.role ? roleName(other.role) : undefined,
+        trueFaction: finished && other.role ? factionOf(other) : undefined,
+        coverRoleKey: finished ? other.cover : undefined,
+        coverRoleName: finished && other.cover ? roleName(other.cover) : undefined,
+        left: !!other.left,
+        color: seatColor(seatIndex)[1],
+        ally: dark && factionOf(other) === "dark" && other !== p
+      };
+    }),
     me: {
-      id: p.id, alive: active(p), role: roleCard(p), intel: p.intel ?? [],
+      id: p.id, alive: active(p), role: roleCard(p), roleKey: ownRoleKey, factionKey: ownFaction,
+      won: finished ? playerWon(room, p) : undefined,
+      intel: p.intel ?? [],
+      privateLog: room.privateLogs?.[p.id] ?? [],
       canAct: active(p) && room.phase === "vote",
       selected: room.votes[p.id] ?? null,
       canChat: !room.deadline || (active(p) && !["preparation", "night", "replay"].includes(room.phase)) || secretChat,

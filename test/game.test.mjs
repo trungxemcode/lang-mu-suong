@@ -276,3 +276,78 @@ test("majority threshold is required to banish and eliminated players reveal the
   assert.equal(deadPublic.alive, false);
   assert.ok(deadPublic.role && deadPublic.role !== "Không rõ");
 });
+
+test("skipVotes, lastExile, roleKey, privateLog, publicLog and endgame true roles work across 5-16 players", async () => {
+  const { createDemo } = await import("../docs/demo.mjs");
+  for (const count of [5, 12, 16]) {
+    let latest;
+    const demo = createDemo(s => { latest = s; }, { playerCount: count, startInLobby: true });
+    demo.render();
+    assert.equal(latest.phase, "lobby");
+    assert.equal(latest.players.length, count);
+    demo.setPlayerCount(count === 16 ? 5 : 16);
+    assert.equal(latest.players.length, count === 16 ? 5 : 16);
+    demo.setPlayerCount(count);
+    assert.equal(latest.players.length, count);
+    demo.send("start", {});
+    assert.equal(latest.phase, "preparation");
+    assert.equal(latest.players.length, count);
+    assert.ok(latest.me.roleKey);
+    assert.ok(latest.players.every(p => !p.role && !p.trueRoleKey));
+    demo.step(); // night
+    assert.equal(latest.phase, "night");
+    demo.step(); // replay
+    assert.equal(latest.phase, "replay");
+    assert.equal(latest.me.privateLog.length, 0);
+    demo.step(); // discussion
+    assert.equal(latest.phase, "discussion");
+    demo.step(); // vote
+    assert.equal(latest.phase, "vote");
+    demo.send("vote", { target: "skip", round: latest.round });
+    assert.ok(latest.skipVotes >= 1);
+    assert.equal(latest.voteCounts.skip, undefined);
+    demo.stop();
+  }
+});
+
+test("lastExile and finished view expose accurate exile metadata and true roles without active leaks", () => {
+  let now = 100_000;
+  let room = wire(createRoom("ABC234", "host", "An", now, "salt", "proof"));
+  const send = (uid, action, data = {}) => {
+    room.commands = { [uid]: { id: uid + "-" + now, action, proof: "proof", sent: now, ...data } };
+    room = wire(nextRoom(room, now));
+  };
+  for (const id of ["b", "c", "d", "e"]) send(id, "join", { name: id });
+  send("host", "start");
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now)); // night
+  const darkId = room.core.players.find(p => p.faction === "dark").id;
+  for (const p of room.core.players) {
+    if (room.private[p.id].view.night?.skill) send(p.id, "night", { target: "skill-skip", round: 1 });
+    if (room.private[p.id].view.night?.kill) send(p.id, "night", { target: "kill-skip", round: 1 });
+  }
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now)); // replay
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now)); // discussion
+  now = room.public.deadline;
+  room = wire(nextRoom(room, now)); // vote
+  for (const p of room.core.players) {
+    send(p.id, "vote", { target: p.id === darkId ? "skip" : darkId, round: 1 });
+  }
+  assert.equal(room.public.phase, "finished");
+  assert.equal(room.public.lastExile.target, darkId);
+  assert.equal(room.public.lastExile.votes, 4);
+  assert.equal(room.public.skipVotes, 1);
+  assert.equal(room.public.voteCounts.skip, undefined);
+  assert.ok(room.public.publicLog.some(entry => entry.kind === "vote-exile" && entry.targetId === darkId));
+  for (const p of room.core.players) {
+    const publicPlayer = room.public.players.find(other => other.id === p.id);
+    assert.equal(publicPlayer.trueRoleKey, p.role);
+    assert.equal(publicPlayer.trueFaction, p.faction);
+    if (p.role === "mad") assert.equal(publicPlayer.coverRoleKey, p.cover);
+  }
+  const lightPlayer = room.core.players.find(p => p.faction === "light");
+  assert.equal(room.private[lightPlayer.id].view.won, true);
+  assert.equal(room.private[darkId].view.won, false);
+});

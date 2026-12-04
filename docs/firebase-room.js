@@ -163,8 +163,9 @@ function makeClient(sdk, db, uid, admin) {
         const allies = new Set(personal.allies ?? []);
         callbacks.state({
           ...publicState, now: now(), events: publicState.events ?? [], couriers: publicState.couriers ?? [],
+          publicLog: publicState.publicLog ?? [],
           messages: publicState.messages ?? [], players: (publicState.players ?? []).map(p => ({ ...p, ally: allies.has(p.id) })),
-          me: { ...personal, intel: personal.intel ?? [] }
+          me: { ...personal, intel: personal.intel ?? [], privateLog: personal.privateLog ?? [] }
         });
       }
     };
@@ -207,7 +208,7 @@ function makeClient(sdk, db, uid, admin) {
   }
 
   async function coordinate(code, callbacks) {
-    const { nextRoom } = await import("./game.mjs?v=feign-9");
+    const { nextRoom } = await import("./game.mjs?v=feign-10");
     const roomRef = path(code);
     const presenceRef = path(code, "/presence");
     let disposed = false;

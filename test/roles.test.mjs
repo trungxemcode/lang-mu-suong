@@ -372,3 +372,30 @@ test("Insane reveals straight as Insane when eliminated, respecting Cleaner and 
   assert.equal(roleCard({ role: "mad", cover: "police", faction: "light", alive: true })[0], "Cảnh Sát");
   assert.equal(roleCard({ role: "mad", cover: "police", faction: "light", alive: false })[0], "Người Điên");
 });
+
+test("playNight emits structured private visualLogs and publicNightLogs matching real outcomes", () => {
+  const doc = person("doc", "doctor");
+  const inv = person("inv", "investigator");
+  const dark = person("dark", "cleaner", "dark");
+  const v1 = person("v1", "tracker");
+  const v2 = person("v2", "lookout");
+  const room = match([doc, inv, dark, v1, v2]);
+  assert.ok(recordNight(room, doc, "skill-v1"));
+  assert.ok(recordNight(room, inv, "skill-v2"));
+  assert.ok(recordNight(room, dark, "skill-v2"));
+  assert.ok(recordNight(room, dark, "kill-v2")); // lone dark can combine
+  const room2 = match([doc, inv, dark, v1, v2]);
+  assert.ok(recordNight(room2, doc, "skill-v1"));
+  assert.ok(recordNight(room2, inv, "skill-v2"));
+  assert.ok(recordNight(room2, dark, "kill-v1")); // saved by doc!
+  playNight(room2, () => {});
+  assert.equal(v1.alive, true);
+  assert.equal(room2.visualLogs[doc.id].some(e => e.kind === "heal" && e.outcome === "ok"), true);
+  assert.equal(room2.visualLogs[inv.id].some(e => e.kind === "investigator" && e.cards?.length === 2 && e.outcome === "ok"), true);
+  assert.equal(room2.visualLogs[dark.id].some(e => e.kind === "strike" && e.outcome === "fail"), true);
+  assert.equal(room2.publicNightLogs.some(e => e.kind === "heal" && e.targetId === v1.id), true);
+
+  playNight(room, () => {});
+  assert.equal(v2.alive, false);
+  assert.equal(room.publicNightLogs.some(e => e.kind === "night-death" && e.roleKey === "cleaned"), true);
+});
