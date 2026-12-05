@@ -1,4 +1,4 @@
-import { roleIconSvg, hudIconSvg } from "./feign-art.js?v=feign-11";
+import { roleIconSvg, hudIconSvg } from "./feign-art.js?v=feign-12";
 
 const svgNS = "http://www.w3.org/2000/svg";
 const replayDefault = 9000;
@@ -81,7 +81,7 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       const labelEl = soundButton.querySelector(".hud-btn-label");
       if (iconEl) iconEl.innerHTML = hudIconSvg(soundOn ? "sound-on" : "sound-off");
       if (labelEl) labelEl.textContent = soundOn ? "Âm: bật" : "Âm: tắt";
-      if (!iconEl && !labelEl) soundButton.textContent = soundOn ? "Âm: bật" : "Âm: tắt";
+      if (!iconEl && !labelEl) soundButton.innerHTML = hudIconSvg(soundOn ? "sound-on" : "sound-off");
     };
     syncSoundBtn();
     soundButton.addEventListener("click", async () => {
@@ -243,13 +243,13 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
     const facing = flipX ? " scale(-1,1)" : "";
     sprite.setAttribute("transform", "translate(0,-6)" + facing);
     sprite.innerHTML =
-      '<ellipse cx="0" cy="14" rx="9.5" ry="2.8" fill="#0f172a55"/>' +
-      '<ellipse cx="-4.5" cy="11" rx="3.4" ry="2.6" fill="' + color + '" stroke="#26201c" stroke-width="1.8"/>' +
-      '<ellipse cx="4.5" cy="11" rx="3.4" ry="2.6" fill="' + color + '" stroke="#26201c" stroke-width="1.8"/>' +
-      '<rect x="-9" y="-12" width="18" height="24" rx="9" fill="' + color + '" stroke="#26201c" stroke-width="2.2"/>' +
-      '<circle class="character-eyes" cx="2" cy="-3.5" r="1.6" fill="#26201c"/>' +
-      '<circle class="character-eyes" cx="6.2" cy="-3.5" r="1.5" fill="#26201c"/>' +
-      '<circle class="character-lantern" cx="12.5" cy="2" r="3" fill="#fde047" stroke="#26201c" stroke-width="1.4"/>';
+      '<ellipse cx="0" cy="14.5" rx="10" ry="3" fill="rgba(16,24,18,0.28)"/>' +
+      '<ellipse cx="-4.2" cy="11.5" rx="3.4" ry="2.2" fill="#232832"/>' +
+      '<ellipse cx="4.2" cy="11.5" rx="3.4" ry="2.2" fill="#232832"/>' +
+      '<path d="M-9.5 -2c0-7.5 4.2-11.5 9.5-11.5s9.5 4 9.5 11.5v8.5c0 4.5-3.5 6.8-9.5 6.8s-9.5-2.3-9.5-6.8z" fill="' + color + '" stroke="#181e28" stroke-width="2"/>' +
+      '<ellipse class="character-eyes" cx="1.8" cy="-4.5" rx="1.5" ry="2.2" fill="#171d27"/>' +
+      '<ellipse class="character-eyes" cx="5.8" cy="-4.5" rx="1.4" ry="2.1" fill="#171d27"/>' +
+      '<circle class="character-lantern" cx="12" cy="1" r="3" fill="#fde047" stroke="#181e28" stroke-width="1.3"/>';
     actor.append(sprite);
     return actor;
   }

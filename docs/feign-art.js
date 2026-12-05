@@ -1,319 +1,442 @@
-const INK = "#26201c";
+// 1-to-1 Feign Cartoon 2.5D Vector Art & HUD Icons ("Làng Mù Sương")
 
-const roleArt = {
-  doctor: `
-    <rect x="7" y="14" width="34" height="24" rx="5" fill="#f8fafc" stroke="${INK}" stroke-width="2.6"/>
-    <path d="M18 14V10a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M24 19v14M17 26h14" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
-  `,
-  mad: `
-    <ellipse cx="24" cy="25" rx="16" ry="15" fill="#fef3c7" stroke="${INK}" stroke-width="2.6"/>
-    <circle cx="17" cy="21" r="5.5" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
-    <circle cx="31" cy="20" r="6.2" fill="#fff" stroke="${INK}" stroke-width="2.2"/>
-    <circle cx="15.5" cy="22.5" r="2.2" fill="${INK}"/>
-    <circle cx="33" cy="18.5" r="2.5" fill="${INK}"/>
-    <path d="M16 32c3 3.5 13 3.5 16 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M22 33.5c0 4 5 4 5 0" fill="#fb7185" stroke="${INK}" stroke-width="1.8"/>
-  `,
-  police: `
-    <path d="M24 6l14 6v12c0 10-6.5 15.5-14 18-7.5-2.5-14-8-14-18V12Z" fill="#3b82f6" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M24 11l9.5 4v8.5c0 6.8-4.2 10.7-9.5 12.7-5.3-2-9.5-5.9-9.5-12.7V15Z" fill="#93c5fd" stroke="${INK}" stroke-width="1.8"/>
-    <polygon points="24,15 26.2,19.8 31.4,20.3 27.4,23.8 28.6,28.8 24,26.1 19.4,28.8 20.6,23.8 16.6,20.3 21.8,19.8" fill="#fde047" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
-  `,
-  lookout: `
-    <path d="M5 24c5.5-9.5 12-13.5 19-13.5S37.5 14.5 43 24c-5.5 9.5-12 13.5-19 13.5S10.5 33.5 5 24Z" fill="#fff" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
-    <circle cx="24" cy="24" r="8.2" fill="#06b6d4" stroke="${INK}" stroke-width="2.2"/>
-    <circle cx="24" cy="24" r="3.8" fill="${INK}"/>
-    <circle cx="27" cy="21" r="2.1" fill="#fff"/>
-  `,
-  investigator: `
-    <rect x="6" y="14" width="36" height="25" rx="6" fill="#475569" stroke="${INK}" stroke-width="2.6"/>
-    <path d="M16 14l2.8-5h10.4l2.8 5" fill="#64748b" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
-    <circle cx="24" cy="26.5" r="8.5" fill="#bae6fd" stroke="${INK}" stroke-width="2.5"/>
-    <circle cx="24" cy="26.5" r="4.2" fill="#0284c7" stroke="${INK}" stroke-width="1.8"/>
-    <circle cx="35.5" cy="19.5" r="2.2" fill="#fde047"/>
-  `,
-  tracker: `
-    <g transform="rotate(-14 16 26)">
-      <ellipse cx="15" cy="24" rx="5.2" ry="7.8" fill="#14b8a6" stroke="${INK}" stroke-width="2.4"/>
-      <ellipse cx="16" cy="36" rx="4" ry="4.2" fill="#14b8a6" stroke="${INK}" stroke-width="2.4"/>
-    </g>
-    <g transform="rotate(12 32 22)">
-      <ellipse cx="32" cy="16" rx="5.2" ry="7.8" fill="#2dd4bf" stroke="${INK}" stroke-width="2.4"/>
-      <ellipse cx="31" cy="28" rx="4" ry="4.2" fill="#2dd4bf" stroke="${INK}" stroke-width="2.4"/>
-    </g>
-  `,
-  trapper: `
-    <ellipse cx="24" cy="30" rx="16.5" ry="9" fill="#94a3b8" stroke="${INK}" stroke-width="2.6"/>
-    <path d="M10 28l4.5-9 4.5 7 5-8 5 8 4.5-7L38 28" fill="#e2e8f0" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
-    <circle cx="24" cy="30" r="4.5" fill="#f97316" stroke="${INK}" stroke-width="2.2"/>
-  `,
-  snitch: `
-    <path d="M10 26c0-4 3-7 7-7h12l7-5v24l-7-5H17c-4 0-7-3-7-7Z" fill="#fde047" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
-    <circle cx="19" cy="26" r="3" fill="#fff" stroke="${INK}" stroke-width="1.8"/>
-    <path d="M39 18l4-3M40 26h5M39 34l4 3" stroke="#f97316" stroke-width="2.6" stroke-linecap="round"/>
-  `,
-  provoker: `
-    <path d="M8 21h9l15-9v24l-15-9H8z" fill="#fb923c" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M12 27l2.5 10h4.5l-2-10" fill="#fed7aa" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M36 18c3.5 3.2 3.5 8.8 0 12M40 14c5 5 5 15 0 20" fill="none" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>
-  `,
-  cleaner: `
-    <path d="M34 8L20 26" stroke="#b45309" stroke-width="4.2" stroke-linecap="round"/>
-    <path d="M15 24l10 8-8 10c-4-1.5-8-5-10-9z" fill="#fde047" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
-    <path d="M13 31l3 5M17 34l2.5 4" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
-    <path d="M35 24l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z" fill="#e2e8f0" stroke="${INK}" stroke-width="1.6"/>
-  `,
-  blamer: `
-    <path d="M10 17c4-4 24-4 28 0v8c0 9-6 15-14 17-8-2-14-8-14-17Z" fill="#f43f5e" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M15 21l5 2M33 21l-5 2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M15 29c2.5-2.5 6-2 9 0 3-2 6.5-2.5 9 0-2 5-5.5 8-9 8s-7-3-9-8Z" fill="#1e1b18" stroke="${INK}" stroke-width="1.8"/>
-  `,
-  survivor: `
-    <path d="M24 7l15 6.5v12c0 9.5-6.2 15.2-15 17.5-8.8-2.3-15-8-15-17.5v-12Z" fill="#0ea5e9" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M24 7v36M9 21h30" stroke="#bae6fd" stroke-width="2.6"/>
-    <path d="M24 7l15 6.5v12c0 9.5-6.2 15.2-15 17.5-8.8-2.3-15-8-15-17.5v-12Z" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
-  `,
-  serial: `
-    <path d="M37 9c-3 10-9 17-16 21l-5-5c4-7 11-13 21-16Z" fill="#e2e8f0" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M14 23l11 11M11 37l6-6" stroke="#b45309" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="35" cy="27" r="3" fill="#ef4444"/>
-    <path d="M35 23c2 2.5 3 4 0 6.5-3-2.5-2-4 0-6.5Z" fill="#ef4444"/>
-  `,
-  thief: `
-    <circle cx="16" cy="24" r="8" fill="none" stroke="#eab308" stroke-width="3.6"/>
-    <circle cx="16" cy="24" r="8" fill="none" stroke="${INK}" stroke-width="1.5"/>
-    <path d="M23 24h18v6M34 24v5" fill="none" stroke="#eab308" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M24 24h17" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
-  `,
-  sorcerer: `
-    <rect x="9" y="10" width="26" height="30" rx="4" fill="#6366f1" stroke="${INK}" stroke-width="2.6"/>
-    <path d="M14 10v30" stroke="#a5b4fc" stroke-width="2.5"/>
-    <polygon points="27,13 19,26 25,26 22,37 33,22 26,22" fill="#fde047" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
-  `,
-  haunter: `
-    <rect x="17" y="21" width="14" height="20" rx="3" fill="#f3e8ff" stroke="${INK}" stroke-width="2.5"/>
-    <path d="M24 7c4.5 5 5 9 0 12.5-5-3.5-4.5-7.5 0-12.5Z" fill="#c084fc" stroke="${INK}" stroke-width="2"/>
-    <circle cx="24" cy="14" r="2" fill="#fde047"/>
-    <path d="M17 28c3 2 5-1 7 1s4-1 7 0" fill="none" stroke="#c084fc" stroke-width="2"/>
-  `,
-  cleaned: `
-    <circle cx="24" cy="24" r="16" fill="#fef08a" stroke="${INK}" stroke-width="2.6"/>
-    <path d="M19 18.5c0-3 2.3-5 5.2-5 3 0 5.3 1.8 5.3 4.5 0 2.7-2.2 3.8-4.5 5-1 .6-1.2 1.2-1.2 2.5" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>
-    <circle cx="23.8" cy="32.5" r="2.2" fill="${INK}"/>
-  `,
-  strike: `
-    <circle cx="24" cy="20" r="11" fill="#f8fafc" stroke="${INK}" stroke-width="2.5"/>
-    <rect x="18" y="27" width="12" height="7" rx="2" fill="#f8fafc" stroke="${INK}" stroke-width="2.4"/>
-    <circle cx="19.5" cy="20" r="2.6" fill="${INK}"/>
-    <circle cx="28.5" cy="20" r="2.6" fill="${INK}"/>
-    <path d="M10 38l28-10M10 28l28 10" stroke="#ef4444" stroke-width="3.4" stroke-linecap="round"/>
-  `,
-  heal: `
-    <circle cx="24" cy="24" r="16" fill="#dcfce7" stroke="${INK}" stroke-width="2.6"/>
-    <path d="M24 14v20M14 24h20" stroke="#16a34a" stroke-width="5.5" stroke-linecap="round"/>
-  `,
-  blocked: `
-    <path d="M16 21v-5a8 8 0 0 1 16 0v5" fill="none" stroke="${INK}" stroke-width="4.2" stroke-linecap="round"/>
-    <rect x="11" y="21" width="26" height="19" rx="5" fill="#60a5fa" stroke="${INK}" stroke-width="2.6"/>
-    <circle cx="24" cy="30" r="3" fill="${INK}"/>
-  `,
-  caught: `
-    <ellipse cx="24" cy="28" rx="15" ry="9" fill="#fb923c" stroke="${INK}" stroke-width="2.6"/>
-    <path d="M11 26l4-8 4 6 5-7 5 7 4-6 4 8" fill="#fed7aa" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
-  `,
-  visitor: `
-    <path d="M16 14h16l3 18H13Z" fill="#fde047" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M20 14v-4h8v4" fill="none" stroke="${INK}" stroke-width="2.5"/>
-  `,
-  transfer: `
-    <path d="M12 18h20l-5-5M36 30H16l5 5" fill="none" stroke="#a855f7" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-  `,
-  village: `
-    <path d="M10 23l14-12 14 12v15H10Z" fill="#fde68a" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
-    <rect x="20" y="27" width="8" height="11" rx="2" fill="#92400e" stroke="${INK}" stroke-width="2"/>
-  `
-};
-roleArt.keeper = roleArt.doctor;
-roleArt.courier = roleArt.snitch;
-roleArt.shade = roleArt.strike;
-roleArt.serial = roleArt.serial;
-roleArt["night-death"] = roleArt.strike;
-roleArt["vote-exile"] = roleArt.strike;
-
-export function roleIconSvg(roleKey, className = "role-svg") {
-  const body = roleArt[roleKey] ?? roleArt.cleaned;
-  return `<svg class="${className}" viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
+function escapeAttr(value) {
+  return String(value ?? "").replaceAll('"', "&quot;");
 }
 
-const hudArt = {
-  sun: `
-    <circle cx="16" cy="16" r="6.5" fill="#fde047" stroke="${INK}" stroke-width="2.2"/>
-    <path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.8 6.8l2.8 2.8M22.4 22.4l2.8 2.8M25.2 6.8l-2.8 2.8M9.6 22.4l-2.8 2.8" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
-  `,
-  moon: `
-    <path d="M21 6.5a10.5 10.5 0 1 0 5.5 18.6A9 9 0 0 1 21 6.5Z" fill="#fef08a" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
-    <circle cx="24" cy="9" r="1.5" fill="#fff"/>
-  `,
-  hourglass: `
-    <path d="M9 5h14M9 27h14M11 5c0 6.5 5 8.5 5 11s-5 4.5-5 11M21 5c0 6.5-5 8.5-5 11s5 4.5 5 11" fill="#fde68a" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-  `,
-  podium: `
-    <path d="M8 14h16l-2 13H10Z" fill="#fb923c" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M6 14h20M14 9v5M18 9v5" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
-  `,
-  skull: `
-    <circle cx="16" cy="14" r="8.5" fill="#f8fafc" stroke="${INK}" stroke-width="2.2"/>
-    <rect x="11.5" y="19.5" width="9" height="5.5" rx="2" fill="#f8fafc" stroke="${INK}" stroke-width="2"/>
-    <circle cx="13" cy="14" r="2" fill="${INK}"/>
-    <circle cx="19" cy="14" r="2" fill="${INK}"/>
-  `,
-  crown: `
-    <path d="M5 23l3-12 8 6 8-6 3 12Z" fill="#fde047" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
-  `,
-  check: `
-    <circle cx="16" cy="16" r="12" fill="#22c55e" stroke="${INK}" stroke-width="2.2"/>
-    <path d="M10.5 16.5l3.8 3.8 7.4-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  `,
-  cross: `
-    <circle cx="16" cy="16" r="12" fill="#ef4444" stroke="${INK}" stroke-width="2.2"/>
-    <path d="M11.5 11.5l9 9M20.5 11.5l-9 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-  `,
-  question: `
-    <circle cx="16" cy="16" r="12" fill="#facc15" stroke="${INK}" stroke-width="2.2"/>
-    <path d="M13.2 12.6c0-1.8 1.4-3 3-3 1.7 0 3 1 3 2.6 0 1.6-1.4 2.2-2.7 3-.6.4-.8.8-.8 1.6" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
-    <circle cx="15.7" cy="21" r="1.5" fill="${INK}"/>
-  `,
-  arrow: `
-    <path d="M5 16h18M17 10l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  `,
-  "sound-on": `
-    <path d="M5 12h5l7-6v20l-7-6H5Z" fill="#26201c" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M21 11c2.4 2.8 2.4 7.2 0 10M24.5 7.5c4.2 4.8 4.2 12.2 0 17" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
-  `,
-  "sound-off": `
-    <path d="M5 12h5l7-6v20l-7-6H5Z" fill="#64748b" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M21 12l7 8M28 12l-7 8" fill="none" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>
-  `,
-  chat: `
-    <path d="M5 7h22a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H14l-6 4v-4H5a3 3 0 0 1-3-3V10a3 3 0 0 1 3-3Z" fill="#fff" stroke="${INK}" stroke-width="2.3" stroke-linejoin="round"/>
-    <circle cx="11" cy="16" r="1.8" fill="${INK}"/><circle cx="16" cy="16" r="1.8" fill="${INK}"/><circle cx="21" cy="16" r="1.8" fill="${INK}"/>
-  `,
-  step: `
-    <polygon points="5,7 16,16 5,25" fill="#26201c" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
-    <polygon points="16,7 27,16 16,25" fill="#26201c" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
-  `,
-  leave: `
-    <path d="M14 5H7a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h7" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M12 16h14M21 10l6 6-6 6" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  `,
-  "card-back": `
-    <rect x="3" y="3" width="26" height="26" rx="6" fill="#283655" stroke="${INK}" stroke-width="2.2"/>
-    <rect x="6.5" y="6.5" width="19" height="19" rx="3.5" fill="none" stroke="#ffce6d" stroke-width="1.8" stroke-dasharray="3 2"/>
-    <path d="M13 13.2c0-1.9 1.4-3.1 3.1-3.1 1.7 0 3 1.1 3 2.7 0 1.6-1.4 2.3-2.6 3-.6.4-.8.8-.8 1.6" fill="none" stroke="#ffce6d" stroke-width="2.4" stroke-linecap="round"/>
-    <circle cx="15.8" cy="21.4" r="1.5" fill="#ffce6d"/>
-  `
-};
-
-export function hudIconSvg(kind, className = "hud-svg") {
-  const body = hudArt[kind] ?? hudArt.sun;
-  return `<svg class="${className}" viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
+function shadeHex(hex, amount) {
+  const clean = String(hex || "#8ec07c").replace("#", "");
+  if (clean.length !== 6) return hex;
+  const num = parseInt(clean, 16);
+  const clamp = (v) => Math.max(0, Math.min(255, v));
+  const r = clamp(((num >> 16) & 255) + amount);
+  const g = clamp(((num >> 8) & 255) + amount);
+  const b = clamp((num & 255) + amount);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
 
-const accessories = [
-  "",
-  `<path d="M14 14c2-4 14-5 19-1 2 2 1 5-2 5H15c-2 0-2-2-1-4Z" fill="#1e293b" stroke="${INK}" stroke-width="2"/>`,
-  `<path d="M16 14l4 3 4-3-1 5h-6Z" fill="#f472b6" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`,
-  `<rect x="13" y="21" width="7" height="5" rx="2" fill="none" stroke="${INK}" stroke-width="1.8"/><rect x="22" y="21" width="7" height="5" rx="2" fill="none" stroke="${INK}" stroke-width="1.8"/><path d="M20 23h2" stroke="${INK}" stroke-width="1.8"/>`,
-  `<path d="M22 13V7M22 9c3-3 6-2 6 1-2 1-4 1-6-1Z" fill="#4ade80" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>`,
-  `<path d="M12 18c4-3 16-3 20 0v3H12Z" fill="#ef4444" stroke="${INK}" stroke-width="1.8"/>`,
-  `<path d="M13 15c2-6 14-6 16 0Z" fill="#fbbf24" stroke="${INK}" stroke-width="2"/>`,
-  `<path d="M15 15l7-8 7 8Z" fill="#8b5cf6" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`
-];
+// Crisp black-ink Feign role icons on light badges / dark silhouettes on pastel rows
+export function roleIconSvg(roleKey, options = {}) {
+  const stroke = options.stroke || "#181d26";
+  const accent = options.accent || "#ffffff";
+  const key = String(roleKey || "unknown");
+  const sw = options.strokeWidth || "3";
 
-export function beanSpriteSvg(color = "#ef4444", { dead = false, seatIndex = 0, className = "bean-svg" } = {}) {
-  const hat = dead ? "" : accessories[seatIndex % accessories.length];
+  const wrap = (inner) =>
+    `<svg viewBox="0 0 64 64" class="role-icon-svg" aria-hidden="true">${inner}</svg>`;
+
+  switch (key) {
+    case "doctor":
+      return wrap(`
+        <rect x="24" y="10" width="16" height="44" rx="5" fill="${accent}" stroke="${stroke}" stroke-width="${sw}"/>
+        <rect x="10" y="24" width="44" height="16" rx="5" fill="${accent}" stroke="${stroke}" stroke-width="${sw}"/>
+        <rect x="26" y="12" width="12" height="40" rx="3" fill="${stroke}" opacity="0.1"/>
+      `);
+    case "police":
+      return wrap(`
+        <path d="M12 28c6-12 34-12 40 0l-4 10H16z" fill="${stroke}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M10 38c14 6 30 6 44 0l-5 8c-12 4-22 4-34 0z" fill="${accent}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+        <circle cx="32" cy="27" r="4.5" fill="#f7c948" stroke="${stroke}" stroke-width="2"/>
+      `);
+    case "lookout":
+      return wrap(`
+        <path d="M12 24h14l6 6h20v16H36l-4-6h-6l-4 6H12z" fill="${accent}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+        <circle cx="20" cy="34" r="6" fill="none" stroke="${stroke}" stroke-width="${sw}"/>
+        <circle cx="44" cy="34" r="6" fill="none" stroke="${stroke}" stroke-width="${sw}"/>
+        <path d="M26 30h12" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"/>
+      `);
+    case "investigator":
+      return wrap(`
+        <circle cx="27" cy="27" r="14" fill="${accent}" stroke="${stroke}" stroke-width="4"/>
+        <circle cx="27" cy="27" r="8" fill="#dbeafe" stroke="${stroke}" stroke-width="2"/>
+        <path d="M37 37l15 15" stroke="${stroke}" stroke-width="6.5" stroke-linecap="round"/>
+      `);
+    case "tracker":
+      return wrap(`
+        <ellipse cx="26" cy="40" rx="9" ry="12" transform="rotate(-14 26 40)" fill="${stroke}"/>
+        <ellipse cx="42" cy="24" rx="8" ry="10" transform="rotate(14 42 24)" fill="${stroke}"/>
+        <circle cx="18" cy="26" r="4" fill="${stroke}"/>
+        <circle cx="35" cy="14" r="3.5" fill="${stroke}"/>
+        <circle cx="51" cy="34" r="3.5" fill="${stroke}"/>
+      `);
+    case "trapper":
+      return wrap(`
+        <path d="M10 40c4-14 40-14 44 0" fill="none" stroke="${stroke}" stroke-width="4" stroke-linecap="round"/>
+        <path d="M14 40l4-10 6 10 8-12 8 12 6-10 4 10" fill="${accent}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round"/>
+        <rect x="12" y="40" width="40" height="8" rx="4" fill="${stroke}"/>
+      `);
+    case "provoker":
+      return wrap(`
+        <path d="M16 44c0-10 6-18 16-26l4 10 10-6c4 10 2 22-8 28-8 5-22 4-22-6z" fill="${accent}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+        <path d="M28 44c0-6 4-10 8-13 3 4 4 9 0 14-3 3-8 2-8-1z" fill="${stroke}"/>
+      `);
+    case "snitch":
+      return wrap(`
+        <path d="M8 32c8-12 40-12 48 0-8 12-40 12-48 0z" fill="${accent}" stroke="${stroke}" stroke-width="3.5" stroke-linejoin="round"/>
+        <circle cx="32" cy="32" r="8" fill="${stroke}"/>
+        <circle cx="34.5" cy="29.5" r="2.5" fill="${accent}"/>
+      `);
+    case "mad":
+      return wrap(`
+        <circle cx="21" cy="34" r="11" fill="#ffffff" stroke="${stroke}" stroke-width="3.2"/>
+        <circle cx="43" cy="29" r="12" fill="#ffffff" stroke="${stroke}" stroke-width="3.2"/>
+        <circle cx="24" cy="31" r="4.5" fill="${stroke}"/>
+        <circle cx="39" cy="34" r="5" fill="${stroke}"/>
+      `);
+    case "cleaner":
+      return wrap(`
+        <path d="M40 10L24 38" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M16 34l16 8-6 14-18-6z" fill="${accent}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+        <path d="M14 48l6-7M20 51l5-8" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/>
+      `);
+    case "blamer":
+      return wrap(`
+        <path d="M14 34h20l8-10 4 4-8 10 8 8-6 4-10-8H14z" fill="${accent}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+        <circle cx="48" cy="18" r="5" fill="#e13b3b" stroke="${stroke}" stroke-width="2"/>
+      `);
+    case "thief":
+      return wrap(`
+        <path d="M10 26c10-6 34-6 44 0l-3 14c-8 4-14 0-19-5-5 5-11 9-19 5z" fill="${stroke}"/>
+        <ellipse cx="22" cy="32" rx="5" ry="3.2" fill="${accent}"/>
+        <ellipse cx="42" cy="32" rx="5" ry="3.2" fill="${accent}"/>
+      `);
+    case "survivor":
+      return wrap(`
+        <path d="M32 10l20 8v14c0 12-9 19-20 23-11-4-20-11-20-23V18z" fill="${accent}" stroke="${stroke}" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M23 32l6 6 12-13" fill="none" stroke="${stroke}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      `);
+    case "serial":
+      return wrap(`
+        <path d="M46 12L22 36l6 6 24-24z" fill="${accent}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+        <path d="M22 36l-9 9 5 5 9-9" fill="${stroke}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M16 50c3-2 6 1 5 4" fill="#e13b3b"/>
+      `);
+    case "sorcerer":
+      return wrap(`
+        <path d="M32 8l9 24H23z" fill="${stroke}"/>
+        <ellipse cx="32" cy="34" rx="22" ry="6" fill="${stroke}"/>
+        <path d="M32 16l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#f7c948"/>
+        <circle cx="24" cy="48" r="3" fill="${stroke}"/>
+        <circle cx="40" cy="46" r="2.5" fill="${stroke}"/>
+      `);
+    case "haunter":
+      return wrap(`
+        <path d="M18 50V28a14 14 0 0 1 28 0v22l-7-5-7 5-7-5z" fill="${accent}" stroke="${stroke}" stroke-width="3.2" stroke-linejoin="round"/>
+        <circle cx="26" cy="28" r="3.2" fill="${stroke}"/>
+        <circle cx="38" cy="28" r="3.2" fill="${stroke}"/>
+        <ellipse cx="32" cy="37" rx="3" ry="4" fill="${stroke}"/>
+      `);
+    case "catapult":
+      return wrap(`
+        <rect x="14" y="46" width="36" height="6" rx="3" fill="${stroke}"/>
+        <path d="M20 46c14-4 10-10 24-12-14-3-10-9-24-11 14-3 10-8 24-9" fill="none" stroke="${stroke}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M14 14h36" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"/>
+      `);
+    default:
+      return wrap(`
+        <circle cx="32" cy="32" r="20" fill="${accent}" stroke="${stroke}" stroke-width="${sw}"/>
+        <path d="M24 25c0-5 4-8 8-8 5 0 8 3 8 7 0 4-4 5-6 8-1 1-1 3-1 4" fill="none" stroke="${stroke}" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="33" cy="45" r="2.8" fill="${stroke}"/>
+      `);
+  }
+}
+
+export function hudIconSvg(name) {
+  switch (name) {
+    case "moon":
+      return `<svg viewBox="0 0 44 44" aria-hidden="true">
+        <path d="M25 8a13 13 0 1 0 11 20 11 11 0 0 1-11-20z" fill="#ffffff" stroke="#182230" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M31 11l1.4 3.4 3.6.3-2.8 2.3.9 3.5-3.1-1.9-3.1 1.9.9-3.5-2.8-2.3 3.6-.3z" fill="#ffffff"/>
+        <circle cx="37" cy="22" r="1.6" fill="#ffffff"/>
+      </svg>`;
+    case "sun":
+      return `<svg viewBox="0 0 44 44" aria-hidden="true">
+        <circle cx="22" cy="22" r="8.5" fill="#ffe156" stroke="#c88a12" stroke-width="2"/>
+        <g stroke="#ffe156" stroke-width="3" stroke-linecap="round">
+          <path d="M22 5v4M22 35v4M5 22h4M35 22h4M10 10l3 3M31 31l3 3M34 10l-3 3M13 31l-3 3"/>
+        </g>
+      </svg>`;
+    case "podium":
+      return `<svg viewBox="0 0 44 44" aria-hidden="true">
+        <rect x="8" y="13" width="28" height="4.5" rx="2" fill="#ffffff"/>
+        <path d="M13 17.5h18l-2.5 16h-13z" fill="#ffffff"/>
+        <rect x="10" y="33.5" width="24" height="4.5" rx="2" fill="#ffffff"/>
+      </svg>`;
+    case "hourglass":
+      return `<svg viewBox="0 0 44 44" aria-hidden="true">
+        <path d="M13 8h18M13 36h18" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M16 10h12l-6 11-6-11zM16 34h12l-6-11-6 11z" fill="#ffffff" stroke="#1d2b38" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>`;
+    case "gear":
+      return `<svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 10.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zm10.6 3.5l-2.2-.5a8.6 8.6 0 0 0-.9-2.2l1.2-1.9-2.3-2.3-1.9 1.2a8.6 8.6 0 0 0-2.2-.9L17.8 5h-3.6l-.5 2.4a8.6 8.6 0 0 0-2.2.9L9.6 7.1 7.3 9.4l1.2 1.9a8.6 8.6 0 0 0-.9 2.2l-2.2.5v3.6l2.2.5a8.6 8.6 0 0 0 .9 2.2l-1.2 1.9 2.3 2.3 1.9-1.2a8.6 8.6 0 0 0 2.2.9l.5 2.2h3.6l.5-2.2a8.6 8.6 0 0 0 2.2-.9l1.9 1.2 2.3-2.3-1.2-1.9a8.6 8.6 0 0 0 .9-2.2l2.2-.5v-3.6z" fill="currentColor"/>
+      </svg>`;
+    case "sound-on":
+      return `<svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M6 12h6l7-5v18l-7-5H6z" fill="currentColor"/>
+        <path d="M22.5 11.5a6.5 6.5 0 0 1 0 9M25.5 8.5a10.5 10.5 0 0 1 0 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>`;
+    case "sound-off":
+      return `<svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M6 12h6l7-5v18l-7-5H6z" fill="currentColor"/>
+        <path d="M22 12l6 8M28 12l-6 8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`;
+    case "alert":
+      return `<svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="14" y="6" width="4" height="13" rx="2" fill="currentColor"/>
+        <circle cx="16" cy="24" r="2.4" fill="currentColor"/>
+      </svg>`;
+    case "star":
+      return `<svg viewBox="0 0 24 24" class="inline-star" aria-hidden="true">
+        <path d="M12 2.2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.1l-5.9 3.1 1.2-6.5L2.5 9.1l6.6-.9z" fill="#f7c948" stroke="#9e6d06" stroke-width="1.3" stroke-linejoin="round"/>
+      </svg>`;
+    case "skull":
+      return `<svg viewBox="0 0 24 24" class="inline-skull" aria-hidden="true">
+        <path d="M12 3a8 8 0 0 0-8 8c0 2.7 1.4 5.1 3.5 6.4V20h9v-2.6A7.9 7.9 0 0 0 20 11a8 8 0 0 0-8-8z" fill="#f5f7fa" stroke="#18202c" stroke-width="1.8"/>
+        <circle cx="9.2" cy="11.2" r="1.7" fill="#18202c"/>
+        <circle cx="14.8" cy="11.2" r="1.7" fill="#18202c"/>
+        <path d="M10 17.5v2M14 17.5v2" stroke="#18202c" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>`;
+    case "check":
+      return `<svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4.5 12.5l5 5 10-11" fill="none" stroke="#31b237" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+    case "cross":
+      return `<svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="#e13b3b" stroke-width="3.6" stroke-linecap="round"/>
+      </svg>`;
+    case "question":
+      return `<svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8.5 8.5a3.7 3.7 0 0 1 7.2 1c0 2.1-2.7 2.8-3.3 4.2" fill="none" stroke="#45505e" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="12.2" cy="18.2" r="1.7" fill="#45505e"/>
+      </svg>`;
+    case "self-person":
+      return `<svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="7.5" r="3.6" fill="#2c3542"/>
+        <path d="M6 20c0-3.8 2.7-6.2 6-6.2s6 2.4 6 6.2z" fill="#2c3542"/>
+      </svg>`;
+    case "chevron-down":
+      return `<svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+    case "dual":
+      return `<svg viewBox="0 0 36 24" aria-hidden="true">
+        <path d="M4 17V9a4 4 0 0 1 8 0v8" fill="#51c33d" stroke="#18202c" stroke-width="1.8"/>
+        <path d="M14 17V9a4 4 0 0 1 8 0v8" fill="#e14646" stroke="#18202c" stroke-width="1.8"/>
+        <path d="M24 17V9a4 4 0 0 1 8 0v8" fill="#5189e8" stroke="#18202c" stroke-width="1.8"/>
+      </svg>`;
+    default:
+      return "";
+  }
+}
+
+// Chubby 1-to-1 Feign bean mascot with oval eyes, dark shoes, dead face-down slump, and tilted Winner Crown
+export function beanSpriteSvg(color, options = {}) {
+  const fill = color || "#4fb849";
+  const shade = shadeHex(fill, -28);
+  const rim = shadeHex(fill, 26);
+  const dead = Boolean(options.dead);
+  const crown = Boolean(options.winnerCrown);
+  const hatIndex = Number.isInteger(options.hatIndex) ? options.hatIndex : 0;
+  const cls = options.className ? ` ${escapeAttr(options.className)}` : "";
+  const facing = options.facing === "left" ? "scale(-1,1) translate(-64,0)" : "";
+
   if (dead) {
-    return `<svg class="${className} is-dead" viewBox="0 0 56 40" aria-hidden="true">
-      <ellipse cx="28" cy="33" rx="20" ry="4.5" fill="#0f172a44"/>
-      <g transform="rotate(-84 27 22)">
-        <rect x="15" y="7" width="22" height="32" rx="11" fill="${color}" stroke="${INK}" stroke-width="2.8"/>
-        <path d="M22 14l5 5M27 14l-5 5M22 23l5 5M27 23l-5 5" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
-      </g>
+    // Slumped face-down bean corpse matching Feign morning reveal
+    return `<svg viewBox="0 0 76 52" class="bean-svg bean-dead${cls}" aria-hidden="true">
+      <ellipse cx="38" cy="42" rx="28" ry="6" fill="rgba(16,24,18,0.24)"/>
+      <path d="M14 33c0-10 11-16 25-16 13 0 23 6 23 15 0 7-7 10-23 10s-25-2-25-9z" fill="${fill}" stroke="#181e28" stroke-width="2.8"/>
+      <path d="M18 33c4-7 14-10 21-10" fill="none" stroke="${rim}" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
+      <ellipse cx="22" cy="40" rx="5.5" ry="3.2" fill="#232833"/>
+      <ellipse cx="34" cy="42" rx="5.5" ry="3.2" fill="#232833"/>
+      <path d="M46 27l5 5M51 27l-5 5" stroke="#181e28" stroke-width="2.4" stroke-linecap="round"/>
     </svg>`;
   }
-  return `<svg class="${className}" viewBox="0 0 44 54" aria-hidden="true">
-    <ellipse cx="22" cy="49" rx="12" ry="3.6" fill="#0f172a40"/>
-    <ellipse class="bean-foot bean-foot-l" cx="16" cy="44.5" rx="4.2" ry="3.2" fill="${color}" stroke="${INK}" stroke-width="2.3"/>
-    <ellipse class="bean-foot bean-foot-r" cx="28" cy="44.5" rx="4.2" ry="3.2" fill="${color}" stroke="${INK}" stroke-width="2.3"/>
-    <rect x="10" y="13" width="24" height="32" rx="12" fill="${color}" stroke="${INK}" stroke-width="2.8"/>
-    <path d="M15 19c1.5-2.5 4-3.5 6.5-3.5" fill="none" stroke="#ffffff66" stroke-width="2.4" stroke-linecap="round"/>
-    <circle cx="18.5" cy="23.5" r="2.2" fill="${INK}"/>
-    <circle cx="27" cy="23.5" r="2.2" fill="${INK}"/>
-    <circle cx="19.1" cy="22.8" r=".7" fill="#fff"/>
-    <circle cx="27.6" cy="22.8" r=".7" fill="#fff"/>
-    ${hat}
+
+  let accessory = "";
+  if (crown) {
+    // Tilted golden crown on top-left ear matching Feign End-Game winners
+    accessory = `
+      <g transform="translate(8,2) rotate(-18 16 14)">
+        <path d="M4 20L2 7l9 6 5-9 5 9 9-6-2 13z" fill="#f7c948" stroke="#6c4505" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="16" cy="14" r="2.2" fill="#e13b3b"/>
+      </g>`;
+  } else if (hatIndex % 6 === 1) {
+    accessory = `<path d="M22 14c4-5 16-5 20 0v3H22z" fill="#29313d" stroke="#151920" stroke-width="2"/>`;
+  } else if (hatIndex % 6 === 2) {
+    accessory = `<ellipse cx="32" cy="13" rx="14" ry="4" fill="#d97724" stroke="#5b2c06" stroke-width="2"/>`;
+  }
+
+  return `<svg viewBox="0 0 64 76" class="bean-svg${cls}" aria-hidden="true">
+    <ellipse cx="32" cy="68" rx="17" ry="4.8" fill="rgba(16,24,18,0.22)"/>
+    <g transform="${facing}">
+      <ellipse cx="24" cy="63" rx="6.2" ry="4" fill="#232832"/>
+      <ellipse cx="40" cy="63" rx="6.2" ry="4" fill="#232832"/>
+      <path d="M16 33c0-13 7-20 16-20s16 7 16 20v16c0 9-6 13-16 13s-16-4-16-13z" fill="${fill}" stroke="#181e28" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M40 20c4 3 5 9 5 16v14c0 5-3 9-10 10 8-2 11-6 11-12V33c0-6-2-10-6-13z" fill="${shade}" opacity="0.55"/>
+      <path d="M21 25c2-6 5-9 9-10" fill="none" stroke="${rim}" stroke-width="2.6" stroke-linecap="round" opacity="0.6"/>
+      <ellipse cx="27.5" cy="30" rx="2.7" ry="3.8" fill="#171d27"/>
+      <ellipse cx="38.5" cy="30" rx="2.7" ry="3.8" fill="#171d27"/>
+      <circle cx="28.3" cy="28.6" r="1" fill="#ffffff"/>
+      <circle cx="39.3" cy="28.6" r="1" fill="#ffffff"/>
+      ${accessory}
+    </g>
   </svg>`;
 }
 
-export function houseSvg() {
-  return `<svg class="house-svg" viewBox="0 0 120 96" aria-hidden="true">
-    <ellipse class="house-shadow" cx="60" cy="88" rx="48" ry="7" fill="#0f172a42"/>
-    <rect class="house-wall" x="18" y="40" width="84" height="46" rx="5" fill="#f3dcb8" stroke="${INK}" stroke-width="3.2"/>
-    <rect class="house-trim" x="18" y="79" width="84" height="7" rx="2" fill="#d8b989" stroke="${INK}" stroke-width="2.4"/>
-    <polygon class="house-roof" points="60,8 8,44 112,44" fill="#9a5c3a" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>
-    <polygon points="60,13 17,41 103,41" fill="#b46e48"/>
-    <rect class="house-window" x="28" y="51" width="21" height="17" rx="3" fill="#bae6fd" stroke="${INK}" stroke-width="2.5"/>
-    <path d="M38.5 51v17M28 59.5h21" stroke="${INK}" stroke-width="1.8"/>
-    <path class="house-door-void" d="M64 86V56a12 12 0 0 1 24 0v30Z" fill="#1e1916" stroke="${INK}" stroke-width="2.6"/>
-    <path class="house-door-leaf house-door" d="M64 86V56a12 12 0 0 1 24 0v30Z" fill="#7c4728" stroke="${INK}" stroke-width="2.6"/>
-    <circle class="house-knob" cx="82" cy="72" r="2.1" fill="#fde047"/>
+// Compact inline bean for olive logs, lobby rows, and summary cards
+export function miniBeanSvg(color, options = {}) {
+  const fill = color || "#4fb849";
+  const crown = Boolean(options.winnerCrown);
+  const dead = Boolean(options.dead);
+  return `<svg viewBox="0 0 40 44" class="mini-bean-svg" aria-hidden="true">
+    ${crown ? `<path d="M6 12L4 3l6 4 4-6 4 6 6-4-2 9z" transform="rotate(-16 14 8)" fill="#f7c948" stroke="#6c4505" stroke-width="1.8" stroke-linejoin="round"/>` : ""}
+    ${
+      dead
+        ? `<ellipse cx="20" cy="28" rx="13" ry="7" fill="${fill}" stroke="#181e28" stroke-width="2.2"/>
+           <path d="M24 24l4 4M28 24l-4 4" stroke="#181e28" stroke-width="2" stroke-linecap="round"/>`
+        : `<ellipse cx="15" cy="38" rx="3.8" ry="2.4" fill="#232832"/>
+           <ellipse cx="25" cy="38" rx="3.8" ry="2.4" fill="#232832"/>
+           <path d="M9 20c0-8 4.8-12 11-12s11 4 11 12v10c0 5-4 8-11 8s-11-3-11-8z" fill="${fill}" stroke="#181e28" stroke-width="2.3"/>
+           <ellipse cx="17" cy="18" rx="1.8" ry="2.6" fill="#171d27"/>
+           <ellipse cx="24" cy="18" rx="1.8" ry="2.6" fill="#171d27"/>`
+    }
   </svg>`;
 }
 
-export function villageScenerySvg() {
-  return `<svg class="scenery-svg" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+// 1-to-1 Feign 3/4 isometric wooden & stone cottage (left front facade + wide window, right gable wall + arched swinging door)
+export function houseSvg(index = 0, options = {}) {
+  const roofPalettes = [
+    ["#b37444", "#8b5329"],
+    ["#a46b48", "#7a4728"],
+    ["#be7a47", "#94572c"],
+    ["#9f6d4c", "#744a2f"],
+  ];
+  const [roofTop, roofEdge] = roofPalettes[index % roofPalettes.length];
+  const wallLight = options.night ? "#cfc7b0" : "#efe8d4";
+  const wallGable = options.night ? "#b0a790" : "#d8cfb8";
+  const uid = `h${index}`;
+
+  return `<svg viewBox="0 0 180 156" class="cottage-svg" aria-hidden="true">
+    <ellipse cx="90" cy="142" rx="70" ry="11" fill="rgba(18,28,16,0.28)"/>
+    <!-- Chimney -->
+    <path d="M44 26h15v26H44z" fill="#9a8b78" stroke="#1d2229" stroke-width="2.8" stroke-linejoin="round"/>
+    <rect x="41" y="23" width="21" height="6" rx="2" fill="#827361" stroke="#1d2229" stroke-width="2.6"/>
+
+    <!-- Left main wall (wide window side) -->
+    <polygon points="24,66 106,76 106,136 24,124" fill="${wallLight}" stroke="#1d2229" stroke-width="2.8" stroke-linejoin="round"/>
+    <!-- Vertical timber beams -->
+    <path d="M36 68v58M94 74v60" stroke="#7d4f2d" stroke-width="4.5"/>
+
+    <!-- Right gable wall (arched door side) -->
+    <polygon points="106,76 156,64 156,120 106,136" fill="${wallGable}" stroke="#1d2229" stroke-width="2.8" stroke-linejoin="round"/>
+    <!-- Gable triangle above -->
+    <polygon points="106,76 131,32 156,64" fill="${wallGable}" stroke="#1d2229" stroke-width="2.8" stroke-linejoin="round"/>
+
+    <!-- Wide window on left wall (switches between icy cyan daylight and warm amber nightlight via CSS) -->
+    <g class="house-window">
+      <polygon points="44,82 88,88 88,112 44,106" class="window-glass" stroke="#3c2614" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M66 85v24M44 94l44 6" stroke="#3c2614" stroke-width="2.6"/>
+      <polygon points="41,106 91,113 91,119 41,112" fill="#7d4f2d" stroke="#1d2229" stroke-width="2.2" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Door frame cavity (dark interior) + swinging wooden door leaf -->
+    <g class="house-door-anchor">
+      <path d="M119 131V96c0-10 19-14 19-4v33z" fill="#17191f" stroke="#2f1c0f" stroke-width="2.8"/>
+      <g class="house-door-leaf">
+        <path d="M119 131V96c0-10 19-14 19-4v33z" fill="#7c4b27" stroke="#1d2229" stroke-width="2.5"/>
+        <path d="M128 92v36" stroke="#5c3518" stroke-width="1.8"/>
+        <circle cx="133" cy="111" r="2.2" fill="#f0c75e"/>
+      </g>
+    </g>
+
+    <!-- Main pitched roof slope facing left-front -->
+    <polygon points="16,66 46,24 131,32 106,76" fill="${roofTop}" stroke="#1d2229" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Shingle texture lines -->
+    <path d="M32 54l82 8M40 42l82 8M56 30l-14 40M84 32l-14 42M110 34l-14 40" stroke="${roofEdge}" stroke-width="2.2" opacity="0.65" stroke-linecap="round"/>
+    <!-- Right roof eave trim -->
+    <polygon points="131,32 162,65 155,68 130,38" fill="${roofEdge}" stroke="#1d2229" stroke-width="2.6" stroke-linejoin="round"/>
+    <!-- Ridge beam -->
+    <line x1="46" y1="24" x2="132" y2="32" stroke="#5d3619" stroke-width="4.5" stroke-linecap="round" id="${uid}-ridge"/>
+  </svg>`;
+}
+
+// Coiled black spring catapult on circular white platform (matching Feign Exile animation)
+export function springCatapultSvg() {
+  return `<svg viewBox="0 0 120 128" class="catapult-svg" aria-hidden="true">
+    <ellipse cx="60" cy="112" rx="46" ry="12" fill="rgba(16,24,18,0.26)"/>
+    <ellipse cx="60" cy="108" rx="42" ry="10" fill="#ffffff" stroke="#18202c" stroke-width="3"/>
+    <g class="catapult-coil">
+      <rect x="26" y="96" width="68" height="10" rx="5" fill="#232832" stroke="#12161d" stroke-width="2.4"/>
+      <path d="M36 96C88 89 32 82 84 75C32 68 88 61 36 54C88 47 32 40 84 34" fill="none" stroke="#1f242e" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M36 96C88 89 32 82 84 75C32 68 88 61 36 54C88 47 32 40 84 34" fill="none" stroke="#424a59" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="60" cy="30" rx="34" ry="8" fill="#2b313d" stroke="#12161d" stroke-width="2.6"/>
+    </g>
+  </svg>`;
+}
+
+// Full-bleed Feign green meadow + circular sunlit dirt plaza + left cliff bridge & waterfall
+export function villageScenerySvg(uid = "stage") {
+  const mId = `meadowGrad-${uid}`;
+  const pId = `plazaGrad-${uid}`;
+  const rId = `riverGrad-${uid}`;
+  return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" class="village-scenery-svg" aria-hidden="true">
     <defs>
-      <radialGradient id="plaza-dirt" cx="50%" cy="50%" r="55%">
-        <stop offset="0%" stop-color="#e9cf96"/>
-        <stop offset="78%" stop-color="#dec082"/>
-        <stop offset="100%" stop-color="#c9a867"/>
+      <radialGradient id="${mId}" cx="52%" cy="50%" r="72%">
+        <stop offset="0%" stop-color="#8ec741"/>
+        <stop offset="65%" stop-color="#7eb939"/>
+        <stop offset="100%" stop-color="#69a22d"/>
       </radialGradient>
-      <linearGradient id="waterfall-grad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#7dd3fc"/>
-        <stop offset="100%" stop-color="#38bdf8"/>
+      <radialGradient id="${pId}" cx="50%" cy="48%" r="54%">
+        <stop offset="0%" stop-color="#e3d598"/>
+        <stop offset="76%" stop-color="#d4c481"/>
+        <stop offset="100%" stop-color="#bfa864"/>
+      </radialGradient>
+      <linearGradient id="${rId}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#64d2ef"/>
+        <stop offset="55%" stop-color="#48b9de"/>
+        <stop offset="100%" stop-color="#359ec4"/>
       </linearGradient>
     </defs>
-    <rect class="meadow-base" width="1200" height="760" fill="#7cc54b"/>
-    <ellipse cx="220" cy="180" rx="280" ry="180" fill="#86cf54"/>
-    <ellipse cx="990" cy="610" rx="310" ry="190" fill="#86cf54"/>
-    <ellipse cx="600" cy="390" rx="285" ry="205" fill="#6ab23e" opacity=".45"/>
-    <ellipse cx="600" cy="390" rx="248" ry="178" fill="url(#plaza-dirt)" stroke="#a3864d" stroke-width="4" stroke-dasharray="18 10"/>
-    <!-- Left waterfall, stream & wooden bridge -->
-    <g class="scenery-water">
-      <path d="M-20 265 C55 265, 80 330, 62 415 C45 500, 12 610, -25 740 L-60 740 L-60 265 Z" fill="#38bdf8" stroke="#1e6f9f" stroke-width="4"/>
-      <rect x="-10" y="210" width="96" height="92" rx="18" fill="#64748b" stroke="${INK}" stroke-width="4"/>
-      <rect x="8" y="232" width="58" height="76" rx="10" fill="url(#waterfall-grad)"/>
-      <path d="M24 242v54M42 238v60M54 246v48" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round"/>
-      <rect x="14" y="422" width="66" height="26" rx="5" fill="#92542b" stroke="${INK}" stroke-width="3.2"/>
-      <path d="M27 422v26M42 422v26M57 422v26" stroke="${INK}" stroke-width="2"/>
+
+    <!-- Sunlit grass meadow -->
+    <rect width="1600" height="900" fill="url(#${mId})"/>
+
+    <!-- Subtle meadow contour patches -->
+    <ellipse cx="380" cy="240" rx="220" ry="120" fill="#88c13d" opacity="0.5"/>
+    <ellipse cx="1220" cy="680" rx="260" ry="150" fill="#70ac30" opacity="0.45"/>
+    <ellipse cx="1180" cy="210" rx="210" ry="110" fill="#8bc340" opacity="0.45"/>
+
+    <!-- Left rocky ravine, river and glowing waterfall (matches Feign left edge) -->
+    <path d="M0 0h255l-38 145-55 88-18 140-40 165-104 162z" fill="#5b6b5d" opacity="0.9"/>
+    <path d="M0 0h190l-28 165-42 95-24 145-40 160-56 95z" fill="url(#${rId})"/>
+    <!-- Waterfall white foam -->
+    <path d="M84 360c24 12 44 26 42 54-22 10-44 6-66-6z" fill="#e6fbff" opacity="0.82"/>
+    <path d="M62 390c20 8 38 16 40 36" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+    <!-- Wooden bridge over the left creek -->
+    <g transform="translate(88,242) rotate(-14)">
+      <rect x="0" y="0" width="96" height="44" rx="5" fill="#9a6437" stroke="#3b2310" stroke-width="3"/>
+      <path d="M18 0v44M38 0v44M58 0v44M78 0v44" stroke="#6c421e" stroke-width="2.5"/>
     </g>
-    <!-- Trees & bushes around corners -->
-    <g class="scenery-flora" stroke="${INK}" stroke-width="3.5">
-      <g transform="translate(88,108)"><rect x="-8" y="18" width="16" height="28" rx="4" fill="#8b5a2b"/><circle cx="0" cy="0" r="32" fill="#4aa438"/><circle cx="-18" cy="10" r="20" fill="#59b942"/><circle cx="18" cy="12" r="20" fill="#3e8f2f"/></g>
-      <g transform="translate(1110,122)"><rect x="-8" y="18" width="16" height="28" rx="4" fill="#8b5a2b"/><circle cx="0" cy="0" r="34" fill="#4aa438"/><circle cx="-18" cy="12" r="21" fill="#59b942"/></g>
-      <g transform="translate(1095,648)"><rect x="-8" y="18" width="16" height="28" rx="4" fill="#8b5a2b"/><circle cx="0" cy="0" r="32" fill="#4aa438"/><circle cx="16" cy="10" r="20" fill="#59b942"/></g>
-      <g transform="translate(105,650)"><rect x="-7" y="16" width="14" height="24" rx="4" fill="#8b5a2b"/><circle cx="0" cy="0" r="28" fill="#4aa438"/></g>
-      <ellipse cx="215" cy="92" rx="22" ry="14" fill="#54b440"/><ellipse cx="985" cy="96" rx="24" ry="15" fill="#54b440"/>
-      <ellipse cx="975" cy="680" rx="26" ry="14" fill="#54b440"/><ellipse cx="220" cy="680" rx="22" ry="13" fill="#54b440"/>
+
+    <!-- Center circular dirt plaza -->
+    <ellipse cx="800" cy="468" rx="196" ry="132" fill="url(#${pId})" stroke="#b39a58" stroke-width="6"/>
+    <ellipse cx="800" cy="466" rx="170" ry="110" fill="none" stroke="#ebdfad" stroke-width="3" opacity="0.52"/>
+
+    <!-- Decorative grass tufts & tiny pebbles around plaza perimeter -->
+    <g fill="#5b9122" opacity="0.65">
+      <ellipse cx="520" cy="290" rx="18" ry="8"/>
+      <ellipse cx="1090" cy="310" rx="22" ry="9"/>
+      <ellipse cx="1110" cy="610" rx="20" ry="8"/>
+      <ellipse cx="480" cy="610" rx="16" ry="7"/>
     </g>
-    <!-- Nocturnal stars & fireflies -->
-    <g class="scenery-night-layer">
-      <rect width="1200" height="760" fill="#0b1736" opacity=".54"/>
-      <circle cx="140" cy="68" r="2.2" fill="#fef08a"/><circle cx="310" cy="48" r="1.8" fill="#fff"/>
-      <circle cx="885" cy="54" r="2.4" fill="#fef08a"/><circle cx="1040" cy="78" r="1.8" fill="#fff"/>
-      <circle cx="165" cy="560" r="3" fill="#fde047" opacity=".75"/><circle cx="1030" cy="520" r="3" fill="#fde047" opacity=".75"/>
-      <circle cx="370" cy="685" r="2.6" fill="#7dd3fc" opacity=".8"/><circle cx="840" cy="690" r="2.6" fill="#fde047" opacity=".75"/>
+    <g fill="#fff8d6" opacity="0.75">
+      <circle cx="430" cy="180" r="4"/>
+      <circle cx="445" cy="192" r="3"/>
+      <circle cx="1290" cy="340" r="4"/>
+      <circle cx="1310" cy="352" r="3"/>
+      <circle cx="330" cy="720" r="4"/>
+      <circle cx="1180" cy="760" r="4"/>
     </g>
   </svg>`;
 }

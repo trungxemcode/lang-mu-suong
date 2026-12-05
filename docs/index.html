@@ -2,502 +2,326 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#162133">
-  <meta name="description" content="Làng Mù Sương là game suy luận xã hội chuẩn luật Feign cho 5 đến 16 người.">
-  <title>Làng Mù Sương</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#7eb939">
+  <title>Làng Mù Sương · Feign Edition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lora:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=feign-11">
-  <script type="module" src="./app.js?v=feign-11"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Quicksand:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=feign-12">
+  <script type="module" src="./app.js?v=feign-12"></script>
 </head>
 <body>
-  <header class="top">
-    <a href="./" class="brand">
-      <span class="brand-mark" id="brand-mark" aria-hidden="true"></span>
-      <span>Làng Mù Sương</span>
-    </a>
-    <div class="top-meta">
-      <button id="open-rules" class="quiet rules-trigger" type="button">Luật &amp; Vai trò</button>
-      <span class="tag">5–16 người</span>
-    </div>
-  </header>
+  <main id="app">
+    <p id="connection" class="status-pill" hidden></p>
 
-  <main>
-    <section id="landing" class="landing">
-      <div class="cover">
-        <div class="moon" aria-hidden="true"></div>
-        <div class="hills" aria-hidden="true"></div>
-        <div class="village" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="mist" aria-hidden="true"></div>
-        <div class="cover-text">
-          <h1>Làng<br>Mù Sương</h1>
-          <p>Ngôi làng bất ổn chuẩn luật Feign cho 5 đến 16 người. Ban ngày họp làng tranh luận, ban đêm hành động bí mật — và coi chừng kẻ điên tưởng mình tỉnh.</p>
-          <div id="cover-beans" class="cover-beans" aria-hidden="true"></div>
+    <!-- LANDING / ROOM ENTRY (for multiplayer / demo launch) -->
+    <section id="landing" class="landing-shell">
+      <div id="landing-scenery" class="scenery-backdrop" aria-hidden="true"></div>
+      <div class="landing-card">
+        <div class="landing-head">
+          <div class="landing-beans" id="landing-beans" aria-hidden="true"></div>
+          <p class="landing-badge">FEIGN · 5 ĐẾN 16 NGƯỜI CHƠI</p>
+          <h1>LÀNG MÙ SƯƠNG</h1>
+          <p class="landing-sub">Trò chơi suy luận ẩn vai trực tuyến — nơi mọi vai trò đều có thể bị Người Điên làm nhiễu loạn.</p>
         </div>
-      </div>
 
-      <div class="entry-panel">
-        <h2>Vào làng</h2>
-        <form id="entry">
-          <label for="name">Tên hiển thị</label>
-          <input id="name" name="name" autocomplete="nickname" maxlength="44" placeholder="Tên của bạn trong ván" required>
-          <label for="code">Mã phòng</label>
-          <input id="code" name="code" placeholder="ABC234" maxlength="6" spellcheck="false" autocapitalize="characters">
-          <label for="password">Mật khẩu phòng</label>
-          <input id="password" name="password" type="password" maxlength="64" autocomplete="off" placeholder="Mật khẩu do chủ phòng đặt">
-          <button class="primary" name="mode" value="join">Vào phòng</button>
-          <fieldset id="room-timings" hidden>
-            <legend>Cài đặt phòng</legend>
-            <div id="timing-fields"></div>
-            <div id="village-skills" aria-label="Bốn vai kỹ năng của làng"></div>
-          </fieldset>
-          <button class="quiet" name="mode" value="create" hidden>Tạo phòng mới</button>
-          <p class="error" id="entry-error" role="status"></p>
-        </form>
-
-        <div class="demo-launcher">
-          <div class="demo-launcher-head">
-            <label for="demo-count">Chơi thử với Bot</label>
-            <span id="demo-count-label" class="tag">12 người</span>
+        <form id="entry" novalidate class="landing-form">
+          <div class="entry-row">
+            <label>
+              <span>Tên nhân vật</span>
+              <input id="name" name="name" maxlength="18" autocomplete="nickname" placeholder="Nhập tên của bạn" required>
+            </label>
+            <label>
+              <span>Mã phòng (để trống nếu tạo mới)</span>
+              <input id="code" name="code" maxlength="6" autocapitalize="characters" placeholder="VD: ABC123">
+            </label>
           </div>
-          <div class="demo-count-row">
-            <input id="demo-count" type="range" min="5" max="16" value="12" aria-label="Số người chơi thử">
-            <div class="demo-presets" role="group" aria-label="Chọn nhanh số người">
-              <button type="button" class="preset-btn" data-demo-preset="5">5</button>
-              <button type="button" class="preset-btn" data-demo-preset="8">8</button>
-              <button type="button" class="preset-btn" data-demo-preset="12" aria-pressed="true">12</button>
-              <button type="button" class="preset-btn" data-demo-preset="16">16</button>
+          <label>
+            <span>Mật khẩu phòng (nếu có)</span>
+            <input id="password" name="password" type="password" maxlength="24" autocomplete="current-password" placeholder="Không bắt buộc">
+          </label>
+
+          <details id="room-timings" class="landing-details">
+            <summary>Tùy chỉnh thời gian & kỹ năng Phe Làng</summary>
+            <div class="timings-inner">
+              <div id="timing-fields" class="timing-grid"></div>
+              <fieldset id="village-skills" class="skill-fieldset">
+                <legend>Bộ kỹ năng Phe Làng (Innocent)</legend>
+              </fieldset>
             </div>
+          </details>
+
+          <p id="entry-error" class="form-error" role="alert" hidden></p>
+
+          <div class="entry-actions">
+            <button type="submit" name="intent" value="create" class="btn-feign btn-green">Tạo phòng mới</button>
+            <button type="submit" name="intent" value="join" class="btn-feign btn-purple">Vào phòng</button>
           </div>
-          <button class="primary demo-start-btn" id="play-demo" type="button">Mở phòng chơi thử</button>
-        </div>
 
-        <button class="quiet" id="admin-signin" type="button">Đăng nhập admin</button>
-        <form id="admin-form" hidden>
-          <label for="admin-email">Email admin</label>
-          <input id="admin-email" type="email" autocomplete="email" required>
-          <button id="admin-email-submit" type="submit">Gửi link đăng nhập</button>
+          <div class="demo-launch-row">
+            <label class="demo-select-label">
+              <span>Chơi thử ngay (Bot AI)</span>
+              <select id="demo-count" aria-label="Số lượng người chơi Demo">
+                <option value="5">5 người chơi</option>
+                <option value="8">8 người chơi</option>
+                <option value="12" selected>12 người chơi</option>
+                <option value="16">16 người chơi</option>
+              </select>
+            </label>
+            <button id="play-demo" type="button" class="btn-feign btn-blue">Vào sảnh Demo Feign</button>
+          </div>
         </form>
-        <p class="tag" id="admin-status" hidden>Bạn là admin</p>
 
-        <details>
-          <summary>Cách chơi nhanh (Feign)</summary>
-          <p>Hỗ trợ linh hoạt từ <strong>5 đến 16 người chơi</strong>. Đêm xuống, các nhân vật về nhà dùng kỹ năng bí mật; sáng hôm sau cả làng xem bảng nhật ký bằng biểu tượng bên phải, đối chiếu manh mối và bỏ phiếu trục xuất (cần quá nửa số người còn sống).</p>
-          <p>Một nửa phe Dân Làng là <strong>Người Điên</strong> — họ nhận thẻ vai dân giả và báo cáo ngẫu nhiên mà không hề biết mình bị điên.</p>
-        </details>
+        <div id="admin-signin" class="admin-panel" hidden>
+          <p id="admin-status" class="admin-note"></p>
+          <form id="admin-form" hidden>
+            <input id="admin-email" type="email" autocomplete="email" placeholder="Email quản trị viên" required>
+            <button id="admin-email-submit" type="submit" class="btn-feign btn-gray">Gửi link đăng nhập</button>
+          </form>
+        </div>
       </div>
     </section>
 
+    <!-- IN-ROOM SHELL -->
     <section id="room" hidden>
-      <p class="error room-notice" id="room-error" role="status"></p>
-      <p id="connection" class="room-notice" role="status"></p>
+      <p id="room-error" class="room-toast" role="alert" hidden></p>
 
-      <!-- FEIGN LOBBY VIEW -->
-      <div id="lobby-view" class="feign-lobby" hidden>
-        <header class="lobby-header">
-          <div class="lobby-title-wrap">
-            <h2>Phòng chờ</h2>
-            <span class="code-pill" id="lobby-code"></span>
-            <span class="count-pill" id="lobby-player-count">0 / 16</span>
-          </div>
-          <div class="lobby-header-actions">
-            <button id="lobby-rules" class="quiet" type="button">Luật &amp; Vai trò</button>
-            <button id="invite" type="button">Sao chép lời mời</button>
-            <button id="leave" class="quiet" type="button">Rời phòng</button>
-            <button id="close-room" class="danger" type="button" hidden>Đóng phòng</button>
-          </div>
-        </header>
+      <!-- SCREEN 1: 1-TO-1 FEIGN 4-COLUMN LOBBY -->
+      <section id="lobby-view" class="feign-lobby-screen" hidden>
+        <div id="lobby-scenery" class="scenery-backdrop" aria-hidden="true"></div>
 
-        <div class="lobby-columns">
-          <section class="lobby-col" aria-labelledby="lobby-players-heading">
-            <div class="lobby-col-head">
-              <h3 id="lobby-players-heading">Người chơi</h3>
-              <span class="tag">Tối thiểu 5 · Tối đa 16</span>
-            </div>
-            <div id="demo-bot-controls" class="demo-bot-controls" hidden>
-              <div class="demo-bot-row">
-                <span>Số người trong phòng:</span>
-                <div class="stepper-btns">
-                  <button id="demo-minus-bot" type="button" aria-label="Giảm 1 người">−1</button>
-                  <strong id="demo-count-badge">12</strong>
-                  <button id="demo-plus-bot" type="button" aria-label="Thêm 1 người">+1</button>
+        <div class="feign-lobby-card" role="region" aria-label="Sảnh chờ Feign">
+          <div class="lobby-columns">
+            <!-- COL 1: PLAYERS (Purple Header) -->
+            <section class="lobby-col lobby-col-players">
+              <header class="lobby-col-head head-purple">
+                <h2>NGƯỜI CHƠI</h2>
+                <span id="lobby-player-count" class="lobby-count-pill">12/16</span>
+              </header>
+              <div id="lobby-player-list" class="lobby-players-scroll"></div>
+            </section>
+
+            <!-- COL 2: ALL ROLES + AUTOMATIC BUTTON -->
+            <section class="lobby-col lobby-col-all-roles">
+              <header class="lobby-col-head head-gray">
+                <h2>TẤT CẢ VAI TRÒ</h2>
+              </header>
+              <div id="lobby-all-roles" class="all-roles-grid"></div>
+              <div class="all-roles-footer">
+                <button id="lobby-auto-btn" type="button" class="btn-feign btn-green btn-sm">TỰ ĐỘNG</button>
+              </div>
+            </section>
+
+            <!-- COL 3: ACTIVE ROLES BREAKDOWN -->
+            <section class="lobby-col lobby-col-roles">
+              <header class="lobby-col-head head-gray">
+                <h2>VAI TRÒ ĐÃ CHỌN</h2>
+              </header>
+              <div id="lobby-selected-roles" class="selected-roles-scroll"></div>
+            </section>
+
+            <!-- COL 4: SETTINGS & 4x4 COLOR GRID -->
+            <section class="lobby-col lobby-col-settings">
+              <header class="lobby-col-head head-gray">
+                <h2>CÀI ĐẶT</h2>
+              </header>
+              <div class="settings-body">
+                <div id="lobby-settings-meta" class="lobby-meta-stack"></div>
+
+                <div class="lobby-count-control" id="lobby-count-control">
+                  <span class="settings-label">Số người chơi (5–16)</span>
+                  <div class="count-stepper">
+                    <button id="lobby-dec-players" type="button" class="stepper-btn" title="Giảm 1 người">-1</button>
+                    <strong id="lobby-target-players">12</strong>
+                    <button id="lobby-inc-players" type="button" class="stepper-btn" title="Tăng 1 người">+1</button>
+                  </div>
+                  <div class="count-presets" id="lobby-count-presets">
+                    <button type="button" class="preset-chip" data-preset="5">5</button>
+                    <button type="button" class="preset-chip" data-preset="8">8</button>
+                    <button type="button" class="preset-chip" data-preset="12">12</button>
+                    <button type="button" class="preset-chip" data-preset="16">16</button>
+                  </div>
+                </div>
+
+                <div class="colors-section">
+                  <span class="settings-label">Màu sắc</span>
+                  <div id="lobby-color-grid" class="colors-grid-4x4" role="group" aria-label="Chọn màu nhân vật"></div>
                 </div>
               </div>
-              <div class="demo-lobby-presets" role="group" aria-label="Chọn nhanh quy mô phòng">
-                <button type="button" class="lobby-preset-btn" data-lobby-preset="5">5 người</button>
-                <button type="button" class="lobby-preset-btn" data-lobby-preset="8">8 người</button>
-                <button type="button" class="lobby-preset-btn" data-lobby-preset="12">12 người</button>
-                <button type="button" class="lobby-preset-btn" data-lobby-preset="16">16 người</button>
-              </div>
-            </div>
-            <ul id="lobby-players" class="lobby-player-list"></ul>
-          </section>
-
-          <section class="lobby-col" aria-labelledby="lobby-roles-heading">
-            <div class="lobby-col-head">
-              <h3 id="lobby-roles-heading">Đội hình ván đấu</h3>
-              <span class="tag">Bấm thẻ để xem kỹ năng</span>
-            </div>
-            <div id="lobby-roles" class="lobby-role-groups"></div>
-          </section>
-
-          <section class="lobby-col lobby-col-settings" aria-labelledby="lobby-settings-heading">
-            <div class="lobby-col-head">
-              <h3 id="lobby-settings-heading">Thiết lập &amp; Bắt đầu</h3>
-            </div>
-            <div id="lobby-skills-editor" class="lobby-skills-editor" hidden>
-              <p class="lobby-sublabel">4 vai kỹ năng cốt lõi của làng</p>
-              <div id="demo-skill-selects" class="demo-skill-selects"></div>
-              <label class="lobby-sublabel" for="demo-preferred-role">Vai bạn muốn thử</label>
-              <select id="demo-preferred-role">
-                <option value="random">Ngẫu nhiên theo luật Feign</option>
-                <option value="doctor">Bác Sĩ (Dân Làng)</option>
-                <option value="police">Cảnh Sát</option>
-                <option value="lookout">Người Quan Sát</option>
-                <option value="investigator">Điều Tra Viên</option>
-                <option value="tracker">Người Theo Dõi</option>
-                <option value="mad">Người Điên</option>
-                <option value="cleaner">Người Dọn Dẹp (Imposter)</option>
-                <option value="blamer">Kẻ Đổ Tội (Imposter)</option>
-                <option value="sorcerer">Pháp Sư (Trung Lập)</option>
-                <option value="serial">Sát Nhân Hàng Loạt (Trung Lập)</option>
-              </select>
-            </div>
-            <div id="lobby-settings-summary" class="lobby-settings-summary"></div>
-            <div class="lobby-start-box">
-              <p id="lobby-ready-hint" class="lobby-ready-hint"></p>
-              <button class="primary lobby-start-btn" id="host-action" type="button" hidden>Bắt đầu ván</button>
-            </div>
-          </section>
-        </div>
-      </div>
-
-      <!-- FEIGN ACTIVE VILLAGE STAGE -->
-      <div id="stage-view" class="feign-stage" hidden>
-        <div id="game-hud" class="game-hud">
-          <ul id="role-strip" class="role-strip" aria-label="Danh sách vai trong ván"></ul>
-
-          <section id="phase-panel" class="phase-pill" aria-labelledby="phase-title">
-            <span id="phase-icon" class="phase-icon" aria-hidden="true"></span>
-            <div class="phase-pill-info">
-              <div class="phase-pill-top">
-                <span id="round" class="round-chip"></span>
-                <h2 id="phase-title"></h2>
-              </div>
-              <p id="phase-hint"></p>
-              <p id="replay-stage" role="status" hidden></p>
-            </div>
-            <span class="clock" id="clock"></span>
-            <ol id="phase-stepper" class="phase-stepper" aria-label="Tiến trình lượt chơi">
-              <li data-step="preparation">Chuẩn bị</li>
-              <li data-step="night">Đêm</li>
-              <li data-step="replay">Diễn hoạt</li>
-              <li data-step="discussion">Sáng</li>
-              <li data-step="vote">Phiếu</li>
-            </ol>
-          </section>
-
-          <div class="stage-toolbar">
-            <button id="room-rules" class="hud-btn hud-btn-info" type="button" title="Luật &amp; Vai trò" aria-label="Luật và Vai trò">!</button>
-            <button id="effect-sound" class="hud-btn hud-btn-icon-text" type="button" aria-pressed="false" title="Bật/tắt âm hiệu">
-              <span class="hud-btn-icon" aria-hidden="true"></span>
-              <span class="hud-btn-label">Âm: tắt</span>
-            </button>
-            <button id="demo-step" class="hud-btn hud-btn-step hud-btn-icon-text" hidden type="button" title="Chuyển nhanh sang pha tiếp theo">
-              <span class="hud-btn-icon" id="demo-step-icon" aria-hidden="true"></span>
-              <span class="hud-btn-label">Pha tiếp</span>
-            </button>
-            <button id="stage-leave" class="hud-btn hud-btn-icon-text" type="button" title="Rời phòng">
-              <span class="hud-btn-icon" id="stage-leave-icon" aria-hidden="true"></span>
-              <span class="hud-btn-label">Rời</span>
-            </button>
-            <button id="stage-close-room" class="hud-btn danger" hidden type="button">Đóng</button>
+            </section>
           </div>
-        </div>
 
-        <div class="stage-arena">
-          <section class="village-board" aria-labelledby="roster-title">
-            <h2 id="roster-title" class="sr-only">Bản đồ làng</h2>
-            <div class="village-map" id="village-map">
-              <div id="village-scenery" class="village-scenery" aria-hidden="true"></div>
-              <div id="plaza-actors" class="plaza-actors" aria-hidden="true"></div>
-              <ul id="house-grid" class="roster house-grid"></ul>
-              <svg id="svg-overlay" aria-hidden="true"></svg>
-              <div id="phase-banner" class="phase-banner" aria-live="polite" hidden></div>
+          <!-- LOBBY BOTTOM CHAT + LEAVE / START BAR -->
+          <footer class="lobby-bottom-bar">
+            <button id="lobby-leave" type="button" class="btn-feign btn-maroon">Rời phòng</button>
+
+            <div class="lobby-chat-embed">
+              <div id="lobby-messages" class="lobby-chat-log" aria-live="polite"></div>
+              <form id="lobby-chat-form" class="lobby-chat-form" autocomplete="off">
+                <input id="lobby-chat-input" maxlength="160" placeholder="Nhắn tin trong sảnh..." aria-label="Nhắn tin trong sảnh">
+                <button type="submit" class="lobby-chat-send">Gửi</button>
+              </form>
             </div>
+
+            <div class="lobby-start-wrap">
+              <button id="lobby-copy-code" type="button" class="code-copy-pill" title="Sao chép mã phòng"></button>
+              <button id="start" type="button" class="btn-feign btn-green btn-start">Bắt đầu</button>
+            </div>
+          </footer>
+        </div>
+      </section>
+
+      <!-- SCREEN 2–6: FULL-BLEED 1-TO-1 FEIGN VILLAGE STAGE -->
+      <section id="stage-view" class="feign-stage-screen" hidden>
+        <div id="village-arena" class="village-arena">
+          <!-- Full-bleed meadow/creek/dirt plaza SVG -->
+          <div id="stage-scenery" class="stage-scenery" aria-hidden="true"></div>
+          <!-- Deep blue night water overlay + stars -->
+          <div id="night-sky-overlay" class="night-sky-overlay" aria-hidden="true"></div>
+
+          <!-- Ring of cottages + living/dead beans + roof vote numbers -->
+          <div id="house-grid" class="house-ring"></div>
+
+          <!-- Animated SVG trails, lanterns, arrows, footsteps -->
+          <svg id="svg-overlay" class="svg-overlay" aria-hidden="true"></svg>
+          <div id="screen-flash" aria-hidden="true"></div>
+
+          <!-- Floating Top-Left: Individual Role Strip (1 square icon per slot in match) -->
+          <aside id="role-strip" class="role-strip" aria-label="Danh sách vai trò trong ván"></aside>
+
+          <!-- Floating Top-Center: Bare countdown number + Night Moon / Day Podium icon -->
+          <header id="phase-hud" class="phase-hud">
+            <div class="phase-clock-row">
+              <span id="clock" class="hud-clock">--</span>
+              <span id="phase-icon" class="hud-phase-icon" aria-hidden="true"></span>
+            </div>
+            <div id="phase-tag" class="hud-phase-subtitle"></div>
+            <div id="my-role-pill" class="hud-role-chip" hidden></div>
+          </header>
+
+          <!-- Floating Top-Right: 3 Circular Feign Buttons (!, Sound, Gear) -->
+          <div id="hud-top-right" class="hud-top-right">
+            <button id="open-rules" type="button" class="hud-circle-btn btn-circle-yellow" title="Luật chơi & Vai trò" aria-label="Luật chơi">!</button>
+            <button id="effect-sound" type="button" class="hud-circle-btn btn-circle-red" aria-pressed="false" aria-label="Bật/tắt âm hiệu"></button>
+            <button id="stage-menu-btn" type="button" class="hud-circle-btn btn-circle-gray" title="Cài đặt phòng" aria-label="Cài đặt phòng"></button>
+            <div id="stage-menu-popover" class="stage-menu-popover" hidden>
+              <div id="stage-meta-line" class="popover-meta"></div>
+              <button id="demo-step" type="button" class="btn-feign btn-blue btn-sm" hidden>Qua lượt nhanh</button>
+              <button id="close-room" type="button" class="btn-feign btn-maroon btn-sm" hidden>Đóng phòng (Host)</button>
+              <button id="leave" type="button" class="btn-feign btn-maroon btn-sm">Rời phòng</button>
+            </div>
+          </div>
+
+          <!-- Floating Night Cues & Morning Summary Pill -->
+          <p id="phase-banner" class="phase-banner" hidden></p>
+          <p id="replay-stage" class="replay-stage" hidden></p>
+          <p id="visitor-summary" class="visitor-summary" hidden></p>
+          <div id="night-cue" hidden><strong></strong><span></span></div>
+
+          <!-- Center Plaza Spring-Catapult Exile Animation + Role Was Reveal -->
+          <div id="exile-plaza-fx" class="exile-plaza-fx" hidden>
+            <div id="exile-ring-sweep" class="exile-ring-sweep"></div>
+            <div id="exile-catapult-stage" class="exile-catapult-stage">
+              <div id="exile-catapult-prop" class="exile-catapult-prop"></div>
+              <div id="exile-bean-rider" class="exile-bean-rider"></div>
+            </div>
+            <div id="exile-reveal-card" class="feign-white-card exile-reveal-card" hidden>
+              <h3 id="exile-reveal-title"></h3>
+              <div id="exile-reveal-body" class="exile-reveal-body"></div>
+            </div>
+          </div>
+
+          <!-- Bottom-Left: Feign Translucent Chat Box -->
+          <section id="stage-chat-box" class="stage-chat-box" aria-label="Trò chuyện làng">
+            <div id="messages" class="stage-messages" aria-live="polite"></div>
+            <form id="chat" class="stage-chat-form" autocomplete="off">
+              <input id="chat-text" maxlength="160" placeholder="Nhắn tin..." aria-label="Nhập tin nhắn">
+              <button type="submit" class="stage-chat-send">Gửi</button>
+            </form>
+            <p id="chat-hint" class="stage-chat-hint" hidden></p>
           </section>
 
-          <!-- FEIGN RIGHT-SIDE VISUAL LOG PANEL -->
-          <aside id="visual-log-panel" class="visual-log-panel" aria-label="Nhật ký hành động">
-            <div class="visual-log-head">
-              <div class="log-tabs" role="tablist">
-                <button id="log-tab-visual" type="button" role="tab" aria-selected="true">Nhật ký</button>
-                <button id="log-tab-text" type="button" role="tab" aria-selected="false">Chi tiết</button>
-              </div>
-              <button id="toggle-log-drawer" type="button" class="log-collapse-btn" aria-expanded="true">Thu gọn</button>
-            </div>
-            <p id="visitor-summary" class="visitor-summary" role="status" hidden></p>
-            <div id="visual-log-body" class="visual-log-body">
-              <ul id="visual-log-list" class="visual-log-list"></ul>
-            </div>
-            <div id="text-log-wrap" class="text-log-wrap" hidden>
-              <section class="text-log-section">
-                <h3>Báo cáo riêng</h3>
-                <ul id="intel" class="log"></ul>
-              </section>
-              <section class="text-log-section">
-                <h3>Nhật ký làng</h3>
-                <ul id="events" class="log"></ul>
-              </section>
+          <!-- Bottom-Center: Pure-White "Bỏ qua" (Skip) Button + Red Count Badge / Night Action Prompt -->
+          <div id="stage-bottom-center" class="stage-bottom-center">
+            <p id="night-target-hint" class="night-target-hint" hidden></p>
+            <div id="house-actions" class="house-actions"></div>
+          </div>
+
+          <!-- Bottom-Right: Feign Olive-Cream Visual Log Panel with 'v' handle -->
+          <aside id="visual-log-panel" class="olive-log-panel" aria-label="Nhật ký hoạt động">
+            <button id="toggle-log-btn" type="button" class="olive-log-handle" aria-expanded="true" title="Thu gọn / Mở rộng nhật ký"></button>
+            <div class="olive-log-inner">
+              <div id="visual-log-list" class="visual-log-list"></div>
+              <details id="text-log-drawer" class="text-log-drawer">
+                <summary>Chi tiết chữ</summary>
+                <div id="personal-log" class="text-log-section"></div>
+                <div id="public-log" class="text-log-section"></div>
+                <div id="note-panel" class="text-log-section" hidden></div>
+              </details>
             </div>
           </aside>
         </div>
 
-        <footer class="stage-footer">
-          <!-- Compact Role Reminder Chip (bottom-left) -->
-          <section class="role-mini-chip" id="role-panel" hidden>
-            <button id="role-mini-btn" type="button" title="Xem lại vai của bạn">
-              <span id="role-mini-icon" aria-hidden="true"></span>
-              <span id="role-title"></span>
-            </button>
-            <p id="role-info" hidden></p>
-            <p id="role-win" hidden></p>
-          </section>
-
-          <!-- BOTTOM ACTION / SKIP DOCK (bottom-center) -->
-          <div id="house-actions" class="house-actions" hidden>
-            <div class="action-bar-head" id="action-bar-head">
-              <p id="action-role-cue" class="action-role-cue" hidden></p>
-              <p id="dark-action-status" hidden></p>
-            </div>
-            <div id="house-action-modes" role="group" aria-label="Chọn hành động"></div>
-            <p id="house-pick-status" role="status"></p>
-            <div id="sorcerer-guess-grid" class="sorcerer-guess-grid" hidden></div>
-            <select id="role-guess" aria-label="Vai dự đoán" hidden></select>
-            <button id="skip-house" class="skip-btn-feign" type="button">
-              <span id="skip-label">Bỏ qua</span>
-              <span id="skip-count" class="skip-badge" hidden>0</span>
-            </button>
-          </div>
-
-          <div class="stage-footer-chat" id="stage-chat-slot"></div>
-        </footer>
-
-        <!-- MORNING SUMMARY TOAST -->
-        <aside id="morning-report" class="morning-toast" hidden>
-          <h3>Báo cáo sáng nay</h3>
-          <ul id="morning-lines" class="log"></ul>
-          <button id="dismiss-morning" type="button">Đã hiểu</button>
-        </aside>
-
-        <!-- FEIGN CENTERED ROLE REVEAL CARD (PREPARATION) -->
-        <section id="role-reveal" class="role-reveal-overlay" aria-labelledby="reveal-role" hidden>
-          <div class="feign-card role-reveal" id="role-reveal-card">
-            <p class="reveal-intro">Vai trò của bạn là</p>
-            <div class="role-reveal-hero">
-              <div id="reveal-bean" class="reveal-bean" aria-hidden="true"></div>
-              <div class="reveal-flip-scene">
-                <div class="reveal-flip-card" id="reveal-flip-card">
-                  <div class="reveal-card-face reveal-card-front" id="reveal-card-back" aria-hidden="true"></div>
-                  <div class="reveal-card-face reveal-card-back role-emblem" id="reveal-emblem" aria-hidden="true"></div>
-                </div>
-                <span class="reveal-burst" aria-hidden="true"></span>
-              </div>
-            </div>
-            <div class="reveal-details" id="reveal-details">
-              <h2 id="reveal-role"></h2>
-              <p id="reveal-faction" class="role-faction"></p>
-              <div class="role-instructions">
-                <h3>Nhiệm vụ</h3>
-                <p id="reveal-mission"></p>
-                <h3>Điều kiện thắng</h3>
-                <p id="reveal-win"></p>
-              </div>
-            </div>
-            <div class="reveal-progress" aria-hidden="true"><span id="reveal-progress-bar"></span></div>
-            <p id="reveal-timer" class="reveal-timer"></p>
-            <button id="reveal-skip-demo" class="primary reveal-skip-btn" type="button" hidden>Vào Đêm 1 ngay</button>
+        <!-- SCREEN 2: "YOUR ROLE IS" WHITE CARD OVER SUNLIT MEADOW (NO DARK BACKDROP) -->
+        <section id="role-reveal" class="reveal-overlay" hidden aria-modal="true" role="dialog" aria-label="Vai trò của bạn">
+          <div class="feign-white-card reveal-card">
+            <h2 class="reveal-title">Vai trò của bạn là</h2>
+            <div id="reveal-role-content" class="reveal-role-content"></div>
+            <button id="close-reveal" type="button" class="reveal-tap-note">Nhấn để tiếp tục (<span id="reveal-countdown">5</span>s)</button>
           </div>
         </section>
 
-        <!-- FEIGN EXILE REVEAL OVERLAY -->
-        <section id="exile-modal" class="role-reveal-overlay exile-overlay" aria-labelledby="exile-title" hidden>
-          <div class="feign-card exile-card">
-            <h2 id="exile-title"></h2>
-            <div class="exile-visuals">
-              <div class="exile-stage-ring" id="exile-stage-ring">
-                <svg class="exile-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
-                  <circle class="exile-ring-track" cx="60" cy="60" r="50"/>
-                  <circle class="exile-ring-fill" cx="60" cy="60" r="50"/>
-                </svg>
-                <div class="exile-pedestal">
-                  <div id="exile-bean" aria-hidden="true"></div>
-                </div>
-              </div>
-              <div class="exile-flip-scene">
-                <div class="exile-flip-card" id="exile-flip-card">
-                  <div class="reveal-card-face reveal-card-front" id="exile-card-back" aria-hidden="true"></div>
-                  <div class="reveal-card-face reveal-card-back exile-role-icon" id="exile-role-icon" aria-hidden="true"></div>
-                </div>
-              </div>
-            </div>
-            <p id="exile-role-name" class="exile-role-name"></p>
-            <p id="exile-votes" class="exile-votes"></p>
-            <button id="dismiss-exile" class="quiet" type="button">Tiếp tục</button>
+        <!-- SCREEN 7: 1-TO-1 FEIGN END-GAME SUMMARY BOARD -->
+        <section id="endgame-modal" class="endgame-overlay" hidden aria-modal="true" role="dialog" aria-label="Tổng kết ván đấu">
+          <div class="feign-white-card endgame-board">
+            <header id="endgame-banner" class="endgame-banner"></header>
+            <p id="endgame-subtitle" class="endgame-subtitle"></p>
+            <div id="endgame-list" class="endgame-list"></div>
+            <footer class="endgame-actions">
+              <button id="endgame-leave" type="button" class="btn-feign btn-maroon">Rời phòng</button>
+              <button id="endgame-lobby-btn" type="button" class="btn-feign btn-green">Quay lại sảnh</button>
+            </footer>
           </div>
         </section>
+      </section>
+    </section>
 
-        <!-- FEIGN END-GAME SUMMARY OVERLAY -->
-        <section id="endgame-modal" class="role-reveal-overlay endgame-overlay" aria-labelledby="endgame-title" hidden>
-          <div class="feign-card endgame-card">
-            <div id="endgame-banner" class="endgame-banner">
-              <h2 id="endgame-title"></h2>
-              <p id="endgame-subtitle"></p>
+    <!-- ROLE & RULES MODAL (triggered from '!' circle or Role Strip tile) -->
+    <section id="rules-modal" class="modal-backdrop" hidden>
+      <div class="feign-white-card modal-card">
+        <header class="modal-card-head">
+          <h2>Vai trò & Luật chơi Làng Mù Sương</h2>
+          <button id="close-rules" type="button" class="btn-feign btn-gray btn-sm">Đóng</button>
+        </header>
+        <div class="modal-card-body">
+          <div class="rules-grid">
+            <div class="rule-block faction-innocent">
+              <h3>Phe Làng (Innocents)</h3>
+              <p>Loại bỏ toàn bộ Kẻ Phản Bội (Imposters) và phe Trung Lập nguy hiểm. Lưu ý: <strong>Người Điên (Insane)</strong> tưởng mình giữ một vai trò Phe Làng thật nhưng kết quả hoàn toàn sai!</p>
             </div>
-            <div class="endgame-table-wrap">
-              <table class="endgame-table">
-                <thead>
-                  <tr>
-                    <th>Nhân vật</th>
-                    <th>Người chơi</th>
-                    <th>Vai trò thật</th>
-                    <th>Trạng thái</th>
-                  </tr>
-                </thead>
-                <tbody id="endgame-table"></tbody>
-              </table>
+            <div class="rule-block faction-imposter">
+              <h3>Kẻ Phản Bội (Imposters)</h3>
+              <p>Hạ sát Phe Làng vào ban đêm để chiếm đa số. Kẻ Phản Bội biết đồng đội của mình (trừ Kẻ Gây Rối nếu đơn lẻ).</p>
             </div>
-            <div class="endgame-actions">
-              <button id="endgame-inspect" class="quiet" type="button">Xem lại bản đồ</button>
-              <button id="endgame-leave" class="quiet" type="button">Rời phòng</button>
-              <button id="endgame-lobby" class="primary" type="button" hidden>Quay lại phòng chờ</button>
+            <div class="rule-block faction-neutral">
+              <h3>Trung Lập (Neutrals)</h3>
+              <p>Mỗi vai trò Trung Lập có điều kiện thắng riêng như Sống sót đến cuối, hạ sát toàn bộ, hoặc trộm vai trò của mục tiêu.</p>
             </div>
           </div>
-        </section>
-
-        <button id="reopen-endgame" class="primary reopen-endgame-btn" type="button" hidden>Bảng tổng kết</button>
+        </div>
       </div>
+    </section>
 
-      <div id="chat-dock" class="chat-dock">
-        <button id="open-chat" class="primary chat-open-btn" type="button" aria-expanded="false" aria-controls="chat-panel">
-          <span class="hud-btn-icon" id="open-chat-icon" aria-hidden="true"></span>
-          <span>Trò chuyện</span>
-          <span id="chat-unread" class="chat-unread" hidden>0</span>
-        </button>
-        <section id="chat-panel" class="panel chat-panel" aria-labelledby="chat-title" hidden>
-          <div class="chat-heading">
-            <h2 id="chat-title">Trò chuyện</h2>
-            <div class="chat-controls">
-              <button id="resize-chat" type="button">Phóng to</button>
-              <button id="close-chat" type="button">Đóng</button>
-            </div>
-          </div>
-          <ul id="messages" class="log messages" aria-label="Tin nhắn"></ul>
-          <form id="chat">
-            <input id="chat-text" maxlength="200" aria-label="Tin nhắn" placeholder="Nhập tin nhắn">
-            <button type="submit">Gửi</button>
-          </form>
-          <p id="chat-hint" hidden></p>
-        </section>
+    <section id="role-detail-modal" class="modal-backdrop" hidden>
+      <div class="feign-white-card modal-card modal-card-sm">
+        <header class="modal-card-head">
+          <h2>Thông tin vai trò</h2>
+          <button id="close-role-detail" type="button" class="btn-feign btn-gray btn-sm">Đóng</button>
+        </header>
+        <div id="role-detail-content" class="modal-card-body"></div>
       </div>
     </section>
   </main>
-
-  <dialog id="rules-modal" class="rules-modal" aria-labelledby="rules-title">
-    <div class="rules-modal-head">
-      <div>
-        <h2 id="rules-title">Luật chơi &amp; Hệ thống Vai trò Feign</h2>
-      </div>
-      <button id="close-rules" class="quiet" type="button">Đóng</button>
-    </div>
-    <div class="rules-tabs" role="tablist" aria-label="Mục hướng dẫn">
-      <button type="button" role="tab" aria-selected="true" data-rules-tab="core">Luật cơ bản</button>
-      <button type="button" role="tab" aria-selected="false" data-rules-tab="light">Phe Dân Làng</button>
-      <button type="button" role="tab" aria-selected="false" data-rules-tab="dark">Phe Kẻ Mạo Danh</button>
-      <button type="button" role="tab" aria-selected="false" data-rules-tab="neutral">Phe Trung Lập</button>
-      <button type="button" role="tab" aria-selected="false" data-rules-tab="order">Thứ tự đêm</button>
-    </div>
-    <div class="rules-body">
-      <section data-rules-panel="core">
-        <h3>Chu kỳ Đêm – Ngày (5–16 người)</h3>
-        <ul>
-          <li><strong>Đêm xuống:</strong> Mọi người về nhà; các vai có kỹ năng chọn trực tiếp nhà mục tiêu (viền xanh lá là hợp lệ, viền hồng là đang chọn kèm biểu tượng kỹ năng trên mái).</li>
-          <li><strong>Diễn hoạt ban đêm:</strong> Nhân vật bước qua làng theo 4 bước ưu tiên trước khi trời sáng.</li>
-          <li><strong>Nhật ký biểu tượng:</strong> Bảng nhật ký bên phải hiển thị chuỗi hành động bằng icon nhân vật, kỹ năng và kết quả <code>✓</code> (thành công), <code>✗</code> (thất bại/bị chặn), <code>?</code> (chưa rõ/bị dọn sạch).</li>
-          <li><strong>Bỏ phiếu:</strong> Cần đạt <strong>quá nửa đa số</strong> (<code>⌊số người sống / 2⌋ + 1</code>) để trục xuất. Nếu không ai đủ phiếu, không ai bị loại.</li>
-        </ul>
-        <h3>Lưu ý đặc biệt của Feign</h3>
-        <ul>
-          <li><strong>Một đòn hạ sát chung:</strong> Mỗi đêm phe Kẻ Mạo Danh có <strong>1 lượt hạ sát chung</strong>. Nếu còn từ 2 Kẻ Mạo Danh trở lên, 1 người đi giết và người còn lại dùng kỹ năng riêng. Khi chỉ còn 1 người, người đó được làm cả hai.</li>
-          <li><strong>Vai kép:</strong> Cảnh Sát, Người Quan Sát, Điều Tra Viên, Người Theo Dõi, Thợ Bẫy, Kẻ Khiêu Khích có thể thuộc Dân Làng hoặc Kẻ Mạo Danh.</li>
-        </ul>
-      </section>
-      <section data-rules-panel="light" hidden>
-        <h3>Phe Dân Làng (Innocent)</h3>
-        <ul>
-          <li><strong>Bác Sĩ (Doctor):</strong> Luôn là Dân Làng. Chọn 1 người khác để bảo vệ mỗi đêm. Cứu thành công hiện dấu <code>+</code> xanh.</li>
-          <li><strong>Người Điên (Insane):</strong> Luôn là Dân Làng, số lượng bằng đúng một nửa phe Dân Làng. Bạn nhận thẻ của một vai Dân Làng khác và thấy mình đi làm nhiệm vụ, nhưng thực tế <strong>ở nhà</strong> và nhận báo cáo ngẫu nhiên.</li>
-          <li><strong>Cảnh Sát (Police):</strong> Khóa cửa mục tiêu từ đầu đêm (không khóa 1 người 2 đêm liên tiếp). Không chặn được Sát Nhân Hàng Loạt, Pháp Sư, Người Sống Sót.</li>
-          <li><strong>Người Quan Sát (Lookout):</strong> Canh trước 1 nhà để xem những ai ghé thăm (không thấy Người Điên và Sát Nhân Hàng Loạt).</li>
-          <li><strong>Điều Tra Viên (Investigator):</strong> Soi 1 nhà để nhận <strong>2 vai có thể</strong> (có tính dấu giả của Kẻ Đổ Tội).</li>
-          <li><strong>Người Theo Dõi (Tracker):</strong> Theo dấu chân từ 1 nhà xem họ đi đâu trong đêm.</li>
-          <li><strong>Thợ Bẫy (Trapper):</strong> Đặt bẫy trước cửa 1 nhà; vị khách đầu tiên mắc bẫy sẽ mất hành động.</li>
-          <li><strong>Kẻ Chỉ Điểm (Snitch):</strong> 1 lần/ván công bố vai của mục tiêu vào sáng hôm sau (hoàn lượt nếu mục tiêu chết đêm đó).</li>
-          <li><strong>Kẻ Khiêu Khích (Provoker):</strong> Tối đa 2 lần/ván gán sẵn <code>+2</code> phiếu bất lợi vào ngày hôm sau.</li>
-        </ul>
-      </section>
-      <section data-rules-panel="dark" hidden>
-        <h3>Phe Kẻ Mạo Danh (Imposter)</h3>
-        <ul>
-          <li><strong>Chat mật &amp; Hạ sát chung:</strong> Phe Kẻ Mạo Danh có chat mật ban đêm và 1 lượt hạ sát chung mỗi đêm.</li>
-          <li><strong>Người Dọn Dẹp (Cleaner):</strong> Che vai nạn nhân thành dấu <code>?</code> (Không rõ) nếu họ bị loại đêm đó hoặc ngày kế tiếp.</li>
-          <li><strong>Kẻ Đổ Tội (Blamer):</strong> Gán vĩnh viễn một vai Kẻ Mạo Danh giả lên mục tiêu để đánh lạc hướng soi vai và công bố cái chết.</li>
-        </ul>
-      </section>
-      <section data-rules-panel="neutral" hidden>
-        <h3>Phe Trung Lập (Neutral)</h3>
-        <ul>
-          <li><strong>Người Sống Sót (Survivor):</strong> Có 3 lượt dựng khiên tự bảo vệ; sống tới cuối trận là cùng thắng.</li>
-          <li><strong>Sát Nhân Hàng Loạt (Serial Killer):</strong> Hạ sát mỗi đêm, xuyên khóa cửa Cảnh Sát và bẫy Thợ Bẫy, không bị soi dấu chân. Thắng khi là người sống sót cuối cùng.</li>
-          <li><strong>Kẻ Trộm (Thief):</strong> 1 lượt ám sát duy nhất để cướp vai và phe của nạn nhân.</li>
-          <li><strong>Pháp Sư (Sorcerer):</strong> Chọn 1 nhà và đoán đúng vai thật để giáng sét xuyên bảo vệ; đoán sai bị phản sét loại ngay.</li>
-          <li><strong>Hồn Ma (Haunter):</strong> Đặt nến sang 1 nhà mỗi đêm. Nếu bị bỏ phiếu trục xuất, thắng ngay và đêm sau ám chết người giữ nến.</li>
-        </ul>
-      </section>
-      <section data-rules-panel="order" hidden>
-        <h3>Thứ tự xử lý ban đêm</h3>
-        <ol>
-          <li><strong>Bước 1 · Khóa cửa (Cảnh Sát):</strong> Khóa cửa trước khi các vai khác rời nhà.</li>
-          <li><strong>Bước 2 · Kỹ năng tại chỗ &amp; Bẫy:</strong> Pháp Sư giáng sét, Người Sống Sót dựng khiên, Thợ Bẫy đặt bẫy, Quan Sát &amp; Theo Dõi vào vị trí.</li>
-          <li><strong>Bước 3 · Kỹ năng chính:</strong> Bác Sĩ, Điều Tra Viên, Kẻ Đổ Tội, Kẻ Khiêu Khích, Kẻ Chỉ Điểm, Hồn Ma.</li>
-          <li><strong>Bước 4 · Dọn dẹp &amp; Hạ sát:</strong> Người Dọn Dẹp, đòn ám Hồn Ma, lượt hạ sát Kẻ Mạo Danh, Sát Nhân Hàng Loạt và Kẻ Trộm.</li>
-        </ol>
-      </section>
-    </div>
-  </dialog>
-
-  <dialog id="role-detail-modal" class="rules-modal role-detail-modal" aria-labelledby="role-detail-title">
-    <div class="rules-modal-head">
-      <div class="role-detail-head-info">
-        <span id="role-detail-icon" class="role-detail-icon" aria-hidden="true"></span>
-        <div>
-          <h2 id="role-detail-title"></h2>
-          <p id="role-detail-faction" class="role-detail-faction"></p>
-        </div>
-      </div>
-      <button id="close-role-detail" class="quiet" type="button">Đóng</button>
-    </div>
-    <div class="rules-body role-detail-body">
-      <h3>Nhiệm vụ &amp; Kỹ năng</h3>
-      <p id="role-detail-mission"></p>
-      <h3>Điều kiện thắng</h3>
-      <p id="role-detail-win"></p>
-    </div>
-  </dialog>
-
-  <div id="screen-flash" aria-hidden="true"></div>
-  <div id="night-cue" role="status" hidden><strong></strong><span></span></div>
 </body>
 </html>
