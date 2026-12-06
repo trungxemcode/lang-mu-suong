@@ -1,11 +1,11 @@
-import { CHARACTERS, MODES } from "./liars-game.mjs?v=liars-1";
-import { createLiarsDemo } from "./liars-demo.mjs?v=liars-1";
+import { CHARACTERS, MODES } from "./liars-game.mjs?v=liars-2";
+import { createLiarsDemo } from "./liars-demo.mjs?v=liars-2";
 import {
   characterPortraitHtml, cardSvg, flippableCardHtml, chamberPipsHtml,
-  revolverStageSvg, diceCupSvg, dieSvg, poisonVialSvg, hudIconSvg
-} from "./liars-art.js?v=liars-2";
-import { createLiarsFx } from "./liars-fx.js?v=liars-2";
-import { sfx } from "./liars-sfx.js?v=liars-1";
+  revolverStageSvg, deathOddsText, diceCupSvg, dieSvg, poisonVialSvg, hudIconSvg
+} from "./liars-art.js?v=liars-3";
+import { createLiarsFx } from "./liars-fx.js?v=liars-3";
+import { sfx } from "./liars-sfx.js?v=liars-2";
 import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-14";
 
 const $ = id => document.getElementById(id);
@@ -46,10 +46,20 @@ let lastPhaseKey = "";
 let lastPileCount = 0;
 let lastPlayKey = "";
 let lastShowdownKey = "";
-let lastShotKey = "";
 let lastEndSoundKey = "";
 let lastMsgCount = 0;
 let pendingAdminLink = "";
+let penaltyTimers = [];
+let heartbeatInterval = 0;
+
+function clearPenaltyFx() {
+  for (const t of penaltyTimers) clearTimeout(t);
+  penaltyTimers = [];
+  if (heartbeatInterval) {
+    clearInterval(heartbeatInterval);
+    heartbeatInterval = 0;
+  }
+}
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => (
@@ -136,6 +146,7 @@ function showLanding(note = "") {
   stopListening?.();
   stopListening = null;
   fx.stop();
+  clearPenaltyFx();
   if (demo) {
     demo.stop();
     demo = null;
@@ -149,7 +160,6 @@ function showLanding(note = "") {
   lastPileCount = 0;
   lastPlayKey = "";
   lastShowdownKey = "";
-  lastShotKey = "";
   lastEndSoundKey = "";
   lastMsgCount = 0;
   selectedCardIds.clear();
@@ -291,6 +301,7 @@ function renderLobby(st) {
   $("lobby-view").hidden = false;
   $("stage-view").hidden = true;
   fx.stop();
+  clearPenaltyFx();
   const isHost = st.host === st.me.id;
 
   $("lobby-copy-code").textContent = "Mã bàn: " + st.code;
@@ -599,53 +610,162 @@ function renderShowdown(st) {
   }
 }
 
+function triggerBangImpact() {
+  const flashEl = $("muzzle-flash-screen");
+  if (flashEl) {
+    flashEl.classList.remove("is-flash");
+    void flashEl.offsetWidth;
+    flashEl.classList.add("is-flash");
+  }
+  sfx.revolverBang();
+  fx.burstMuzzleFlash(true);
+  fx.setCamera("penalty-bang");
+  const shell = $("stage-view");
+  if (shell) {
+    shell.classList.remove("is-shaking");
+    void shell.offsetWidth;
+    shell.classList.add("is-shaking");
+  }
+}
+
 function renderPenalty(st) {
   const box = $("penalty-overlay");
   if (!box) return;
   if (st.phase !== "penalty" || !st.penaltyTargetId) {
+    clearPenaltyFx();
     box.hidden = true;
     box.innerHTML = "";
     return;
   }
   box.hidden = false;
   update("penalty", [st.round, st.penaltyTargetId, st.penaltyStage, st.penaltyResult, st.me.canPenaltyAct], () => {
+    clearPenaltyFx();
     const target = st.players.find(p => p.id === st.penaltyTargetId);
     const res = st.penaltyResult;
-    const isBang = res?.kind === "bang" || res?.kind === "fatal";
-    const isBlank = res?.kind === "blank" || res?.kind === "poison";
 
-    const visual = st.mode === "deck"
-      ? revolverStageSvg(res ? res.shotsFired : (target?.shotsFired ?? 0), { stage: st.penaltyStage, result: res })
-      : `<div style="display:flex;gap:10px;">
-          ${poisonVialSvg((target?.poisonDrunk ?? 0) >= 1, 52)}
-          ${poisonVialSvg((target?.poisonDrunk ?? 0) >= 2, 52)}
-         </div>`;
+    if (st.mode === "dice") {
+      if (st.penaltyStage === "aim") {
+        box.innerHTML = `
+          <div class="penalty-card">
+            <h3 class="verdict-title">${esc(target?.name)} phải uống 1 bình thuốc độc!</h3>
+            <div class="penalty-visual-row">
+              ${characterPortraitHtml(target?.char ?? "dog", { variant: "spotlight" })}
+              <div style="display:flex;gap:10px;">
+                ${poisonVialSvg((target?.poisonDrunk ?? 0) >= 1, 52)}
+                ${poisonVialSvg((target?.poisonDrunk ?? 0) >= 2, 52)}
+              </div>
+            </div>
+            ${st.me.canPenaltyAct ? `<button id="penalty-act-btn" type="button" class="btn-bar btn-emerald btn-trigger-pulse">UỐNG THUỐC ĐỘC!</button>` : ""}
+          </div>
+        `;
+        return;
+      }
 
-    let headline = st.mode === "deck"
-      ? `${esc(target?.name)} giương súng (${(target?.shotsFired ?? 0) + 1}/6)...`
-      : `${esc(target?.name)} phải uống 1 bình thuốc độc!`;
-
-    if (res?.kind === "bang") headline = `ĐOÀNG! ${esc(res.name)} trúng đạn thật và bị loại!`;
-    else if (res?.kind === "blank") headline = `TÁCH! ${esc(res.name)} thoát chết (${res.shotsFired}/6)!`;
-    else if (res?.kind === "fatal") headline = `TRÚNG ĐỘC NẶNG! ${esc(res.name)} gục ngã!`;
-    else if (res?.kind === "poison") headline = `${esc(res.name)} đã uống bình độc thứ 1/2!`;
-
-    const actionBtn = st.me.canPenaltyAct
-      ? `<button id="penalty-act-btn" type="button" class="btn-bar ${st.mode === "deck" ? "btn-crimson" : "btn-emerald"}">
-          ${st.mode === "deck" ? "BÓP CÒ NGAY!" : "UỐNG THUỐC ĐỘC!"}
-         </button>`
-      : "";
-
-    box.innerHTML = `
-      <div class="penalty-card${isBang ? " is-bang" : ""}${isBlank ? " is-blank" : ""}">
-        <h3 class="verdict-title ${isBang ? "is-lie" : isBlank ? "is-truth" : ""}">${headline}</h3>
-        <div class="penalty-visual-row">
-          ${characterPortraitHtml(target?.char ?? "dog", { dead: isBang, variant: "spotlight" })}
-          ${visual}
+      // Dice shot suspense -> impact
+      box.innerHTML = `
+        <div class="penalty-card is-suspense">
+          <h3 class="verdict-title">${esc(target?.name)} đang uống thuốc độc...</h3>
+          <div class="penalty-visual-row">
+            ${characterPortraitHtml(target?.char ?? "dog", { variant: "spotlight" })}
+            <div style="display:flex;gap:10px;">
+              ${poisonVialSvg(true, 52)}
+              ${poisonVialSvg((res?.poisonDrunk ?? 0) >= 2, 52)}
+            </div>
+          </div>
         </div>
-        ${actionBtn}
+      `;
+      sfx.drinkPoison();
+      penaltyTimers.push(setTimeout(() => {
+        fx.burstPoisonMist();
+        const card = box.querySelector(".penalty-card");
+        const title = box.querySelector(".verdict-title");
+        if (!card || !title) return;
+        card.classList.remove("is-suspense");
+        if (res?.kind === "fatal") {
+          card.classList.add("is-bang");
+          title.className = "verdict-title is-lie";
+          title.textContent = `${res.name} uống bình độc thứ 2 và gục ngã!`;
+          card.querySelector(".char-portrait")?.classList.add("is-dead", "is-shot-jolt");
+        } else {
+          card.classList.add("is-blank");
+          title.className = "verdict-title is-truth";
+          title.textContent = `${res?.name ?? target?.name} đã uống bình độc thứ 1/2!`;
+        }
+      }, 650));
+      return;
+    }
+
+    // Liar's Deck Russian Roulette
+    const currentShots = target?.shotsFired ?? 0;
+    if (st.penaltyStage === "aim") {
+      const tremblePx = (0.7 + currentShots * 0.45).toFixed(2) + "px";
+      const odds = deathOddsText(currentShots);
+      box.innerHTML = `
+        <div class="penalty-card is-suspense">
+          <span class="odds-pill">PHÁT THỨ ${currentShots + 1}/6 · ${esc(odds)}</span>
+          <h3 class="verdict-title">${esc(target?.name)} giương súng kê thái dương...</h3>
+          <div class="penalty-visual-row">
+            <div class="gun-tremble" style="--tremble:${tremblePx};">
+              ${characterPortraitHtml(target?.char ?? "dog", { variant: "spotlight" })}
+            </div>
+            ${revolverStageSvg(currentShots, { stage: "aim" })}
+          </div>
+          ${st.me.canPenaltyAct ? `<button id="penalty-act-btn" type="button" class="btn-bar btn-crimson btn-trigger-pulse">BÓP CÒ NGAY!</button>` : ""}
+        </div>
+      `;
+      sfx.heartbeat();
+      heartbeatInterval = setInterval(() => sfx.heartbeat(), currentShots >= 4 ? 620 : 850);
+      return;
+    }
+
+    // Stage "shot": Beat 1 (0..1350ms) Suspense spin + hammer cock + silence -> Beat 2 (1350ms) BANG or TÁCH!
+    const prevShots = Math.max(0, (res?.shotsFired ?? 1) - 1);
+    const odds = deathOddsText(prevShots);
+    box.innerHTML = `
+      <div class="penalty-card is-suspense">
+        <span class="odds-pill">PHÁT THỨ ${prevShots + 1}/6 · ${esc(odds)}</span>
+        <h3 class="verdict-title">${esc(target?.name)} đang kéo cò...</h3>
+        <div class="penalty-visual-row">
+          <div class="gun-tremble" style="--tremble:2.1px;">
+            ${characterPortraitHtml(target?.char ?? "dog", { variant: "spotlight" })}
+          </div>
+          <div id="penalty-gun-wrap">
+            ${revolverStageSvg(prevShots, { stage: "shot", suspense: true })}
+          </div>
+        </div>
       </div>
     `;
+    sfx.cylinderSpin();
+    penaltyTimers.push(setTimeout(() => sfx.hammerCock(), 600));
+    penaltyTimers.push(setTimeout(() => sfx.heartbeat(), 920));
+
+    penaltyTimers.push(setTimeout(() => {
+      const card = box.querySelector(".penalty-card");
+      const title = box.querySelector(".verdict-title");
+      const gunWrap = box.querySelector("#penalty-gun-wrap");
+      const portrait = box.querySelector(".char-portrait");
+      const trembleWrap = box.querySelector(".gun-tremble");
+      if (!card || !title || !gunWrap) return;
+
+      card.classList.remove("is-suspense");
+      trembleWrap?.classList.remove("gun-tremble");
+      gunWrap.innerHTML = revolverStageSvg(res?.shotsFired ?? prevShots + 1, { stage: "shot", result: res, suspense: false });
+
+      if (res?.kind === "bang") {
+        triggerBangImpact();
+        card.classList.add("is-bang");
+        title.className = "verdict-title is-lie";
+        title.textContent = `ĐOÀNG! ${res.name} trúng đạn thật và bị loại!`;
+        portrait?.classList.add("is-dead", "is-shot-jolt");
+      } else {
+        sfx.revolverClick();
+        fx.burstMuzzleFlash(false);
+        card.classList.add("is-blank");
+        title.className = "verdict-title is-truth";
+        title.textContent = `TÁCH! ${res?.name ?? target?.name} thoát chết (${res?.shotsFired ?? prevShots + 1}/6)!`;
+        penaltyTimers.push(setTimeout(() => sfx.reliefExhale(), 320));
+      }
+    }, 1350));
   });
 }
 
@@ -741,7 +861,7 @@ function renderMyDock(st) {
       ${devilInvalid ? '<p class="warn-text">Lá Ác Quỷ (DEVIL) chỉ được đánh lẻ 1 mình!</p>' : ""}
       <div class="fp-action-bar">
         <button id="play-cards-btn" type="button" class="btn-bar btn-gold" ${!canPlay ? "disabled" : ""}>
-          Úp ${selectedCards.length || 0} lá ${esc(RANK_TEXT[st.tableCard] ?? st.tableCard ?? "")}
+          Úp ${selectedCards.length || 0} lá ${esc(RANK_TEXT[st.tableCard] ?? st.tableCard ?? "")}${selectedCards.length === 3 ? " (tối đa)" : ""}
         </button>
         <button id="call-liar-btn" type="button" class="btn-bar btn-crimson" ${!st.me.canChallenge ? "disabled" : ""}>
           NÓI DỐI! (LIAR)
@@ -841,7 +961,7 @@ function driveFxAndAudio(st) {
   } else if (st.phase === "reveal") {
     fx.setCamera("reveal");
   } else if (st.phase === "penalty") {
-    fx.setCamera(st.penaltyStage === "shot" && st.penaltyResult?.kind === "bang" ? "penalty-bang" : "penalty-aim");
+    if (st.penaltyStage === "aim") fx.setCamera("penalty-aim");
   } else {
     fx.setCamera("idle");
   }
@@ -888,28 +1008,6 @@ function driveFxAndAudio(st) {
       lastPileCount = st.pileCount ?? 0;
       fx.animateCardThrow(slotOfPlayer(st, st.lastPlay.playerId), st.lastPlay.count);
       if (st.lastPlay.playerId !== st.me.id) sfx.playCard();
-    }
-  }
-
-  // Shot / poison burst
-  if (st.phase === "penalty" && st.penaltyStage === "shot" && st.penaltyResult) {
-    const shotKey = `${st.round}:${st.penaltyResult.playerId}:${st.penaltyResult.shotsFired ?? st.penaltyResult.poisonDrunk}`;
-    if (shotKey !== lastShotKey) {
-      lastShotKey = shotKey;
-      if (st.penaltyResult.kind === "bang") {
-        sfx.revolverBang();
-        fx.burstMuzzleFlash(true);
-        const shell = $("stage-view");
-        shell.classList.remove("is-shaking");
-        void shell.offsetWidth;
-        shell.classList.add("is-shaking");
-      } else if (st.penaltyResult.kind === "blank") {
-        sfx.revolverClick();
-        fx.burstMuzzleFlash(false);
-      } else {
-        sfx.drinkPoison();
-        fx.burstPoisonMist();
-      }
     }
   }
 }

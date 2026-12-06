@@ -134,11 +134,18 @@ export function chamberPipsHtml(shotsFired = 0, total = 6) {
   return `<span class="chamber-pips" aria-label="Ổ đạn ${shotsFired}/${total}">${pips}</span>`;
 }
 
-export function revolverStageSvg(shotsFired = 0, { stage = "aim", result = null } = {}) {
+export function deathOddsText(shotsFired = 0) {
+  const remaining = Math.max(1, 6 - Math.min(5, shotsFired));
+  const pct = Math.round((1 / remaining) * 100);
+  return remaining === 1 ? "100% ĐẠN THẬT" : `Tỉ lệ đạn thật: ${pct}% (1/${remaining})`;
+}
+
+export function revolverStageSvg(shotsFired = 0, { stage = "aim", result = null, suspense = false } = {}) {
   const cylRot = shotsFired * 60;
-  const isBang = result?.kind === "bang";
-  const isBlank = result?.kind === "blank";
-  const hammerAngle = stage === "aim" ? -34 : 0;
+  const showResult = !suspense && result;
+  const isBang = showResult && result.kind === "bang";
+  const isBlank = showResult && result.kind === "blank";
+  const hammerAngle = stage === "aim" || suspense ? -38 : 0;
 
   const holes = Array.from({ length: 6 }, (_, i) => {
     const a = (i * Math.PI * 2) / 6 - Math.PI / 2;
@@ -150,51 +157,61 @@ export function revolverStageSvg(shotsFired = 0, { stage = "aim", result = null 
   }).join("");
 
   return `
-    <svg class="revolver-stage-svg${isBang ? " is-bang" : ""}${isBlank ? " is-blank" : ""}" viewBox="0 0 260 135" aria-hidden="true">
+    <svg class="revolver-stage-svg${isBang ? " is-bang" : ""}${isBlank ? " is-blank" : ""}${suspense ? " is-suspense" : ""}" viewBox="0 0 260 135" aria-hidden="true">
       <defs>
         <linearGradient id="steel-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#9ca3af"/>
+          <stop offset="0%" stop-color="#a8b1bd"/>
           <stop offset="45%" stop-color="#4b5563"/>
-          <stop offset="100%" stop-color="#1f2937"/>
+          <stop offset="100%" stop-color="#1a202c"/>
         </linearGradient>
         <linearGradient id="grip-grad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#5c2d16"/>
+          <stop offset="0%" stop-color="#6b3419"/>
           <stop offset="100%" stop-color="#271208"/>
         </linearGradient>
       </defs>
 
-      <!-- Hammer -->
-      <path d="M84 44 L70 30 L78 26 L91 41 Z" fill="#6b7280" stroke="#111827" stroke-width="1.8"
-        transform="rotate(${hammerAngle} 86 44)"/>
+      <!-- Mirror horizontally so barrel aims LEFT straight at the portrait -->
+      <g transform="translate(260,0) scale(-1,1)">
+        <!-- Hammer -->
+        <path d="M84 44 L70 30 L78 26 L91 41 Z" fill="#9ca3af" stroke="#111827" stroke-width="1.8"
+          style="transform-origin:86px 44px; transform:rotate(${hammerAngle}deg); transition:transform 0.14s ease-in;"/>
 
-      <!-- Barrel -->
-      <rect x="136" y="42" width="94" height="17" rx="3" fill="url(#steel-grad)" stroke="#111827" stroke-width="2"/>
-      <rect x="142" y="59" width="68" height="7" rx="2" fill="#374151" stroke="#111827" stroke-width="1.5"/>
-      <polygon points="222,42 228,35 230,42" fill="#9ca3af" stroke="#111827" stroke-width="1.2"/>
+        <!-- Barrel -->
+        <rect x="136" y="42" width="94" height="17" rx="3" fill="url(#steel-grad)" stroke="#111827" stroke-width="2"/>
+        <rect x="142" y="59" width="68" height="7" rx="2" fill="#374151" stroke="#111827" stroke-width="1.5"/>
+        <polygon points="222,42 228,35 230,42" fill="#cbd5e1" stroke="#111827" stroke-width="1.2"/>
 
-      <!-- Frame & Trigger Guard -->
-      <path d="M74 44 L140 44 L140 84 L82 84 L68 62 Z" fill="url(#steel-grad)" stroke="#111827" stroke-width="2"/>
-      <path d="M88 84 Q88 106 106 106 Q120 106 122 84" fill="none" stroke="#4b5563" stroke-width="4"/>
-      <path d="M104 84 Q102 97 109 101" fill="none" stroke="#d4af37" stroke-width="3" stroke-linecap="round"/>
+        <!-- Frame & Trigger Guard -->
+        <path d="M74 44 L140 44 L140 84 L82 84 L68 62 Z" fill="url(#steel-grad)" stroke="#111827" stroke-width="2"/>
+        <path d="M88 84 Q88 106 106 106 Q120 106 122 84" fill="none" stroke="#4b5563" stroke-width="4"/>
+        <path d="M104 84 Q102 97 109 101" fill="none" stroke="#d4af37" stroke-width="3" stroke-linecap="round"/>
 
-      <!-- Wood Grip -->
-      <path d="M76 74 L56 122 Q68 128 84 124 L94 84 Z" fill="url(#grip-grad)" stroke="#1a0c05" stroke-width="2.2"/>
+        <!-- Wood Grip -->
+        <path d="M76 74 L56 122 Q68 128 84 124 L94 84 Z" fill="url(#grip-grad)" stroke="#1a0c05" stroke-width="2.2"/>
 
-      <!-- Rotating 6-Chamber Cylinder Overlay -->
-      <g style="transform-origin:112px 62px; transform:rotate(${cylRot}deg); transition:transform 0.5s cubic-bezier(.22,1,.36,1);">
-        <circle cx="112" cy="62" r="22" fill="#292524" stroke="#b88a44" stroke-width="2.2"/>
-        ${holes}
-        <circle cx="112" cy="62" r="4.5" fill="#78716c" stroke="#0c0a09" stroke-width="1.4"/>
+        <!-- Rotating 6-Chamber Cylinder -->
+        <g class="revolver-cyl${suspense ? " is-spinning" : ""}" style="transform-origin:112px 62px; transform:rotate(${cylRot}deg);">
+          <circle cx="112" cy="62" r="22" fill="#292524" stroke="#b88a44" stroke-width="2.2"/>
+          ${holes}
+          <circle cx="112" cy="62" r="4.5" fill="#78716c" stroke="#0c0a09" stroke-width="1.4"/>
+        </g>
+
+        ${isBang ? `
+          <g class="muzzle-flash-gfx">
+            <polygon points="230,50 264,26 248,46 268,51 248,57 262,76 230,54" fill="#f97316" opacity="0.9"/>
+            <polygon points="231,50 256,36 244,48 258,51 244,55 253,66 231,52" fill="#fde047"/>
+            <circle cx="235" cy="51" r="10" fill="#ffffff" opacity="0.95"/>
+          </g>
+        ` : ""}
+        ${isBlank ? `
+          <g class="dry-spark-gfx">
+            <circle cx="84" cy="43" r="6" fill="#bae6fd" opacity="0.75"/>
+          </g>
+        ` : ""}
       </g>
 
-      ${isBang ? `
-        <g class="muzzle-flash-gfx">
-          <polygon points="232,50 258,34 246,48 260,51 246,56 256,69 232,53" fill="#fde047" stroke="#f97316" stroke-width="1.6"/>
-          <circle cx="238" cy="51" r="9" fill="#ffffff" opacity="0.9"/>
-        </g>
-      ` : ""}
       ${isBlank ? `
-        <text x="112" y="25" text-anchor="middle" fill="#86efac" font-size="13" font-weight="800" letter-spacing="1.5">TÁCH!</text>
+        <text x="148" y="25" text-anchor="middle" fill="#86efac" font-size="14" font-weight="900" letter-spacing="1.6">TÁCH!</text>
       ` : ""}
     </svg>
   `;

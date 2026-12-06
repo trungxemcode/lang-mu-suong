@@ -7,7 +7,7 @@ const actionTime = 25_000;
 const DEAL_DURATION = 2_600;
 const REVEAL_DURATION = 3_600;
 const PENALTY_AIM_DURATION = 4_500;
-const PENALTY_SHOT_DURATION = 2_600;
+const PENALTY_SHOT_DURATION = 4_300;
 
 export const CHARACTERS = [
   { id: "dog", name: "Scubby", title: "Chó Săn Bến Cảng", accent: "#d97706" },

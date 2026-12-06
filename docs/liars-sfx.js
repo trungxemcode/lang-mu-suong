@@ -74,12 +74,30 @@ export const sfx = {
     tone(520, 0.11, { type: "triangle", gain: 0.09, slideTo: 680 });
   },
   revolverClick() {
-    tone(1200, 0.035, { type: "square", gain: 0.14, slideTo: 420 });
-    tone(780, 0.05, { type: "triangle", gain: 0.1, delay: 0.03, slideTo: 300 });
+    tone(1450, 0.032, { type: "square", gain: 0.16, slideTo: 520 });
+    tone(880, 0.048, { type: "triangle", gain: 0.11, delay: 0.025, slideTo: 310 });
+  },
+  heartbeat() {
+    tone(62, 0.12, { type: "sine", gain: 0.24, slideTo: 42 });
+    tone(54, 0.14, { type: "sine", gain: 0.18, delay: 0.16, slideTo: 38 });
+  },
+  cylinderSpin() {
+    [0, 0.075, 0.16, 0.26, 0.39].forEach((delay, idx) => {
+      tone(1600 + idx * 90, 0.024, { type: "square", gain: 0.085, delay, slideTo: 900 });
+    });
+  },
+  hammerCock() {
+    tone(980, 0.04, { type: "triangle", gain: 0.14, slideTo: 1420 });
+    tone(1620, 0.035, { type: "square", gain: 0.1, delay: 0.045, slideTo: 1100 });
+  },
+  reliefExhale() {
+    noiseBurst(0.45, { gain: 0.09, filterFreq: 680 });
   },
   revolverBang() {
-    noiseBurst(0.45, { gain: 0.42, filterFreq: 1600 });
-    tone(130, 0.35, { type: "sawtooth", gain: 0.24, slideTo: 38 });
+    noiseBurst(0.65, { gain: 0.56, filterFreq: 2400 });
+    tone(115, 0.42, { type: "sawtooth", gain: 0.3, slideTo: 28 });
+    tone(72, 0.52, { type: "sine", gain: 0.34, slideTo: 24 });
+    tone(3850, 1.05, { type: "sine", gain: 0.025, delay: 0.05, slideTo: 3500 });
   },
   drinkPoison() {
     tone(320, 0.14, { type: "sine", gain: 0.11, slideTo: 520 });

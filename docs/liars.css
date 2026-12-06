@@ -744,7 +744,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .table-stage-3d {
   position: absolute;
   left: 50%;
-  top: 56%;
+  top: 49%;
   transform: translate(-50%, -50%);
   width: min(620px, 54vw);
   height: 230px;
@@ -1028,6 +1028,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  margin-bottom: 6px;
   padding: 4px 12px;
   border-radius: 999px;
   background: rgba(10, 7, 5, 0.82);
@@ -1045,8 +1046,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 14px 10px 4px;
-  min-height: 136px;
+  padding: 44px 10px 4px;
+  min-height: 166px;
 }
 .fp-card-btn {
   padding: 0;
@@ -1282,21 +1283,96 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .penalty-card.is-bang {
   border-color: #ef4444;
   background: radial-gradient(circle at 50% 35%, rgba(127, 29, 29, 0.94), rgba(14, 9, 8, 0.98));
+  box-shadow: 0 0 50px rgba(239, 68, 68, 0.55), var(--shadow-deep);
 }
 .penalty-card.is-blank { border-color: #22c55e; }
+.penalty-card.is-suspense {
+  border-color: rgba(234, 179, 8, 0.72);
+  box-shadow: 0 0 42px rgba(185, 28, 28, 0.35), var(--shadow-deep);
+}
+
+.odds-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(127, 29, 29, 0.45);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
 .penalty-visual-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 .revolver-stage-svg { width: 220px; height: 114px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.85)); }
-.revolver-stage-svg.is-bang { animation: gunRecoil 0.32s ease-out; }
+.revolver-stage-svg.is-suspense {
+  animation: gunSuspenseVib 0.14s linear infinite;
+}
+@keyframes gunSuspenseVib {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-1.5px, 1px); }
+}
+.revolver-cyl.is-spinning {
+  animation: cylSpin 0.85s cubic-bezier(0.12, 0.85, 0.28, 1) forwards;
+}
+@keyframes cylSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(420deg); }
+}
+.revolver-stage-svg.is-bang { animation: gunRecoil 0.34s ease-out; }
 @keyframes gunRecoil {
   0% { transform: rotate(0deg) translateX(0); }
-  25% { transform: rotate(-16deg) translate(-10px, -6px); }
+  25% { transform: rotate(18deg) translate(14px, -8px); }
   100% { transform: rotate(0deg) translateX(0); }
+}
+
+.gun-tremble {
+  animation: gunTremble 0.22s ease-in-out infinite;
+}
+@keyframes gunTremble {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(calc(var(--tremble, 1px) * -1), var(--tremble, 1px)); }
+  75% { transform: translate(var(--tremble, 1px), calc(var(--tremble, 1px) * -1)); }
+}
+
+.char-portrait.is-shot-jolt {
+  animation: shotJolt 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes shotJolt {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  30% { transform: translate(-12px, 4px) rotate(-14deg) scale(0.95); }
+  100% { transform: translate(-6px, 14px) rotate(-10deg) scale(0.92); filter: grayscale(0.75) brightness(0.45); }
+}
+
+.btn-trigger-pulse {
+  padding: 12px 26px;
+  font-size: 15px;
+  animation: triggerPulse 0.9s ease-in-out infinite;
+}
+@keyframes triggerPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
+  50% { transform: scale(1.05); box-shadow: 0 0 32px rgba(239, 68, 68, 0.9); }
+}
+
+.muzzle-flash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.96), rgba(254, 215, 170, 0.72) 45%, transparent 85%);
+  opacity: 0;
+}
+.muzzle-flash-screen.is-flash {
+  animation: muzzleScreenFlash 0.26s ease-out forwards;
+}
+@keyframes muzzleScreenFlash {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
 }
 
 /* ===== MODALS ===== */
@@ -1400,7 +1476,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .table-stand svg { width: 34px; height: 48px; }
   .table-stand-meta strong { font-size: 15px; }
   .fp-player-foreground { bottom: 8px; gap: 6px; }
-  .fp-hand-fan { min-height: 98px; padding: 8px 4px 2px; }
+  .fp-hand-fan { min-height: 112px; padding: 22px 4px 2px; }
   .fp-card-btn { margin: 0 -14px; }
   .fp-card-btn svg { width: 66px; height: 94px; }
   .corner-chat { top: auto; bottom: 204px; left: 8px; width: 220px; }

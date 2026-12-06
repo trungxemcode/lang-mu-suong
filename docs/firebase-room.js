@@ -8,7 +8,7 @@ let modules;
 let currentClient;
 
 function loadEngine(gameType = "feign") {
-  if (gameType === "liars") return import("./liars-game.mjs?v=liars-1");
+  if (gameType === "liars") return import("./liars-game.mjs?v=liars-2");
   return import("./game.mjs?v=feign-13");
 }
 

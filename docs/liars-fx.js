@@ -261,14 +261,14 @@ export function createLiarsFx({ canvasEl, cameraEl, flightLayerEl, stampEl, vign
 
   function burstMuzzleFlash(bang = true) {
     if (bang) {
-      flashColor = "255, 195, 110";
-      flashAlpha = 0.72;
-      spawnParticles(42, width * 0.5, height * 0.45, ["#fffbeb", "#f59e0b", "#ef4444", "#78716c"], 1.8, -1.2);
-      spawnParticles(18, width * 0.5, height * 0.45, ["rgba(180,175,170,0.45)", "rgba(90,85,80,0.4)"], 0.7, -2.1);
+      flashColor = "255, 224, 150";
+      flashAlpha = 0.88;
+      spawnParticles(64, width * 0.44, height * 0.48, ["#ffffff", "#fde047", "#f97316", "#ef4444"], 2.2, -1.0);
+      spawnParticles(28, width * 0.44, height * 0.48, ["rgba(200,195,190,0.5)", "rgba(85,80,75,0.45)"], 0.85, -2.4);
     } else {
-      flashColor = "200, 220, 255";
-      flashAlpha = 0.14;
-      spawnParticles(10, width * 0.5, height * 0.45, ["#fef3c7", "#94a3b8"], 0.8, -0.5);
+      flashColor = "186, 230, 253";
+      flashAlpha = 0.16;
+      spawnParticles(14, width * 0.5, height * 0.46, ["#e0f2fe", "#94a3b8"], 0.9, -0.6);
     }
   }
 

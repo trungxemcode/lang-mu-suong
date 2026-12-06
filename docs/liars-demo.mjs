@@ -1,4 +1,4 @@
-import { createRoom, nextRoom, playerRoomView, CHARACTERS, MODES } from "./liars-game.mjs?v=liars-1";
+import { createRoom, nextRoom, playerRoomView, CHARACTERS, MODES } from "./liars-game.mjs?v=liars-2";
 
 const HOST_ID = "demo-player";
 const BOT_NAMES = ["A Tam", "A Thập", "A Six", "A Cẩu"];
