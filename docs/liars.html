@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0706">
+  <title>Quán Rượu Nói Dối · Liar's Bar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Cinzel:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./liars.css?v=liars-8">
+  <script type="module" src="./liars-app.js?v=liars-7"></script>
+</head>
+<body>
+  <main id="app">
+    <p id="connection" class="status-pill" hidden></p>
+
+    <!-- LANDING -->
+    <section id="landing" class="landing-shell">
+      <div class="tavern-backdrop" aria-hidden="true"></div>
+      <div class="landing-card">
+        <nav class="game-switcher" aria-label="Chọn trò chơi">
+          <a href="./index.html" class="game-tab">Làng Mù Sương (Feign)</a>
+          <a href="./liars.html" class="game-tab is-active" aria-current="page">Quán Rượu Nói Dối (Liar's Bar)</a>
+        </nav>
+
+        <header class="landing-head">
+          <p class="landing-badge">LIAR'S BAR · 2–4 TAY CHƠI</p>
+          <h1>QUÁN RƯỢU NÓI DỐI</h1>
+          <p class="landing-sub">Cân não trên bàn gỗ đẫm khói thuốc. Lừa đối thủ hoặc lật tẩy kẻ nói dối trước khi ổ đạn quay trúng viên thật.</p>
+        </header>
+
+        <form id="entry" novalidate class="landing-form">
+          <div class="entry-row">
+            <label>
+              <span>Tên tay chơi</span>
+              <input id="name" name="name" maxlength="18" autocomplete="nickname" placeholder="VD: A Tam" required>
+            </label>
+            <label>
+              <span>Mã bàn (để trống nếu tạo mới)</span>
+              <input id="code" name="code" maxlength="6" autocapitalize="characters" placeholder="VD: BAR789">
+            </label>
+          </div>
+          <label>
+            <span>Mật khẩu bàn</span>
+            <input id="password" name="password" type="password" maxlength="24" autocomplete="current-password" placeholder="Tối thiểu 6 ký tự khi tạo phòng">
+          </label>
+
+          <details id="room-options" class="landing-details" hidden>
+            <summary>Tùy chỉnh bàn chơi khi tạo phòng (Admin)</summary>
+            <div class="options-grid">
+              <label>
+                <span>Chế độ mặc định</span>
+                <select id="create-mode">
+                  <option value="deck_classic">Liar's Deck (Cổ điển)</option>
+                  <option value="deck_devil">Devil's Deck (Lá Ác Quỷ)</option>
+                  <option value="dice_trad">Liar's Dice (Truyền thống)</option>
+                  <option value="dice_basic">Liar's Dice (Cơ bản)</option>
+                </select>
+              </label>
+              <label>
+                <span>Thời gian mỗi lượt</span>
+                <select id="create-turn">
+                  <option value="20">20 giây</option>
+                  <option value="30" selected>30 giây</option>
+                  <option value="45">45 giây</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <p id="entry-error" class="form-error" role="alert" hidden></p>
+
+          <div class="entry-actions">
+            <button type="submit" name="intent" value="create" class="btn-bar btn-gold" hidden>Tạo bàn mới</button>
+            <button type="submit" name="intent" value="join" class="btn-bar btn-crimson">Vào bàn</button>
+          </div>
+
+          <div class="demo-box">
+            <div class="demo-row">
+              <label>
+                <span>Chế độ chơi thử</span>
+                <select id="demo-mode">
+                  <option value="deck_classic">Liar's Deck (Cổ điển)</option>
+                  <option value="deck_devil">Devil's Deck (Lá Ác Quỷ)</option>
+                  <option value="dice_trad">Liar's Dice (Truyền thống)</option>
+                  <option value="dice_basic">Liar's Dice (Cơ bản)</option>
+                </select>
+              </label>
+              <label>
+                <span>Số người</span>
+                <select id="demo-count">
+                  <option value="2">2 người</option>
+                  <option value="3">3 người</option>
+                  <option value="4" selected>4 người</option>
+                </select>
+              </label>
+            </div>
+            <button id="play-demo" type="button" class="btn-bar btn-emerald">Chơi thử ngay (Bot AI)</button>
+          </div>
+        </form>
+
+        <div id="admin-signin" class="admin-panel" hidden>
+          <p id="admin-status" class="admin-note" hidden>Đã đăng nhập Admin — bạn có thể tạo bàn mới.</p>
+          <button id="admin-toggle" type="button" class="btn-link">Đăng nhập Admin để tạo phòng</button>
+          <form id="admin-form" hidden>
+            <input id="admin-email" type="email" autocomplete="email" placeholder="Email quản trị viên" required>
+            <button id="admin-email-submit" type="submit" class="btn-bar btn-slate btn-sm">Gửi link đăng nhập</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- IN-ROOM -->
+    <section id="room" hidden>
+      <p id="room-error" class="room-toast" role="alert" hidden></p>
+
+      <!-- LOBBY VIEW -->
+      <section id="lobby-view" class="lobby-shell" hidden>
+        <div class="tavern-backdrop" aria-hidden="true"></div>
+        <div class="lobby-card">
+          <header class="lobby-header">
+            <div>
+              <p class="lobby-eyebrow">QUÁN RƯỢU NÓI DỐI</p>
+              <h2>Bàn Chờ Tay Chơi</h2>
+            </div>
+            <div class="lobby-code-tools">
+              <button id="lobby-copy-code" type="button" class="pill-btn" title="Sao chép mã bàn"></button>
+              <button id="lobby-copy-link" type="button" class="pill-btn">Sao chép link mời</button>
+            </div>
+          </header>
+
+          <div class="lobby-grid">
+            <section class="lobby-panel">
+              <div class="panel-head">
+                <h3>Ghế ngồi</h3>
+                <span id="lobby-player-count" class="count-badge">1/4</span>
+              </div>
+              <div id="lobby-player-list" class="lobby-player-list"></div>
+              <div id="lobby-count-control" class="bot-count-bar" hidden>
+                <span>Số người (Bot AI):</span>
+                <div class="chip-row">
+                  <button type="button" class="chip-btn" data-bots="2">2</button>
+                  <button type="button" class="chip-btn" data-bots="3">3</button>
+                  <button type="button" class="chip-btn" data-bots="4">4</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="lobby-panel">
+              <div class="panel-head">
+                <h3>Chọn nhân vật</h3>
+              </div>
+              <div id="lobby-char-grid" class="char-grid"></div>
+            </section>
+
+            <section class="lobby-panel">
+              <div class="panel-head">
+                <h3>Luật bàn đấu</h3>
+              </div>
+              <div id="lobby-mode-list" class="mode-list"></div>
+              <div class="turn-timer-row">
+                <span>Thời gian lượt:</span>
+                <div id="lobby-turn-chips" class="chip-row">
+                  <button type="button" class="chip-btn" data-turn="20">20s</button>
+                  <button type="button" class="chip-btn" data-turn="30">30s</button>
+                  <button type="button" class="chip-btn" data-turn="45">45s</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <footer class="lobby-footer">
+            <button id="lobby-leave" type="button" class="btn-bar btn-slate">Rời bàn</button>
+            <div class="lobby-chat-box">
+              <div id="lobby-messages" class="chat-log" aria-live="polite"></div>
+              <form id="lobby-chat-form" class="chat-form" autocomplete="off">
+                <input id="lobby-chat-input" maxlength="160" placeholder="Nhắn tin trong bàn chờ...">
+                <button type="submit" class="btn-bar btn-gold btn-sm">Gửi</button>
+              </form>
+            </div>
+            <button id="start" type="button" class="btn-bar btn-emerald btn-start">Bắt đầu</button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- STAGE VIEW (FIRST-PERSON 3D TAVERN POV) -->
+      <section id="stage-view" class="stage-shell" hidden>
+        <!-- 3D CAMERA VIEWPORT -->
+        <div id="scene-camera" class="scene-camera">
+          <div class="scene-bg-image" aria-hidden="true"></div>
+          <div class="pendant-lamp" aria-hidden="true"></div>
+          <canvas id="tavern-fx-canvas" class="tavern-fx-canvas" aria-hidden="true"></canvas>
+          <div id="tension-vignette" class="tension-vignette" aria-hidden="true"></div>
+
+          <!-- OPPONENTS SEATED AROUND THE BAR TABLE -->
+          <div class="opponents-layer">
+            <div id="seat-left" class="fp-opponent pos-left" hidden></div>
+            <div id="seat-top" class="fp-opponent pos-top" hidden></div>
+            <div id="seat-right" class="fp-opponent pos-right" hidden></div>
+          </div>
+
+          <!-- 3D PERSPECTIVE WOODEN BAR TABLE -->
+          <div class="table-stage-3d">
+            <div class="wood-table-3d">
+              <div class="wood-table-surface">
+                <div class="wood-table-glow" aria-hidden="true"></div>
+                <div id="table-center" class="table-center-3d"></div>
+              </div>
+              <div class="wood-table-edge" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- FLYING CARDS & IMPACT STAMP LAYER -->
+          <div id="fx-flight-layer" class="fx-flight-layer" aria-hidden="true"></div>
+          <div id="shout-stamp" class="shout-stamp" hidden aria-live="polite"></div>
+        </div>
+
+        <!-- MINIMALIST FLOATING TOP HUD -->
+        <header class="stage-hud">
+          <div class="hud-left">
+            <span id="hud-mode-pill" class="hud-badge"></span>
+            <span id="hud-round-pill" class="hud-badge is-subtle"></span>
+          </div>
+
+          <div class="hud-center">
+            <div class="turn-status-wrap">
+              <span id="phase-banner" class="phase-pill"></span>
+              <span id="clock" class="hud-clock">--</span>
+            </div>
+            <div class="turn-fuse-track" aria-hidden="true">
+              <div id="turn-fuse-bar" class="turn-fuse-bar"></div>
+            </div>
+          </div>
+
+          <div class="hud-right">
+            <button id="open-rules" type="button" class="circle-btn" title="Luật chơi" aria-label="Luật chơi"></button>
+            <button id="sound-toggle" type="button" class="circle-btn" title="Bật/Tắt âm thanh" aria-label="Âm thanh"></button>
+            <button id="stage-menu-btn" type="button" class="circle-btn" title="Menu bàn" aria-label="Menu bàn"></button>
+            <div id="stage-menu-popover" class="menu-popover" hidden>
+              <div id="stage-meta-line" class="popover-meta"></div>
+              <button id="demo-step" type="button" class="btn-bar btn-gold btn-sm" hidden>Qua lượt nhanh</button>
+              <button id="stage-copy-link" type="button" class="btn-bar btn-slate btn-sm">Sao chép link mời</button>
+              <button id="close-room" type="button" class="btn-bar btn-crimson btn-sm" hidden>Đóng phòng (Host)</button>
+              <button id="leave" type="button" class="btn-bar btn-slate btn-sm">Rời bàn</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- FIRST-PERSON FOREGROUND HAND & DIEGETIC CONTROLS -->
+        <section id="my-dock" class="fp-player-foreground"></section>
+
+        <!-- CORNER COLLAPSIBLE CHAT & TAUNTS -->
+        <section id="stage-chat-box" class="corner-chat is-collapsed">
+          <button id="toggle-chat-btn" type="button" class="corner-chat-toggle">
+            <span id="chat-toggle-icon"></span>
+            <span>Trò chuyện</span>
+            <span id="chat-unread-dot" class="unread-dot" hidden></span>
+          </button>
+          <div class="corner-chat-drawer">
+            <div id="messages" class="chat-log" aria-live="polite"></div>
+            <div class="taunt-strip" id="taunt-strip">
+              <button type="button" class="taunt-chip" data-taunt="Tin tao đi, hàng thật!">Tin tao!</button>
+              <button type="button" class="taunt-chip" data-taunt="Xạo quá rồi bạn ơi!">Xạo quá!</button>
+              <button type="button" class="taunt-chip" data-taunt="Bóp cò đi sợ gì!">Bóp cò!</button>
+              <button type="button" class="taunt-chip" data-taunt="Mất lòng tin quá anh em!">Mất lòng tin!</button>
+            </div>
+            <form id="chat" class="chat-form" autocomplete="off">
+              <input id="chat-text" maxlength="160" placeholder="Cà khịa đối thủ...">
+              <button type="submit" class="btn-bar btn-gold btn-sm">Gửi</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- COMPACT ACTIVITY TICKER (TOP-LEFT SUBTLE) -->
+        <aside id="events-panel" class="corner-ticker" aria-label="Diễn biến bàn">
+          <div id="events-log" class="events-log"></div>
+        </aside>
+
+        <!-- FULL-STAGE SHOWDOWN & PENALTY OVERLAYS -->
+        <div id="showdown-overlay" class="showdown-overlay" hidden></div>
+        <div id="penalty-overlay" class="penalty-overlay" hidden></div>
+
+        <!-- ENDGAME MODAL -->
+        <section id="endgame-modal" class="modal-backdrop" hidden aria-modal="true" role="dialog">
+          <div class="bar-modal endgame-card">
+            <header id="endgame-banner" class="endgame-banner"></header>
+            <p id="endgame-subtitle" class="endgame-subtitle"></p>
+            <div id="endgame-list" class="endgame-list"></div>
+            <footer class="modal-actions">
+              <button id="endgame-leave" type="button" class="btn-bar btn-slate">Rời bàn</button>
+              <button id="endgame-lobby-btn" type="button" class="btn-bar btn-emerald">Chơi ván mới</button>
+            </footer>
+          </div>
+        </section>
+      </section>
+    </section>
+
+    <!-- RULES MODAL -->
+    <section id="rules-modal" class="modal-backdrop" hidden>
+      <div class="bar-modal rules-card">
+        <header class="modal-head">
+          <h2>Luật chơi Quán Rượu Nói Dối (Liar's Bar)</h2>
+          <button id="close-rules" type="button" class="btn-bar btn-slate btn-sm">Đóng</button>
+        </header>
+        <div class="rules-body">
+          <div class="rule-block">
+            <h3>1. Liar's Deck (Đấu Bài 20 Lá)</h3>
+            <p>Bộ bài gồm <strong>6 Át (A), 6 Già (K), 6 Đầm (Q) và 2 Joker</strong> (lá vạn năng). Mỗi vòng có 1 <strong>Bài Bàn</strong> (A, K hoặc Q). Đến lượt, bạn chọn <strong>1–3 lá</strong> úp xuống bàn hoặc hô <strong>NÓI DỐI!</strong> vào người vừa đánh.</p>
+            <p>Nếu người bị tố nói thật (mọi lá đều khớp Bài Bàn hoặc Joker), <strong>người hô NÓI DỐI</strong> phải kéo cò súng lục (1 viên đạn thật trong 6 ổ, không xoay lại ổ giữa các vòng). Nếu nói dối, kẻ đánh láo kéo cò. Khi chỉ còn 1 người giữ bài, người đó bắt buộc hô NÓI DỐI.</p>
+          </div>
+          <div class="rule-block">
+            <h3>2. Devil's Deck (Lá Ác Quỷ)</h3>
+            <p>Thay 1 lá trong bộ bài bằng <strong>Lá Ác Quỷ (DEVIL)</strong>. Lá Ác Quỷ chỉ được <strong>đánh lẻ 1 mình</strong>. Nếu đối thủ hô NÓI DỐI vào lá Ác Quỷ, <strong>TẤT CẢ người chơi khác trên bàn</strong> đều phải lần lượt bóp cò!</p>
+          </div>
+          <div class="rule-block">
+            <h3>3. Liar's Dice (Xúc Xắc Bịp)</h3>
+            <p>Mỗi người lắc <strong>5 viên xúc xắc</strong> giấu kín dưới cốc và có <strong>2 bình thuốc độc</strong> (uống 2 lần là bị loại). Người chơi lần lượt nâng cược số lượng hoặc mặt xúc xắc trên toàn bàn. Nghi ngờ cược quá lố thì hô <strong>NÓI DỐI!</strong> để lật bát kiểm tra.</p>
+            <p><strong>Truyền thống:</strong> Mặt <strong>1</strong> là Wildcard tính cho mọi mặt từ 2–6 (không cộng thêm khi cược mặt 1). Mở thêm nút <strong>CHÍNH XÁC! (Spot On)</strong>: nếu tổng số mặt đúng bằng mức cược, tất cả người khác đều phải uống độc!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

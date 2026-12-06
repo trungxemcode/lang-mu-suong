@@ -158,8 +158,43 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   width: min(520px, 100%);
   background: rgba(255, 255, 255, 0.97);
   border-radius: 22px;
-  padding: 24px 26px 22px;
+  padding: 20px 26px 22px;
   box-shadow: var(--card-shadow);
+}
+
+.game-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: #f1f5f9;
+}
+
+.game-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-decoration: none;
+  color: #475569;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.game-tab:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.game-tab.is-active {
+  background: #ffffff;
+  color: #2ca83b;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
 }
 
 .landing-head {

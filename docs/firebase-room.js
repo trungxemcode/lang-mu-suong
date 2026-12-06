@@ -7,6 +7,11 @@ const absenceLimit = 3_600_000;
 let modules;
 let currentClient;
 
+function loadEngine(gameType = "feign") {
+  if (gameType === "liars") return import("./liars-game.mjs?v=liars-1");
+  return import("./game.mjs?v=feign-13");
+}
+
 async function loadFirebase() {
   const [{ initializeApp, getApps }, authModule, dbModule] = await Promise.all([
     import(moduleUrl("app")), import(moduleUrl("auth")), import(moduleUrl("database"))
@@ -113,18 +118,19 @@ function makeClient(sdk, db, uid, admin) {
     }));
   }
 
-  async function enter(mode, code, name, password, timings, skills) {
+  async function enter(mode, code, name, password, timings, skills, options = {}) {
+    const gameType = options.game === "liars" ? "liars" : "feign";
     if (mode === "create") {
       if (!admin) throw new Error("Chỉ admin có quyền tạo phòng.");
       if (password.length < 6) throw new Error("Mật khẩu phòng cần ít nhất 6 ký tự.");
-      const { createRoom, makeCode } = await import("./game.mjs?v=feign-9");
+      const { createRoom, makeCode } = await loadEngine(gameType);
       const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
       const proof = await passwordProof(password, salt);
       const newCode = makeCode();
       const record = createRoom(newCode, uid, name, now(), salt, proof, timings, skills);
       record.presence = { lastSeen: serverTimestamp(), online: true };
       await set(path(newCode), record);
-      return { code: newCode, owner: true };
+      return { code: newCode, owner: true, game: gameType };
     }
     if (!validCode.test(code)) throw new Error("Nhập mã phòng gồm 6 ký tự hợp lệ.");
     const [meta, presence, personal] = await Promise.all(
@@ -133,6 +139,10 @@ function makeClient(sdk, db, uid, admin) {
     if (!meta || !presence || presence.lastSeen + absenceLimit <= now()) {
       if (meta && presence) remove(path(code)).catch(() => {});
       throw closed();
+    }
+    const roomGame = meta.game === "liars" ? "liars" : "feign";
+    if (roomGame !== gameType) {
+      throw Object.assign(new Error("Phòng này thuộc trò chơi khác."), { redirectGame: roomGame, code });
     }
     const owner = admin && meta.owner === uid;
     if (personal?.kicked) throw Object.assign(new Error("Bạn đã bị admin mời ra khỏi phòng."), { closed: true });
@@ -146,11 +156,12 @@ function makeClient(sdk, db, uid, admin) {
         throw error;
       }
     }
-    return { code, owner };
+    return { code, owner, game: roomGame };
   }
 
   async function listen(session, callbacks) {
     const { code, owner } = session;
+    const gameType = session.game === "liars" ? "liars" : "feign";
     const unsubscribe = [];
     let disposed = false;
     let lastPresence;
@@ -160,6 +171,21 @@ function makeClient(sdk, db, uid, admin) {
     let joined = false;
     const render = () => {
       if (!disposed && publicState && personal && publicState.revision === personal.revision) {
+        if (gameType === "liars" || publicState.game === "liars") {
+          callbacks.state({
+            ...publicState,
+            now: now(),
+            events: publicState.events ?? [],
+            messages: publicState.messages ?? [],
+            players: publicState.players ?? [],
+            me: {
+              ...personal,
+              hand: personal.hand ?? [],
+              dice: personal.dice ?? []
+            }
+          });
+          return;
+        }
         const allies = new Set(personal.allies ?? []);
         callbacks.state({
           ...publicState, now: now(), events: publicState.events ?? [], couriers: publicState.couriers ?? [],
@@ -178,7 +204,7 @@ function makeClient(sdk, db, uid, admin) {
       ? (!owner && !lastPresence?.online ? "Admin đang vắng mặt. Phòng sẽ đóng sau 1 giờ vắng mặt." : "")
       : "Đang kết nối lại với Firebase.");
 
-    if (owner) unsubscribe.push(await coordinate(code, callbacks));
+    if (owner) unsubscribe.push(await coordinate(code, callbacks, gameType));
     observe("/meta", value => { if (!value) callbacks.closed("Phòng đã đóng."); });
     observe("/presence", value => {
       lastPresence = value;
@@ -207,8 +233,8 @@ function makeClient(sdk, db, uid, admin) {
     };
   }
 
-  async function coordinate(code, callbacks) {
-    const { nextRoom } = await import("./game.mjs?v=feign-13");
+  async function coordinate(code, callbacks, gameType = "feign") {
+    const { nextRoom } = await loadEngine(gameType);
     const roomRef = path(code);
     const presenceRef = path(code, "/presence");
     let disposed = false;

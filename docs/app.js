@@ -8,7 +8,7 @@ import {
   houseSvg, springCatapultSvg, villageScenerySvg, worldPathsSvg
 } from "./feign-art.js?v=feign-13";
 import { createNightEffects } from "./night-fx.js?v=feign-13";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-13";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-14";
 
 const $ = id => document.getElementById(id);
 
@@ -1681,6 +1681,10 @@ $("entry")?.addEventListener("submit", async event => {
     await openRoom(mode, code, name, password, timings, skills);
     notice.hidden = true;
   } catch (err) {
+    if (err.redirectGame === "liars" && err.code) {
+      location.href = "./liars.html?room=" + encodeURIComponent(err.code);
+      return;
+    }
     notice.textContent = err.message || "Kết nối bị gián đoạn.";
     notice.hidden = false;
   }
@@ -1787,6 +1791,11 @@ if (solo) {
   openRoom("resume", session.code, session.name).then(() => {
     $("entry-error").hidden = true;
   }).catch(err => {
+    if (err.redirectGame === "liars" && err.code) {
+      keepSession(null);
+      location.href = "./liars.html?room=" + encodeURIComponent(err.code);
+      return;
+    }
     if (err.closed) showLanding(err.message);
     else {
       $("entry-error").textContent = err.message;
