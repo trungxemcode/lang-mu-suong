@@ -814,26 +814,89 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   padding: 11px 22px;
 }
 
-/* ===== SCREEN 2–6: FULL-BLEED 1-TO-1 FEIGN VILLAGE STAGE ===== */
+/* ===== SCREEN 2–6: LOCKED 16:9 WORLD STAGE + CAMERA DIRECTOR ===== */
 .feign-stage-screen, .village-arena {
   position: relative;
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
+  background: #6ea82f;
+  transition: background-color 0.65s ease;
+}
+
+#room[data-phase="night"] .village-arena,
+#room[data-phase="replay"] .village-arena {
+  background: #133c4b;
+}
+
+.world-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1600px;
+  height: 900px;
+  transform: translate(-50%, -50%) scale(var(--world-scale, 1));
+  transform-origin: center center;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.world-stage.is-cam-shake {
+  animation: camRecoilShake 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes camRecoilShake {
+  0%, 100% { transform: translate(-50%, -50%) scale(var(--world-scale, 1)); }
+  20% { transform: translate(calc(-50% - 7px), calc(-50% + 5px)) scale(var(--world-scale, 1)); }
+  45% { transform: translate(calc(-50% + 6px), calc(-50% - 6px)) scale(var(--world-scale, 1)); }
+  70% { transform: translate(calc(-50% - 4px), calc(-50% + 3px)) scale(var(--world-scale, 1)); }
+}
+
+.world-camera {
+  position: relative;
+  width: 1600px;
+  height: 900px;
+  transform-origin: 800px 465px;
+  transform: translate(var(--cam-x, 0px), var(--cam-y, 0px)) scale(var(--cam-scale, 1));
+  transition: transform var(--cam-dur, 0.85s) cubic-bezier(0.22, 0.9, 0.25, 1);
+  will-change: transform;
+  pointer-events: auto;
 }
 
 .stage-scenery {
   position: absolute;
-  inset: 0;
+  left: -240px;
+  top: -180px;
+  width: 2080px;
+  height: 1260px;
   z-index: 0;
+  pointer-events: none;
+}
+
+.world-paths {
+  position: absolute;
+  inset: 0;
+  width: 1600px;
+  height: 900px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.world-paths-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .night-sky-overlay {
   position: absolute;
-  inset: 0;
-  z-index: 1;
+  left: -240px;
+  top: -180px;
+  width: 2080px;
+  height: 1260px;
+  z-index: 3;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 45%, rgba(11, 67, 108, 0.56), rgba(5, 36, 66, 0.72));
+  background: radial-gradient(circle at 50% 50%, rgba(11, 67, 108, 0.52), rgba(5, 36, 66, 0.72));
   opacity: 0;
   transition: opacity 0.65s ease;
 }
@@ -843,10 +906,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   opacity: 1;
 }
 
+#room[data-phase="night"] .cottage-svg,
+#room[data-phase="replay"] .cottage-svg {
+  filter: brightness(0.84) saturate(0.92);
+}
+
 #room[data-phase="night"] .house-window .window-glass,
 #room[data-phase="replay"] .house-window .window-glass {
   fill: #ffe26a;
-  filter: drop-shadow(0 0 8px rgba(255, 224, 96, 0.78));
+  filter: drop-shadow(0 0 8px rgba(255, 224, 96, 0.85));
 }
 
 .house-window .window-glass {
@@ -1040,20 +1108,22 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   line-height: 1.45;
 }
 
-/* ===== HOUSE RING & 1-TO-1 COTTAGES / BEANS ===== */
+/* ===== HOUSE RING & 1-TO-1 COTTAGES / BEANS IN LOCKED 1600x900 WORLD ===== */
 .house-ring {
   position: absolute;
-  inset: 78px 40px 134px 40px;
+  inset: 0;
+  width: 1600px;
+  height: 900px;
   z-index: 10;
   pointer-events: none;
 }
 
 .house-tile {
   position: absolute;
-  left: calc(50% + var(--rx, 0%));
-  top: calc(50% + var(--ry, 0%));
+  left: var(--hx, 800px);
+  top: var(--hy, 465px);
   transform: translate(-50%, -50%);
-  width: clamp(84px, calc(158px - var(--ring-count, 12) * 3.8px), 138px);
+  width: var(--house-w, 126px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1079,6 +1149,41 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   width: 100%;
   height: auto;
   display: block;
+  transition: filter 0.45s ease;
+}
+
+.house-tile.is-mirrored .cottage-svg {
+  transform: scaleX(-1);
+}
+
+.house-tile.is-mirrored .house-door-anchor {
+  /* Door stays correctly flipped inside SVG coordinates */
+}
+
+.house-tile.is-mirrored .roof-role-badge {
+  left: 56%;
+}
+
+.house-tile.is-mirrored .roof-vote-num {
+  left: 55%;
+}
+
+.house-tile.is-mirrored .house-dead-bean {
+  right: auto;
+  left: -8%;
+}
+
+.house-door-anchor {
+  position: absolute;
+  left: 71%;
+  bottom: 18%;
+  width: 12px;
+  height: 28px;
+  pointer-events: none;
+}
+
+.house-tile.is-mirrored .house-door-anchor {
+  left: 29%;
 }
 
 /* Bright green cottage contour on selectable cottages during Night / Vote */
@@ -1127,7 +1232,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   left: 46%;
   transform: translate(-50%, -50%);
   font-family: var(--font-display);
-  font-size: clamp(22px, 2.4vw, 30px);
+  font-size: 32px;
   font-weight: 800;
   color: #ffffff;
   text-shadow: 0 2px 5px rgba(0, 0, 0, 0.72), 0 0 2px rgba(0, 0, 0, 0.9);
@@ -1138,25 +1243,94 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 
 .roof-vote-num.has-votes {
   color: #ff2b2b;
-  transform: translate(-50%, -50%) scale(1.12);
+  transform: translate(-50%, -50%) scale(1.14);
 }
 
-/* Standing / Dead Bean sitting in plaza ring or slumped outside cottage */
+/* Standing / Walking Beans inside 1600x900 world (dusk/dawn commutes + idle breath/blink) */
 .plaza-bean-seat {
   position: absolute;
-  left: calc(50% + var(--bx, 0%));
-  top: calc(50% + var(--by, 0%));
+  left: var(--bx, 800px);
+  top: var(--by, 465px);
   transform: translate(-50%, -50%);
-  width: clamp(32px, 3.2vw, 44px);
+  width: 46px;
   z-index: 14;
   pointer-events: none;
-  transition: left 0.5s ease, top 0.5s ease, opacity 0.35s ease;
+  transition:
+    left 0.95s cubic-bezier(0.32, 0.08, 0.28, 1),
+    top 0.95s cubic-bezier(0.32, 0.08, 0.28, 1),
+    opacity 0.26s ease,
+    transform 0.26s ease;
+}
+
+.plaza-bean-seat.is-inside-house {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.42);
+}
+
+.plaza-bean-seat.is-facing-left .bean-svg {
+  transform: scaleX(-1);
 }
 
 .plaza-bean-seat svg {
   width: 100%;
   height: auto;
   display: block;
+  overflow: visible;
+}
+
+.bean-body-group {
+  transform-box: fill-box;
+  transform-origin: 50% 95%;
+  animation: beanIdleBreathe 2.6s ease-in-out infinite;
+  animation-delay: var(--idle-delay, 0s);
+}
+
+@keyframes beanIdleBreathe {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(0.96) scaleX(1.03); }
+}
+
+.bean-eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: beanBlink 4.6s ease-in-out infinite;
+  animation-delay: var(--blink-delay, 0.4s);
+}
+
+@keyframes beanBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95%, 97% { transform: scaleY(0.12); }
+}
+
+.plaza-bean-seat.is-walking .bean-svg {
+  animation: beanWalkWaddle 0.26s ease-in-out infinite alternate;
+}
+
+.plaza-bean-seat.is-walking .bean-foot-l {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: footStepL 0.26s ease-in-out infinite alternate;
+}
+
+.plaza-bean-seat.is-walking .bean-foot-r {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: footStepR 0.26s ease-in-out infinite alternate;
+}
+
+@keyframes beanWalkWaddle {
+  0% { transform: translateY(0) rotate(-6deg); }
+  100% { transform: translateY(-7px) rotate(6deg); }
+}
+
+@keyframes footStepL {
+  0% { transform: translateY(0) translateX(-2px); }
+  100% { transform: translateY(-4px) translateX(2px); }
+}
+
+@keyframes footStepR {
+  0% { transform: translateY(-4px) translateX(2px); }
+  100% { transform: translateY(0) translateX(-2px); }
 }
 
 .house-dead-bean {
@@ -1174,15 +1348,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   display: block;
 }
 
-/* Bare white player name under cottage (no pill box) */
+/* Bare white player name under cottage (fixed crisp size inside 16:9 world) */
 .player-name {
   margin-top: -4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   font-family: var(--font-display);
-  font-size: clamp(11px, 1.05vw, 13.5px);
+  font-size: 15.5px;
   font-weight: 800;
   color: #ffffff;
   text-shadow:
@@ -1700,8 +1874,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 /* ===== SCREEN 5/6: CENTER-PLAZA SPRING-CATAPULT EXILE SEQUENCE ===== */
 .exile-plaza-fx {
   position: absolute;
-  left: 50%;
-  top: 52%;
+  left: 800px;
+  top: 465px;
   transform: translate(-50%, -50%);
   z-index: 55;
   display: flex;
@@ -1712,24 +1886,28 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 
 .exile-ring-sweep {
   position: absolute;
-  width: 240px;
-  height: 155px;
+  left: 50%;
+  top: 50%;
+  margin-left: -135px;
+  margin-top: -86px;
+  width: 270px;
+  height: 172px;
   border-radius: 50%;
-  border: 7px solid #ffffff;
-  box-shadow: 0 0 18px rgba(255, 255, 255, 0.85);
-  animation: ringSweep 1.15s ease-out forwards;
+  border: 9px solid #ffffff;
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.92);
+  animation: ringSweep 1.2s ease-out forwards;
 }
 
 @keyframes ringSweep {
-  0% { transform: scale(0.35); opacity: 0.95; }
-  75% { transform: scale(1.1); opacity: 0.9; }
-  100% { transform: scale(1.25); opacity: 0; }
+  0% { transform: scale(0.32); opacity: 0.96; }
+  70% { transform: scale(1.12); opacity: 0.92; }
+  100% { transform: scale(1.3); opacity: 0; }
 }
 
 .exile-catapult-stage {
   position: relative;
-  width: 130px;
-  height: 136px;
+  width: 144px;
+  height: 152px;
 }
 
 .exile-catapult-prop {
@@ -1738,46 +1916,85 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 
 .exile-catapult-prop .catapult-svg {
-  width: 120px;
-  height: 128px;
+  width: 144px;
+  height: 152px;
+  overflow: visible;
+}
+
+.catapult-dust {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.exile-catapult-stage.is-compressing .catapult-coil {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scaleY(0.42);
+  transition: transform 0.34s cubic-bezier(0.3, 0.1, 0.3, 1);
+}
+
+.exile-catapult-stage.is-compressing .exile-bean-rider {
+  transform: translate(-50%, 34px) scale(1.06, 0.9);
+  transition: transform 0.34s cubic-bezier(0.3, 0.1, 0.3, 1);
 }
 
 .exile-catapult-stage.is-launching .catapult-coil {
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: springPop 0.72s cubic-bezier(0.2, 0.9, 0.25, 1.35) forwards;
+  animation: springPop 0.78s cubic-bezier(0.18, 0.92, 0.25, 1.38) forwards;
+}
+
+.exile-catapult-stage.is-launching .catapult-dust {
+  animation: dustBurst 0.55s ease-out forwards;
 }
 
 @keyframes springPop {
-  0% { transform: scaleY(0.45); }
-  45% { transform: scaleY(1.25); }
+  0% { transform: scaleY(0.42); }
+  38% { transform: scaleY(1.38); }
+  68% { transform: scaleY(0.88); }
   100% { transform: scaleY(1); }
+}
+
+@keyframes dustBurst {
+  0% { opacity: 0.95; transform: scale(0.7); }
+  100% { opacity: 0; transform: scale(1.85); }
 }
 
 .exile-bean-rider {
   position: absolute;
   left: 50%;
-  top: -8px;
-  transform: translateX(-50%);
-  width: 60px;
+  top: -12px;
+  transform: translate(-50%, 0);
+  width: 68px;
 }
 
 .exile-catapult-stage.is-launching .exile-bean-rider {
-  animation: beanCatapult 1.05s cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+  animation: beanCatapult 1.05s cubic-bezier(0.2, 0.85, 0.35, 1) forwards;
 }
 
 @keyframes beanCatapult {
-  0% { transform: translate(-50%, 14px) rotate(0deg) scale(1); opacity: 1; }
-  25% { transform: translate(-40%, -18px) rotate(-18deg) scale(1.05); opacity: 1; }
-  100% { transform: translate(110px, -460px) rotate(520deg) scale(0.75); opacity: 0; }
+  0% { transform: translate(-50%, 32px) rotate(0deg) scale(1); opacity: 1; }
+  20% { transform: translate(-38%, -35px) rotate(-22deg) scale(1.08); opacity: 1; }
+  100% { transform: translate(140px, -580px) rotate(540deg) scale(0.7); opacity: 0; }
 }
 
 .exile-reveal-card {
-  margin-top: -12px;
-  padding: 18px 26px;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 65;
+  padding: 20px 28px;
   text-align: center;
-  min-width: 280px;
-  animation: popCard 0.3s ease;
+  min-width: 290px;
+  animation: popRevealCard 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.05);
+  pointer-events: none;
+}
+
+@keyframes popRevealCard {
+  0% { opacity: 0; transform: translate(-50%, -46%) scale(0.84); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
 .exile-reveal-card h3 {
@@ -2050,17 +2267,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
     font-size: 14px;
   }
 
-  .house-ring {
-    inset: 88px 10px 218px 10px;
-  }
-  .house-tile {
-    width: clamp(60px, calc(94px - var(--ring-count, 12) * 1.8px), 82px);
-  }
-  .player-name {
-    font-size: 10px;
-  }
-  .roof-vote-num {
-    font-size: 18px;
+  .world-stage {
+    top: calc(50% - 34px);
   }
 
   .phase-banner, .replay-stage { bottom: 176px; }
@@ -2099,5 +2307,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .feign-skip-btn {
     padding: 7px 18px;
     font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-camera,
+  .plaza-bean-seat {
+    transition: none !important;
+  }
+  .world-stage.is-cam-shake,
+  .bean-body-group,
+  .bean-eyes,
+  .plaza-bean-seat.is-walking .bean-svg,
+  .plaza-bean-seat.is-walking .bean-foot-l,
+  .plaza-bean-seat.is-walking .bean-foot-r,
+  .exile-ring-sweep,
+  .exile-catapult-stage.is-launching .catapult-coil,
+  .exile-catapult-stage.is-launching .catapult-dust,
+  .exile-catapult-stage.is-launching .exile-bean-rider {
+    animation: none !important;
   }
 }

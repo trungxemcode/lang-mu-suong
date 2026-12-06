@@ -1,4 +1,4 @@
-import { roleIconSvg, hudIconSvg } from "./feign-art.js?v=feign-12";
+import { roleIconSvg, hudIconSvg } from "./feign-art.js?v=feign-13";
 
 const svgNS = "http://www.w3.org/2000/svg";
 const replayDefault = 9000;
@@ -109,7 +109,8 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       heal: { wave: "triangle", gain: .2, notes: [[262, 330, 0, .18], [330, 440, .11, .2]] },
       sorcerer: { wave: "sawtooth", gain: .14, notes: [[620, 110, 0, .26]] },
       police: { wave: "triangle", gain: .16, notes: [[420, 210, 0, .09], [280, 160, .09, .1]] },
-      caught: { wave: "square", gain: .12, notes: [[310, 95, 0, .14]] }
+      caught: { wave: "square", gain: .12, notes: [[310, 95, 0, .14]] },
+      boing: { wave: "triangle", gain: .22, notes: [[180, 560, 0, .22], [540, 320, .22, .14], [320, 480, .36, .16]] }
     };
     const profile = profiles[type];
     if (!profile) return;
@@ -191,8 +192,15 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
 
   function position(element, anchor = ".house-svg-wrap", foot = false) {
     const bounds = overlay.getBoundingClientRect();
+    const viewW = overlay.clientWidth || 1600;
+    const viewH = overlay.clientHeight || 900;
+    const scaleX = bounds.width > 0 ? bounds.width / viewW : 1;
+    const scaleY = bounds.height > 0 ? bounds.height / viewH : 1;
     const r = (element.querySelector(anchor) ?? element.querySelector(".house-visual") ?? element).getBoundingClientRect();
-    return { x: r.left + r.width / 2 - bounds.left, y: (foot ? r.bottom : r.top + r.height / 2) - bounds.top };
+    return {
+      x: (r.left + r.width / 2 - bounds.left) / scaleX,
+      y: ((foot ? r.bottom : r.top + r.height / 2) - bounds.top) / scaleY
+    };
   }
 
   function svg(tag, attrs, parent = overlay) {
@@ -551,5 +559,5 @@ export function createNightEffects(grid, overlay, flash, stage, cue, soundButton
       for (const event of state.voteEffects ?? []) show(event, state.me.id);
     }
   }
-  return { clear, update };
+  return { clear, update, playSound: sound };
 }

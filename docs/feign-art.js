@@ -269,16 +269,18 @@ export function beanSpriteSvg(color, options = {}) {
 
   return `<svg viewBox="0 0 64 76" class="bean-svg${cls}" aria-hidden="true">
     <ellipse cx="32" cy="68" rx="17" ry="4.8" fill="rgba(16,24,18,0.22)"/>
-    <g transform="${facing}">
-      <ellipse cx="24" cy="63" rx="6.2" ry="4" fill="#232832"/>
-      <ellipse cx="40" cy="63" rx="6.2" ry="4" fill="#232832"/>
+    <g transform="${facing}" class="bean-body-group">
+      <ellipse class="bean-foot-l" cx="24" cy="63" rx="6.2" ry="4" fill="#232832"/>
+      <ellipse class="bean-foot-r" cx="40" cy="63" rx="6.2" ry="4" fill="#232832"/>
       <path d="M16 33c0-13 7-20 16-20s16 7 16 20v16c0 9-6 13-16 13s-16-4-16-13z" fill="${fill}" stroke="#181e28" stroke-width="2.8" stroke-linejoin="round"/>
       <path d="M40 20c4 3 5 9 5 16v14c0 5-3 9-10 10 8-2 11-6 11-12V33c0-6-2-10-6-13z" fill="${shade}" opacity="0.55"/>
       <path d="M21 25c2-6 5-9 9-10" fill="none" stroke="${rim}" stroke-width="2.6" stroke-linecap="round" opacity="0.6"/>
-      <ellipse cx="27.5" cy="30" rx="2.7" ry="3.8" fill="#171d27"/>
-      <ellipse cx="38.5" cy="30" rx="2.7" ry="3.8" fill="#171d27"/>
-      <circle cx="28.3" cy="28.6" r="1" fill="#ffffff"/>
-      <circle cx="39.3" cy="28.6" r="1" fill="#ffffff"/>
+      <g class="bean-eyes">
+        <ellipse cx="27.5" cy="30" rx="2.7" ry="3.8" fill="#171d27"/>
+        <ellipse cx="38.5" cy="30" rx="2.7" ry="3.8" fill="#171d27"/>
+        <circle cx="28.3" cy="28.6" r="1" fill="#ffffff"/>
+        <circle cx="39.3" cy="28.6" r="1" fill="#ffffff"/>
+      </g>
       ${accessory}
     </g>
   </svg>`;
@@ -365,24 +367,72 @@ export function houseSvg(index = 0, options = {}) {
 export function springCatapultSvg() {
   return `<svg viewBox="0 0 120 128" class="catapult-svg" aria-hidden="true">
     <ellipse cx="60" cy="112" rx="46" ry="12" fill="rgba(16,24,18,0.26)"/>
-    <ellipse cx="60" cy="108" rx="42" ry="10" fill="#ffffff" stroke="#18202c" stroke-width="3"/>
+    <ellipse class="catapult-base" cx="60" cy="108" rx="42" ry="10" fill="#ffffff" stroke="#18202c" stroke-width="3"/>
+    <g class="catapult-dust">
+      <circle cx="26" cy="96" r="7" fill="#ffffff" opacity="0.85"/>
+      <circle cx="94" cy="96" r="7" fill="#ffffff" opacity="0.85"/>
+      <circle cx="42" cy="106" r="6" fill="#f3ebd2" opacity="0.9"/>
+      <circle cx="78" cy="106" r="6" fill="#f3ebd2" opacity="0.9"/>
+    </g>
     <g class="catapult-coil">
       <rect x="26" y="96" width="68" height="10" rx="5" fill="#232832" stroke="#12161d" stroke-width="2.4"/>
       <path d="M36 96C88 89 32 82 84 75C32 68 88 61 36 54C88 47 32 40 84 34" fill="none" stroke="#1f242e" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M36 96C88 89 32 82 84 75C32 68 88 61 36 54C88 47 32 40 84 34" fill="none" stroke="#424a59" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-      <ellipse cx="60" cy="30" rx="34" ry="8" fill="#2b313d" stroke="#12161d" stroke-width="2.6"/>
+      <ellipse class="catapult-pad" cx="60" cy="30" rx="34" ry="8" fill="#2b313d" stroke="#12161d" stroke-width="2.6"/>
     </g>
   </svg>`;
 }
 
-// Full-bleed Feign green meadow + circular sunlit dirt plaza + left cliff bridge & waterfall
+// Warm-tan dirt footpaths connecting the center plaza circle to each cottage's doorway
+export function worldPathsSvg(houses = []) {
+  const cx = 800;
+  const cy = 465;
+  const paths = houses.map(h => {
+    const mx = (cx + h.doorX) / 2 + (h.doorY - cy) * 0.08;
+    const my = (cy + h.doorY) / 2 - (h.doorX - cx) * 0.04;
+    return `<path d="M${cx},${cy} Q${mx.toFixed(1)},${my.toFixed(1)} ${h.doorX.toFixed(1)},${h.doorY.toFixed(1)}" fill="none" stroke="#cdb978" stroke-width="22" stroke-linecap="round" opacity="0.58"/>
+      <path d="M${cx},${cy} Q${mx.toFixed(1)},${my.toFixed(1)} ${h.doorX.toFixed(1)},${h.doorY.toFixed(1)}" fill="none" stroke="#e2d299" stroke-width="12" stroke-linecap="round" opacity="0.45"/>`;
+  }).join("");
+  return `<svg viewBox="0 0 1600 900" class="world-paths-svg" aria-hidden="true">${paths}</svg>`;
+}
+
+// Overscanned 16:9 Feign green meadow + trees + fences + stones + circular dirt plaza + left cliff bridge & waterfall
 export function villageScenerySvg(uid = "stage") {
   const mId = `meadowGrad-${uid}`;
   const pId = `plazaGrad-${uid}`;
   const rId = `riverGrad-${uid}`;
-  return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" class="village-scenery-svg" aria-hidden="true">
+  const tree = (x, y, s = 1, pine = false) => pine
+    ? `<g transform="translate(${x},${y}) scale(${s})">
+        <ellipse cx="0" cy="34" rx="22" ry="7" fill="rgba(16,30,12,0.22)"/>
+        <rect x="-5" y="16" width="10" height="20" rx="3" fill="#7c4e28" stroke="#1f2818" stroke-width="2.2"/>
+        <polygon points="0,-32 -28,12 28,12" fill="#3a8a32" stroke="#1f2818" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="0,-46 -22,-8 22,-8" fill="#4aa13e" stroke="#1f2818" stroke-width="2.4" stroke-linejoin="round"/>
+      </g>`
+    : `<g transform="translate(${x},${y}) scale(${s})">
+        <ellipse cx="0" cy="32" rx="24" ry="8" fill="rgba(16,30,12,0.22)"/>
+        <rect x="-5" y="12" width="10" height="20" rx="3" fill="#7c4e28" stroke="#1f2818" stroke-width="2.2"/>
+        <circle cx="-12" cy="-2" r="18" fill="#469636" stroke="#1f2818" stroke-width="2.4"/>
+        <circle cx="13" cy="0" r="17" fill="#3d872f" stroke="#1f2818" stroke-width="2.4"/>
+        <circle cx="0" cy="-14" r="21" fill="#54ab3f" stroke="#1f2818" stroke-width="2.4"/>
+      </g>`;
+  const fence = (x, y, rot = 0) => `
+    <g transform="translate(${x},${y}) rotate(${rot})">
+      <rect x="-36" y="-8" width="72" height="5" rx="2" fill="#a26c3b" stroke="#2c1c0f" stroke-width="2"/>
+      <rect x="-36" y="4" width="72" height="5" rx="2" fill="#945f32" stroke="#2c1c0f" stroke-width="2"/>
+      <rect x="-30" y="-14" width="8" height="30" rx="3" fill="#b47c48" stroke="#2c1c0f" stroke-width="2"/>
+      <rect x="-4" y="-14" width="8" height="30" rx="3" fill="#b47c48" stroke="#2c1c0f" stroke-width="2"/>
+      <rect x="22" y="-14" width="8" height="30" rx="3" fill="#b47c48" stroke="#2c1c0f" stroke-width="2"/>
+    </g>`;
+  const rock = (x, y, s = 1) => `
+    <g transform="translate(${x},${y}) scale(${s})">
+      <ellipse cx="0" cy="8" rx="18" ry="6" fill="rgba(16,28,14,0.2)"/>
+      <path d="M-16 6c-2-10 6-18 17-18 12 0 18 8 15 18z" fill="#929d94" stroke="#28312a" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M-9 -6c3-3 8-4 12-2" fill="none" stroke="#b9c3bb" stroke-width="2.4" stroke-linecap="round"/>
+    </g>`;
+
+  return `<svg viewBox="-240 -180 2080 1260" preserveAspectRatio="xMidYMid slice" class="village-scenery-svg" aria-hidden="true">
     <defs>
-      <radialGradient id="${mId}" cx="52%" cy="50%" r="72%">
+      <radialGradient id="${mId}" cx="50%" cy="50%" r="68%">
         <stop offset="0%" stop-color="#8ec741"/>
         <stop offset="65%" stop-color="#7eb939"/>
         <stop offset="100%" stop-color="#69a22d"/>
@@ -399,44 +449,70 @@ export function villageScenerySvg(uid = "stage") {
       </linearGradient>
     </defs>
 
-    <!-- Sunlit grass meadow -->
-    <rect width="1600" height="900" fill="url(#${mId})"/>
+    <!-- Overscanned sunlit grass meadow -->
+    <rect x="-240" y="-180" width="2080" height="1260" fill="url(#${mId})"/>
 
     <!-- Subtle meadow contour patches -->
     <ellipse cx="380" cy="240" rx="220" ry="120" fill="#88c13d" opacity="0.5"/>
     <ellipse cx="1220" cy="680" rx="260" ry="150" fill="#70ac30" opacity="0.45"/>
     <ellipse cx="1180" cy="210" rx="210" ry="110" fill="#8bc340" opacity="0.45"/>
 
-    <!-- Left rocky ravine, river and glowing waterfall (matches Feign left edge) -->
-    <path d="M0 0h255l-38 145-55 88-18 140-40 165-104 162z" fill="#5b6b5d" opacity="0.9"/>
-    <path d="M0 0h190l-28 165-42 95-24 145-40 160-56 95z" fill="url(#${rId})"/>
-    <!-- Waterfall white foam -->
+    <!-- Left rocky ravine, river and glowing waterfall (extended vertically for overscan) -->
+    <path d="M-240 -180h495l-38 325-55 88-18 140-40 165-118 202-226 140z" fill="#5b6b5d" opacity="0.9"/>
+    <path d="M-240 -180h430l-28 345-42 95-24 145-40 160-96 205-200 110z" fill="url(#${rId})"/>
     <path d="M84 360c24 12 44 26 42 54-22 10-44 6-66-6z" fill="#e6fbff" opacity="0.82"/>
     <path d="M62 390c20 8 38 16 40 36" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
-    <!-- Wooden bridge over the left creek -->
     <g transform="translate(88,242) rotate(-14)">
       <rect x="0" y="0" width="96" height="44" rx="5" fill="#9a6437" stroke="#3b2310" stroke-width="3"/>
       <path d="M18 0v44M38 0v44M58 0v44M78 0v44" stroke="#6c421e" stroke-width="2.5"/>
     </g>
 
-    <!-- Center circular dirt plaza -->
-    <ellipse cx="800" cy="468" rx="196" ry="132" fill="url(#${pId})" stroke="#b39a58" stroke-width="6"/>
-    <ellipse cx="800" cy="466" rx="170" ry="110" fill="none" stroke="#ebdfad" stroke-width="3" opacity="0.52"/>
+    <!-- Perimeter Feign cartoon trees, fences & boulders -->
+    ${tree(260, 75, 0.95, true)}
+    ${tree(1420, 88, 1.05, false)}
+    ${tree(1525, 250, 0.9, true)}
+    ${tree(1535, 620, 1.0, false)}
+    ${tree(1390, 825, 1.05, true)}
+    ${tree(255, 815, 0.95, false)}
+    ${tree(175, 665, 0.9, true)}
+    ${tree(795, -55, 1.05, true)}
+    ${tree(1120, -45, 0.92, false)}
+    ${tree(480, -50, 0.95, false)}
+    ${tree(1690, 440, 1.1, true)}
+    ${tree(800, 960, 1.0, false)}
 
-    <!-- Decorative grass tufts & tiny pebbles around plaza perimeter -->
+    ${fence(360, 56, -8)}
+    ${fence(1245, 62, 7)}
+    ${fence(1475, 450, 86)}
+    ${fence(1215, 855, -6)}
+    ${fence(395, 855, 5)}
+
+    ${rock(310, 185, 0.85)}
+    ${rock(1340, 165, 0.95)}
+    ${rock(1450, 710, 0.9)}
+    ${rock(225, 540, 0.8)}
+    ${rock(610, 845, 0.75)}
+
+    <!-- Center circular dirt plaza (800, 465) -->
+    <ellipse cx="800" cy="465" rx="196" ry="132" fill="url(#${pId})" stroke="#b39a58" stroke-width="6"/>
+    <ellipse cx="800" cy="463" rx="170" ry="110" fill="none" stroke="#ebdfad" stroke-width="3" opacity="0.52"/>
+
+    <!-- Decorative grass tufts & wildflower dots -->
     <g fill="#5b9122" opacity="0.65">
       <ellipse cx="520" cy="290" rx="18" ry="8"/>
       <ellipse cx="1090" cy="310" rx="22" ry="9"/>
       <ellipse cx="1110" cy="610" rx="20" ry="8"/>
       <ellipse cx="480" cy="610" rx="16" ry="7"/>
     </g>
-    <g fill="#fff8d6" opacity="0.75">
+    <g fill="#fff8d6" opacity="0.82">
       <circle cx="430" cy="180" r="4"/>
       <circle cx="445" cy="192" r="3"/>
       <circle cx="1290" cy="340" r="4"/>
       <circle cx="1310" cy="352" r="3"/>
       <circle cx="330" cy="720" r="4"/>
       <circle cx="1180" cy="760" r="4"/>
+      <circle cx="965" cy="175" r="3.5"/>
+      <circle cx="620" cy="740" r="3.5"/>
     </g>
   </svg>`;
 }

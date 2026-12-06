@@ -1,14 +1,14 @@
 import {
   villageSkills, defaultVillageSkills, allRoleIds, roleFactionOf,
   roleName, roleCard, seatColor
-} from "./roles.mjs?v=feign-12";
-import { timingFields, roomTimings } from "./timings.mjs?v=feign-12";
+} from "./roles.mjs?v=feign-13";
+import { timingFields, roomTimings } from "./timings.mjs?v=feign-13";
 import {
   roleIconSvg, hudIconSvg, beanSpriteSvg, miniBeanSvg,
-  houseSvg, springCatapultSvg, villageScenerySvg
-} from "./feign-art.js?v=feign-12";
-import { createNightEffects } from "./night-fx.js?v=feign-12";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-12";
+  houseSvg, springCatapultSvg, villageScenerySvg, worldPathsSvg
+} from "./feign-art.js?v=feign-13";
+import { createNightEffects } from "./night-fx.js?v=feign-13";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-13";
 
 const $ = id => document.getElementById(id);
 
@@ -43,14 +43,19 @@ let roleGuess;
 let pendingSorcererTarget;
 let shownExileKey = "";
 let exileTimer;
+let exileCompressTimer;
 let exileLaunchTimer;
 let exileRevealTimer;
+let exileShakeTimer;
 let revealAnimKey = "";
 let revealAutoClosedKey = "";
 let myLocalColorIndex;
 let demoSelectedSkills = [...defaultVillageSkills];
 let demoLastStartError = "";
 let endgameInspected = false;
+let lastBeanPhase = "";
+let beanCommuteTimers = [];
+let cameraFocusTarget = null;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 // Render static scenery and circle button icons on startup
@@ -132,19 +137,98 @@ const skillPrompts = {
   courier: "Người Đưa Tin · Dự đoán người bị trục xuất"
 };
 
-// Geometric elliptic ring for 5-16 houses & inner circle for standing beans
-function ringCoordinates(players, exiledId = "") {
+// Locked 16:9 World Stage scaler + Smooth Camera Director + 1600x900 ring coordinates
+function fitWorldStage() {
+  const stage = $("world-stage");
+  if (!stage) return;
+  const vw = window.innerWidth || 1280;
+  const vh = window.innerHeight || 720;
+  const scale = vw <= 720
+    ? Math.min(vw / 1380, Math.max(0.28, (vh - 210) / 840))
+    : Math.min(vw / 1600, vh / 900);
+  stage.style.setProperty("--world-scale", scale.toFixed(4));
+}
+
+fitWorldStage();
+
+function setCamera(mode, opts = {}) {
+  const cam = $("world-camera");
+  if (!cam) return;
+  if (reducedMotion.matches) {
+    cam.style.setProperty("--cam-scale", "1");
+    cam.style.setProperty("--cam-x", "0px");
+    cam.style.setProperty("--cam-y", "0px");
+    cam.style.setProperty("--cam-dur", "0s");
+    return;
+  }
+  const presets = {
+    reveal: { scale: 1.16, x: 0, y: 12, dur: "0.75s" },
+    night: { scale: 1.0, x: 0, y: 0, dur: "0.85s" },
+    replay: { scale: 1.03, x: 0, y: 0, dur: "0.8s" },
+    day: { scale: 1.02, x: 0, y: 0, dur: "0.85s" },
+    exile: { scale: 1.56, x: 0, y: -14, dur: "0.7s" }
+  };
+  const cfg = presets[mode] ?? presets.night;
+  const scale = opts.scale ?? cfg.scale;
+  const x = opts.x ?? cfg.x;
+  const y = opts.y ?? cfg.y;
+  const dur = opts.dur ?? cfg.dur;
+  cam.style.setProperty("--cam-scale", String(scale));
+  cam.style.setProperty("--cam-x", `${x.toFixed(1)}px`);
+  cam.style.setProperty("--cam-y", `${y.toFixed(1)}px`);
+  cam.style.setProperty("--cam-dur", dur);
+}
+
+function syncPhaseCamera(next) {
+  if (!next) return;
+  if (!$("exile-plaza-fx").hidden) return;
+  if (next.phase === "preparation" && !$("role-reveal").hidden) {
+    setCamera("reveal");
+  } else if (next.phase === "night") {
+    if (cameraFocusTarget) {
+      const { houses } = ringCoordinates16x9(next.players);
+      const h = houses.find(item => item.id === cameraFocusTarget);
+      if (h) {
+        const dx = Math.max(-45, Math.min(45, (800 - h.hx) * 0.07));
+        const dy = Math.max(-28, Math.min(28, (465 - h.hy) * 0.07));
+        setCamera("night", { scale: 1.04, x: dx, y: dy, dur: "0.55s" });
+        return;
+      }
+    }
+    setCamera("night");
+  } else if (next.phase === "replay") {
+    setCamera("replay");
+  } else {
+    setCamera("day");
+  }
+}
+
+function clearCommuteTimers() {
+  for (const t of beanCommuteTimers) clearTimeout(t);
+  beanCommuteTimers = [];
+}
+
+function ringCoordinates16x9(players, exiledId = "") {
   const total = Math.max(1, players.length);
-  const compact = window.innerWidth <= 720;
-  const rx = compact ? (total <= 8 ? 38 : 42) : (total <= 8 ? 34 : total <= 12 ? 38.5 : 42.5);
-  const ry = compact ? (total <= 8 ? 36 : 40) : (total <= 8 ? 32 : total <= 12 ? 36 : 39.5);
+  const rx = total <= 8 ? 495 : total <= 12 ? 555 : 605;
+  const ry = total <= 8 ? 270 : total <= 12 ? 305 : 330;
+  const houseW = total <= 8 ? 132 : total <= 12 ? 120 : 108;
 
   const houses = players.map((p, index) => {
     const angle = (2 * Math.PI * index) / total - Math.PI / 2;
+    const hx = 800 + Math.cos(angle) * rx;
+    const hy = 465 + Math.sin(angle) * ry;
+    const mirrored = hx > 820;
+    const doorX = mirrored ? hx - houseW * 0.22 : hx + houseW * 0.22;
+    const doorY = hy + houseW * 0.20;
     return {
       id: p.id,
-      x: Math.cos(angle) * rx,
-      y: Math.sin(angle) * ry,
+      hx,
+      hy,
+      houseW,
+      mirrored,
+      doorX,
+      doorY,
       z: Math.round(50 + Math.sin(angle) * 20)
     };
   });
@@ -153,53 +237,123 @@ function ringCoordinates(players, exiledId = "") {
   const aliveCount = alivePlayers.length;
   const beans = alivePlayers.map((p, idx) => {
     const inner = aliveCount > 9 ? 9 : aliveCount;
-    let bx = 0;
-    let by = 0;
+    let bx = 800;
+    let by = 465;
     if (idx < inner) {
       const a = (2 * Math.PI * idx) / Math.max(1, inner) - Math.PI / 2;
-      const brx = compact ? 16 : aliveCount <= 6 ? 10 : 12.5;
-      const bry = compact ? 15 : aliveCount <= 6 ? 11 : 13.5;
-      bx = Math.cos(a) * brx;
-      by = Math.sin(a) * bry + 2;
+      const brx = aliveCount <= 6 ? 105 : 148;
+      const bry = aliveCount <= 6 ? 70 : 96;
+      bx = 800 + Math.cos(a) * brx;
+      by = 465 + Math.sin(a) * bry;
     } else {
       const oIdx = idx - inner;
       const oTotal = aliveCount - inner;
       const a = (2 * Math.PI * oIdx) / Math.max(1, oTotal) - Math.PI / 2 + 0.35;
-      bx = Math.cos(a) * (compact ? 25 : 21.5);
-      by = Math.sin(a) * (compact ? 22 : 21) + 2;
+      bx = 800 + Math.cos(a) * 245;
+      by = 465 + Math.sin(a) * 158;
     }
-    return { id: p.id, bx, by, facing: bx > 1 ? "left" : "right" };
+    return { id: p.id, bx, by, facing: bx > 805 ? "left" : "right" };
   });
 
   return { houses, beans };
 }
 
-function applyStagePositions(next) {
+function applyStagePositions(next, options = {}) {
   const grid = $("house-grid");
   if (!grid || !next) return;
-  const exiledId = next.lastExile && !$("exile-plaza-fx").hidden ? next.lastExile.target : "";
-  const { houses, beans } = ringCoordinates(next.players, exiledId);
+  const exileOpen = Boolean(next.lastExile && !$("exile-plaza-fx").hidden);
+  const exiledId = exileOpen && options.hideExiledInRing ? next.lastExile.target : "";
+  const { houses, beans } = ringCoordinates16x9(next.players, exiledId);
   grid.style.setProperty("--ring-count", String(next.players.length));
-
-  const showPlazaBeans = ["preparation", "discussion", "vote", "finished"].includes(next.phase);
 
   for (const h of houses) {
     const tile = grid.querySelector(`.house-tile[data-player="${CSS.escape(h.id)}"]`);
     if (tile) {
-      tile.style.setProperty("--rx", `${h.x.toFixed(2)}%`);
-      tile.style.setProperty("--ry", `${h.y.toFixed(2)}%`);
+      tile.style.setProperty("--hx", `${h.hx.toFixed(1)}px`);
+      tile.style.setProperty("--hy", `${h.hy.toFixed(1)}px`);
+      tile.style.setProperty("--house-w", `${h.houseW}px`);
       tile.style.setProperty("--z", String(h.z));
+      tile.classList.toggle("is-mirrored", h.mirrored);
     }
   }
 
+  const prevPhase = lastBeanPhase;
+  const nextPhase = next.phase;
+  const isNightLike = ["night", "replay"].includes(nextPhase);
+  const isDayLike = ["preparation", "discussion", "vote", "finished"].includes(nextPhase);
+  const wasDayLike = ["preparation", "discussion", "vote"].includes(prevPhase);
+  const wasNightLike = ["night", "replay"].includes(prevPhase);
+
+  const enteringNight = wasDayLike && nextPhase === "night" && !reducedMotion.matches;
+  const enteringDay = wasNightLike && isDayLike && !reducedMotion.matches;
+
+  if (prevPhase !== nextPhase) {
+    clearCommuteTimers();
+    lastBeanPhase = nextPhase;
+  }
+
+  const setBeanCoord = (node, x, y, facing, instant = false) => {
+    if (instant) {
+      node.style.transition = "none";
+    }
+    node.style.setProperty("--bx", `${x.toFixed(1)}px`);
+    node.style.setProperty("--by", `${y.toFixed(1)}px`);
+    node.classList.toggle("is-facing-left", facing === "left");
+    if (instant) {
+      void node.offsetWidth;
+      node.style.transition = "";
+    }
+  };
+
   for (const node of grid.querySelectorAll(".plaza-bean-seat")) {
-    const b = beans.find(item => item.id === node.dataset.beanFor);
-    if (!b || !showPlazaBeans) {
+    const pid = node.dataset.beanFor;
+    const b = beans.find(item => item.id === pid);
+    const h = houses.find(item => item.id === pid);
+    if (!b || !h) {
       node.hidden = true;
-    } else {
-      node.hidden = false;
-      node.style.setProperty("--bx", `${b.bx.toFixed(2)}%`);
-      node.style.setProperty("--by", `${b.by.toFixed(2)}%`);
+      continue;
+    }
+    node.hidden = false;
+    const tile = grid.querySelector(`.house-tile[data-player="${CSS.escape(pid)}"]`);
+
+    if (enteringNight) {
+      // Dusk: walk from plaza to door -> open door -> step inside
+      setBeanCoord(node, b.bx, b.by, h.doorX < b.bx ? "left" : "right", true);
+      node.classList.remove("is-inside-house");
+      node.classList.add("is-walking");
+      requestAnimationFrame(() => {
+        setBeanCoord(node, h.doorX, h.doorY, h.doorX < b.bx ? "left" : "right", false);
+      });
+      beanCommuteTimers.push(setTimeout(() => tile?.classList.add("door-open"), 600));
+      beanCommuteTimers.push(setTimeout(() => {
+        node.classList.add("is-inside-house");
+        node.classList.remove("is-walking");
+      }, 920));
+      beanCommuteTimers.push(setTimeout(() => tile?.classList.remove("door-open"), 1260));
+    } else if (enteringDay) {
+      // Dawn: open door -> emerge from doorway -> walk into center dirt plaza
+      setBeanCoord(node, h.doorX, h.doorY, b.bx < h.doorX ? "left" : "right", true);
+      node.classList.add("is-inside-house");
+      tile?.classList.add("door-open");
+      requestAnimationFrame(() => {
+        node.classList.remove("is-inside-house");
+        node.classList.add("is-walking");
+        setBeanCoord(node, b.bx, b.by, b.bx < h.doorX ? "left" : "right", false);
+      });
+      beanCommuteTimers.push(setTimeout(() => tile?.classList.remove("door-open"), 560));
+      beanCommuteTimers.push(setTimeout(() => {
+        node.classList.remove("is-walking");
+        node.classList.toggle("is-facing-left", b.facing === "left");
+      }, 1020));
+    } else if (prevPhase !== nextPhase || options.forceSnap) {
+      if (isNightLike) {
+        setBeanCoord(node, h.doorX, h.doorY, b.facing, true);
+        node.classList.add("is-inside-house");
+        node.classList.remove("is-walking");
+      } else {
+        setBeanCoord(node, b.bx, b.by, b.facing, true);
+        node.classList.remove("is-inside-house", "is-walking");
+      }
     }
   }
 }
@@ -521,6 +675,7 @@ $("close-reveal")?.addEventListener("click", () => {
   if (!state) return;
   revealAutoClosedKey = `${state.code}/${state.round}`;
   $("role-reveal").hidden = true;
+  syncPhaseCamera(state);
 });
 
 // ===== 3. INDIVIDUAL ROLE STRIP (1 SQUARE TILE PER SLOT) =====
@@ -641,6 +796,10 @@ function selectHouse(target) {
   }
 
   pendingSorcererTarget = undefined;
+  if (action.id !== "vote" && target !== "skip") {
+    cameraFocusTarget = target;
+    syncPhaseCamera(state);
+  }
   const guess = action.id === "skill" && target !== "skip" && action.guesses?.length
     ? "--role-" + roleGuess
     : "";
@@ -919,12 +1078,14 @@ $("toggle-log-btn")?.addEventListener("click", () => {
   $("toggle-log-btn").setAttribute("aria-expanded", String(!collapsed));
 });
 
-// ===== 6. CENTER-PLAZA SPRING-CATAPULT EXILE SEQUENCE =====
+// ===== 6. CENTER-PLAZA SPRING-CATAPULT EXILE SEQUENCE (16:9 CAMERA ZOOM + SHAKE) =====
 function drawExileSequence(next) {
   const exile = next.lastExile;
   const fx = $("exile-plaza-fx");
+  const card = $("exile-reveal-card");
   if (!exile) {
     fx.hidden = true;
+    card.hidden = true;
     return;
   }
 
@@ -932,22 +1093,24 @@ function drawExileSequence(next) {
   if (key === shownExileKey) return;
   shownExileKey = key;
 
+  clearTimeout(exileCompressTimer);
   clearTimeout(exileLaunchTimer);
   clearTimeout(exileRevealTimer);
+  clearTimeout(exileShakeTimer);
   clearTimeout(exileTimer);
 
   const stage = $("exile-catapult-stage");
-  const card = $("exile-reveal-card");
-  stage.classList.remove("is-launching");
+  const rider = $("exile-bean-rider");
+  const worldStage = $("world-stage");
+  stage.classList.remove("is-compressing", "is-launching");
+  worldStage?.classList.remove("is-cam-shake");
   card.hidden = true;
   fx.hidden = false;
 
   const targetPlayer = next.players.find(p => p.id === exile.target);
   const color = targetPlayer ? resolveColor(targetPlayer) : (exile.color ?? "#ef4444");
   $("exile-catapult-prop").innerHTML = springCatapultSvg();
-  $("exile-bean-rider").innerHTML = beanSpriteSvg(color, { seatIndex: exile.seatIndex ?? 0 });
-
-  applyStagePositions(next);
+  rider.innerHTML = beanSpriteSvg(color, { seatIndex: exile.seatIndex ?? 0 });
 
   const revealBody = () => {
     const fk = exile.faction === "dark" ? "imposter" : exile.faction === "neutral" ? "neutral" : "innocent";
@@ -963,19 +1126,60 @@ function drawExileSequence(next) {
     card.hidden = false;
   };
 
+  setCamera("exile");
+
+  const beanSeat = $("house-grid")?.querySelector(`.plaza-bean-seat[data-bean-for="${CSS.escape(exile.target)}"]`);
+
   if (reducedMotion.matches) {
+    rider.hidden = true;
+    if (beanSeat) beanSeat.hidden = true;
     revealBody();
   } else {
-    // Bounce coiled spring & launch exiled bean off-screen, then show white role reveal card
+    // 1. Walk exiled bean onto center spring pad
+    if (beanSeat) {
+      rider.hidden = true;
+      beanSeat.hidden = false;
+      beanSeat.classList.remove("is-inside-house");
+      beanSeat.classList.add("is-walking");
+      requestAnimationFrame(() => {
+        beanSeat.style.setProperty("--bx", "800px");
+        beanSeat.style.setProperty("--by", "465px");
+      });
+    } else {
+      rider.hidden = false;
+    }
+
+    // 2. Step onto catapult & compress spring
+    exileCompressTimer = setTimeout(() => {
+      if (beanSeat) {
+        beanSeat.classList.remove("is-walking");
+        beanSeat.hidden = true;
+      }
+      rider.hidden = false;
+      stage.classList.add("is-compressing");
+    }, 640);
+
+    // 3. Spring recoils violently + camera shake + catapult launch + boing sound
     exileLaunchTimer = setTimeout(() => {
+      stage.classList.remove("is-compressing");
       stage.classList.add("is-launching");
-    }, 650);
-    exileRevealTimer = setTimeout(revealBody, 1450);
+      worldStage?.classList.add("is-cam-shake");
+      effects.playSound?.("boing");
+      exileShakeTimer = setTimeout(() => worldStage?.classList.remove("is-cam-shake"), 320);
+    }, 1020);
+
+    // 4. Display razor-sharp white "Vai trò của X là" card over plaza
+    exileRevealTimer = setTimeout(revealBody, 1780);
   }
 
+  // 5. Restore camera back to village phase after reveal
   exileTimer = setTimeout(() => {
     fx.hidden = true;
-    applyStagePositions(state);
+    card.hidden = true;
+    if (state) {
+      syncPhaseCamera(state);
+      applyStagePositions(state, { forceSnap: true });
+    }
   }, 5200);
 }
 
@@ -1056,12 +1260,18 @@ function draw(next) {
 
   if (isLobby) {
     effects.clear();
+    clearCommuteTimers();
+    lastBeanPhase = "";
+    cameraFocusTarget = null;
     shownExileKey = "";
     revealAnimKey = "";
     revealAutoClosedKey = "";
+    setCamera("night");
     drawLobby(next);
     return;
   }
+
+  fitWorldStage();
 
   const host = session?.owner && next.host === next.me.id;
   const [pTitle] = phaseMeta[next.phase] ?? ["", ""];
@@ -1147,12 +1357,19 @@ function draw(next) {
         const seat = document.createElement("div");
         seat.className = "plaza-bean-seat";
         seat.dataset.beanFor = p.id;
+        seat.style.setProperty("--idle-delay", `${((idx * 0.37) % 2.2).toFixed(2)}s`);
+        seat.style.setProperty("--blink-delay", `${((idx * 0.71) % 4.1).toFixed(2)}s`);
         seat.innerHTML = beanSpriteSvg(color, { seatIndex: p.seatIndex ?? idx });
         nodes.push(seat);
       }
     });
 
     grid.replaceChildren(...nodes);
+    const pathsEl = $("world-paths");
+    if (pathsEl) {
+      const { houses } = ringCoordinates16x9(next.players);
+      pathsEl.innerHTML = worldPathsSvg(houses);
+    }
   });
 
   applyStagePositions(next);
@@ -1162,6 +1379,7 @@ function draw(next) {
     houseActionMode = undefined;
     roleGuess = undefined;
     pendingSorcererTarget = undefined;
+    cameraFocusTarget = null;
   });
   if (!houseActions.some(a => a.id === houseActionMode)) {
     houseActionMode = houseActions[0]?.id;
@@ -1171,6 +1389,7 @@ function draw(next) {
   clock();
   effects.update(next);
   drawRoleReveal(next);
+  syncPhaseCamera(next);
   drawVisualLog(next);
   drawExileSequence(next);
   drawEndgame(next);
@@ -1248,9 +1467,14 @@ $("role-detail-modal")?.addEventListener("click", e => { if (e.target === $("rol
 
 function showLanding(note = "") {
   effects.clear();
+  clearCommuteTimers();
   clearTimeout(exileTimer);
+  clearTimeout(exileCompressTimer);
   clearTimeout(exileLaunchTimer);
   clearTimeout(exileRevealTimer);
+  clearTimeout(exileShakeTimer);
+  lastBeanPhase = "";
+  cameraFocusTarget = null;
   revealAnimKey = "";
   revealAutoClosedKey = "";
   generation++;
@@ -1284,7 +1508,7 @@ async function openDemo(count = Number($("demo-count")?.value || 12)) {
   if (busy || demo) return;
   busy = true;
   try {
-    const { createDemo } = await import("./demo.mjs?v=feign-12");
+    const { createDemo } = await import("./demo.mjs?v=feign-13");
     generation++;
     stopListening?.();
     stopListening = undefined;
@@ -1534,7 +1758,8 @@ $("admin-form")?.addEventListener("submit", async event => {
 });
 
 window.addEventListener("resize", () => {
-  if (state && state.phase !== "lobby") applyStagePositions(state);
+  fitWorldStage();
+  if (state && state.phase !== "lobby") applyStagePositions(state, { forceSnap: true });
 });
 document.addEventListener("visibilitychange", clock);
 setInterval(clock, 450);

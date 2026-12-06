@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Quicksand:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=feign-12">
-  <script type="module" src="./app.js?v=feign-12"></script>
+  <link rel="stylesheet" href="./style.css?v=feign-13">
+  <script type="module" src="./app.js?v=feign-13"></script>
 </head>
 <body>
   <main id="app">
@@ -172,20 +172,43 @@
         </div>
       </section>
 
-      <!-- SCREEN 2–6: FULL-BLEED 1-TO-1 FEIGN VILLAGE STAGE -->
+      <!-- SCREEN 2–6: FULL-BLEED 1-TO-1 FEIGN VILLAGE STAGE (LOCKED 16:9 WORLD + CAMERA) -->
       <section id="stage-view" class="feign-stage-screen" hidden>
         <div id="village-arena" class="village-arena">
-          <!-- Full-bleed meadow/creek/dirt plaza SVG -->
-          <div id="stage-scenery" class="stage-scenery" aria-hidden="true"></div>
-          <!-- Deep blue night water overlay + stars -->
-          <div id="night-sky-overlay" class="night-sky-overlay" aria-hidden="true"></div>
+          <!-- Fixed 16:9 World Stage scaled to viewport + smooth Camera pan/zoom -->
+          <div id="world-stage" class="world-stage">
+            <div id="world-camera" class="world-camera">
+              <!-- Overscanned meadow/creek/trees/fences/dirt plaza SVG -->
+              <div id="stage-scenery" class="stage-scenery" aria-hidden="true"></div>
+              <!-- Dirt footpaths linking plaza to each cottage doorway -->
+              <div id="world-paths" class="world-paths" aria-hidden="true"></div>
+              <!-- Deep blue night overlay inside overscan world -->
+              <div id="night-sky-overlay" class="night-sky-overlay" aria-hidden="true"></div>
 
-          <!-- Ring of cottages + living/dead beans + roof vote numbers -->
-          <div id="house-grid" class="house-ring"></div>
+              <!-- Ring of cottages + living/dead beans + roof vote numbers -->
+              <div id="house-grid" class="house-ring"></div>
 
-          <!-- Animated SVG trails, lanterns, arrows, footsteps -->
-          <svg id="svg-overlay" class="svg-overlay" aria-hidden="true"></svg>
+              <!-- Animated SVG trails, lanterns, arrows, footsteps (1600x900 SVG coords) -->
+              <svg id="svg-overlay" class="svg-overlay" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+
+              <!-- Center Plaza Spring-Catapult + 360° Ring Sweep + Bean Rider (scales with camera!) -->
+              <div id="exile-plaza-fx" class="exile-plaza-fx" hidden>
+                <div id="exile-ring-sweep" class="exile-ring-sweep"></div>
+                <div id="exile-catapult-stage" class="exile-catapult-stage">
+                  <div id="exile-catapult-prop" class="exile-catapult-prop"></div>
+                  <div id="exile-bean-rider" class="exile-bean-rider"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div id="screen-flash" aria-hidden="true"></div>
+
+          <!-- Sharp Screen-Resolution Exile Role Reveal Card -->
+          <div id="exile-reveal-card" class="feign-white-card exile-reveal-card" hidden>
+            <h3 id="exile-reveal-title"></h3>
+            <div id="exile-reveal-body" class="exile-reveal-body"></div>
+          </div>
 
           <!-- Floating Top-Left: Individual Role Strip (1 square icon per slot in match) -->
           <aside id="role-strip" class="role-strip" aria-label="Danh sách vai trò trong ván"></aside>
@@ -218,19 +241,6 @@
           <p id="replay-stage" class="replay-stage" hidden></p>
           <p id="visitor-summary" class="visitor-summary" hidden></p>
           <div id="night-cue" hidden><strong></strong><span></span></div>
-
-          <!-- Center Plaza Spring-Catapult Exile Animation + Role Was Reveal -->
-          <div id="exile-plaza-fx" class="exile-plaza-fx" hidden>
-            <div id="exile-ring-sweep" class="exile-ring-sweep"></div>
-            <div id="exile-catapult-stage" class="exile-catapult-stage">
-              <div id="exile-catapult-prop" class="exile-catapult-prop"></div>
-              <div id="exile-bean-rider" class="exile-bean-rider"></div>
-            </div>
-            <div id="exile-reveal-card" class="feign-white-card exile-reveal-card" hidden>
-              <h3 id="exile-reveal-title"></h3>
-              <div id="exile-reveal-body" class="exile-reveal-body"></div>
-            </div>
-          </div>
 
           <!-- Bottom-Left: Feign Translucent Chat Box -->
           <section id="stage-chat-box" class="stage-chat-box" aria-label="Trò chuyện làng">

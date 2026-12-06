@@ -1,5 +1,5 @@
-import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=feign-12";
-import { factionOf, nightPanel, selectVillageSkills } from "./roles.mjs?v=feign-12";
+import { createRoom, nextRoom, playerRoomView } from "./game.mjs?v=feign-13";
+import { factionOf, nightPanel, selectVillageSkills } from "./roles.mjs?v=feign-13";
 
 const host = "demo-player";
 const names = [
@@ -83,11 +83,25 @@ export function createDemo(onState, options = {}) {
     const darkBots = bots.filter(bot => factionOf(bot) === "dark");
     const attackCount = darkBots.length ? 1 : 0;
     const attackers = night ? darkBots.filter(bot => !kills[bot.id]).slice(0, attackCount) : [];
+    const hostVote = votes[host];
+    const focusSuspect = !night
+      ? (hostVote && hostVote !== "skip" && living.some(p => p.id === hostVote)
+        ? hostVote
+        : pick(living.filter(p => p.id !== host))?.id)
+      : undefined;
     for (const bot of bots) {
       const candidates = living.filter(p => p.id !== bot.id && (round !== 1 || p.id !== host));
       if (!night) {
         if (!votes[bot.id]) {
-          const choice = Math.random() < 0.2 ? "skip" : (pick(candidates)?.id ?? "skip");
+          let choice;
+          const roll = Math.random();
+          if (focusSuspect && focusSuspect !== bot.id && roll < 0.62) {
+            choice = focusSuspect;
+          } else if (roll < 0.77) {
+            choice = pick(candidates)?.id ?? "skip";
+          } else {
+            choice = "skip";
+          }
           orders.push([bot.id, "vote", { round, target: choice }]);
         }
         continue;
