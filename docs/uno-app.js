@@ -1,7 +1,7 @@
 import { AVATARS, COLOR_META, TARGET_SCORES } from "./uno-game.mjs?v=uno-1";
 import { createUnoDemo } from "./uno-demo.mjs?v=uno-1";
-import { unoCardSvg, unoCardBackSvg, directionRingSvg, miniHandFanHtml, avatarSvg, hudIconSvg } from "./uno-art.js?v=uno-4";
-import { createUnoFx } from "./uno-fx.js?v=uno-4";
+import { unoCardSvg, unoCardBackSvg, directionRingSvg, miniHandFanHtml, avatarSvg, hudIconSvg, seatChairSvg } from "./uno-art.js?v=uno-5";
+import { createUnoFx } from "./uno-fx.js?v=uno-5";
 import { sfx } from "./uno-sfx.js?v=uno-1";
 import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=uno-1";
 
@@ -46,6 +46,8 @@ let pendingAdminLink = "";
 
 const fx = createUnoFx({
   canvasEl: $("uno-fx-canvas"),
+  roomCanvasEl: $("uno-room-canvas"),
+  feltEl: $("table-felt-3d"),
   stageEl: $("stage-view"),
   viewportEl: $("scene-viewport"),
   flightLayerEl: $("fx-flight-layer"),
@@ -97,8 +99,12 @@ function fitWorld3D() {
   const vp = $("scene-viewport");
   if (!vp) return;
   const availW = window.innerWidth || 1280;
-  const scale = availW <= 640 ? 0.68 : Math.max(0.76, Math.min(1.08, availW / 1180));
+  const availH = window.innerHeight || 760;
+  const scale = availW <= 640
+    ? Math.max(0.56, Math.min(0.72, Math.min(availW / 560, availH / 780)))
+    : Math.max(0.70, Math.min(1.06, Math.min(availW / 1180, availH / 760)));
   vp.style.setProperty("--world-scale", scale.toFixed(4));
+  fx.setWorldScale(scale);
 }
 fitWorld3D();
 
@@ -481,9 +487,9 @@ function renderSeats3D(next) {
 
   const count = opponents.length;
   const maxArc = count <= 3 ? 56 : count <= 5 ? 68 : 78;
-  const radiusX = count >= 6 ? 430 : 375;
-  const radiusZ = 320;
-  const zCenter = 60;
+  const radiusX = count >= 6 ? 450 : 395;
+  const radiusZ = 310;
+  const zCenter = 35;
   const activeActorId = next.phase === "challenge" ? next.challenge?.victimId : next.turnId;
   let activeAngle = 0;
   const activeIsMe = activeActorId === next.me.id;
@@ -493,7 +499,7 @@ function renderSeats3D(next) {
     const rad = (angleDeg * Math.PI) / 180;
     const sx = (Math.sin(rad) * radiusX).toFixed(1);
     const sz = (zCenter - Math.cos(rad) * radiusZ).toFixed(1);
-    const sy = (-126 + (1 - Math.cos(rad)) * 55).toFixed(1);
+    const sy = (-172 + (1 - Math.cos(rad)) * 66).toFixed(1);
     const faceRot = (-angleDeg * 0.65).toFixed(1);
     const isTurn = activeActorId === pl.id;
     if (isTurn) activeAngle = angleDeg;
@@ -505,6 +511,7 @@ function renderSeats3D(next) {
     return `
       <div class="seat-fp-anchor${isTurn ? " is-turn" : ""}${pl.left ? " is-left" : ""}" style="--sx:${sx}px;--sy:${sy}px;--sz:${sz}px;--face-rot:${faceRot}deg;z-index:${zOrder}" data-seat-id="${esc(pl.id)}" data-angle="${angleDeg.toFixed(1)}">
         <div class="seat-fp-card-wrap">
+          <div class="seat-chair-back" aria-hidden="true">${seatChairSvg()}</div>
           <div class="seat-turn-halo" aria-hidden="true"></div>
           ${miniHandFanHtml(pl.handCount)}
           <div class="seat-card">

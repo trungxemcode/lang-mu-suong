@@ -277,3 +277,36 @@ export function hudIconSvg(name, size = 18) {
   };
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${icons[name] ?? icons.help}</svg>`;
 }
+
+export function seatChairSvg() {
+  const uid = ++svgSeq;
+  const woodId = `ch-w-${uid}`;
+  const leatherId = `ch-l-${uid}`;
+  return `<svg viewBox="0 0 156 128" width="156" height="128" aria-hidden="true">
+    <defs>
+      <linearGradient id="${woodId}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#6b3418"/>
+        <stop offset="45%" stop-color="#3c1b0b"/>
+        <stop offset="100%" stop-color="#190a04"/>
+      </linearGradient>
+      <radialGradient id="${leatherId}" cx="48%" cy="32%" r="70%">
+        <stop offset="0%" stop-color="#6b241d"/>
+        <stop offset="55%" stop-color="#3b110d"/>
+        <stop offset="100%" stop-color="#1a0605"/>
+      </radialGradient>
+    </defs>
+    <!-- Mahogany carved backrest crown & frame -->
+    <path d="M18 32 Q78 -4 138 32 L144 122 L12 122 Z" fill="url(#${woodId})" stroke="rgba(251, 191, 36, 0.32)" stroke-width="1.5"/>
+    <!-- Inner tufted burgundy-espresso leather cushion -->
+    <path d="M27 38 Q78 10 129 38 L133 116 L23 116 Z" fill="url(#${leatherId})"/>
+    <!-- Diamond tufting lines & brass studs -->
+    <path d="M46 42 L78 68 L110 42 M46 86 L78 68 L110 86 M78 24 L78 108" stroke="rgba(0,0,0,0.42)" stroke-width="1.6" fill="none"/>
+    <circle cx="52" cy="52" r="2.1" fill="#d97706"/>
+    <circle cx="104" cy="52" r="2.1" fill="#d97706"/>
+    <circle cx="78" cy="68" r="2.4" fill="#fbbf24"/>
+    <circle cx="52" cy="84" r="2.1" fill="#d97706"/>
+    <circle cx="104" cy="84" r="2.1" fill="#d97706"/>
+    <!-- Top warm chandelier rim sheen -->
+    <path d="M26 27 Q78 0 130 27" fill="none" stroke="rgba(254, 240, 180, 0.28)" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}

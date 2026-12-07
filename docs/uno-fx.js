@@ -1,4 +1,5 @@
-import { unoCardSvg, unoCardBackSvg, hudIconSvg } from "./uno-art.js?v=uno-4";
+import { unoCardSvg, unoCardBackSvg, hudIconSvg } from "./uno-art.js?v=uno-5";
+import { createUnoRoom3D, generateFeltTextureUrl } from "./uno-room3d.js?v=uno-5";
 
 const COLOR_RGB = {
   R: [244, 63, 94],
@@ -18,15 +19,22 @@ const ALL_COLORS = ["#f43f5e", "#facc15", "#22c55e", "#3b82f6"];
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
 export function createUnoFx({
-  canvasEl, stageEl, viewportEl,
+  canvasEl, roomCanvasEl, feltEl, stageEl, viewportEl,
   flightLayerEl, calloutEl, discardEl, drawEl, dockEl, arenaEl
 }) {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const ctx = canvasEl?.getContext("2d") ?? null;
+  const room3d = roomCanvasEl ? createUnoRoom3D(roomCanvasEl) : null;
+  if (feltEl) {
+    try {
+      feltEl.style.setProperty("--felt-tex", `url("${generateFeltTextureUrl()}")`);
+    } catch {}
+  }
   let rafId = 0;
   let running = false;
   let width = 1280;
   let height = 720;
+  let worldScale = 1;
   let currentRgb = [22, 163, 74];
   let targetRgb = [22, 163, 74];
   let flashAlpha = 0;
@@ -66,6 +74,7 @@ export function createUnoFx({
   }
 
   function resize() {
+    room3d?.resize();
     if (!canvasEl || !stageEl) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     width = stageEl.clientWidth || window.innerWidth || 1280;
@@ -73,6 +82,10 @@ export function createUnoFx({
     canvasEl.width = Math.max(1, Math.floor(width * dpr));
     canvasEl.height = Math.max(1, Math.floor(height * dpr));
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function setWorldScale(scale) {
+    worldScale = clamp(Number(scale) || 1, 0.45, 1.35);
   }
 
   function centerOf(el, fallbackX = 0.5, fallbackY = 0.5) {
@@ -132,26 +145,29 @@ export function createUnoFx({
     rafId = requestAnimationFrame(drawFrame);
     if (document.hidden) return;
 
-    // 1. Update smooth spring-damped First-Person Head Camera
+    // 1. Update smooth spring-damped First-Person Head Camera + 3D Speakeasy Room
     const lerp = dragging ? 0.42 : 0.13;
     curYaw += (targetYaw - curYaw) * lerp;
     curPitch += (targetPitch - curPitch) * lerp;
     applyCameraCss();
 
-    if (!ctx) return;
-    ctx.clearRect(0, 0, width, height);
-
-    // 2. Smoothly blend ambient felt spotlight toward activeColor
+    // 2. Smoothly blend bounce/spotlight tint toward activeColor
     for (let i = 0; i < 3; i++) {
       currentRgb[i] += (targetRgb[i] - currentRgb[i]) * 0.06;
     }
+    room3d?.render({ time: t, yaw: curYaw, pitch: curPitch, worldScale, activeRgb: currentRgb });
+
+    if (!ctx) return;
+    ctx.clearRect(0, 0, width, height);
+
+    // Subtle localized center color aura right over discard stack (not full-screen green wash)
     const [r, g, b] = currentRgb.map(Math.round);
-    const dPos = centerOf(discardEl, 0.54, 0.45);
+    const dPos = centerOf(discardEl, 0.54, 0.54);
     const pulse = 1 + Math.sin(t * 0.0018) * 0.06;
-    const auraR = Math.min(width, height) * 0.44 * pulse;
-    const aura = ctx.createRadialGradient(dPos.x, dPos.y, 12, dPos.x, dPos.y, auraR);
-    aura.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.20)`);
-    aura.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, 0.07)`);
+    const auraR = Math.min(width, height) * 0.22 * pulse;
+    const aura = ctx.createRadialGradient(dPos.x, dPos.y, 6, dPos.x, dPos.y, auraR);
+    aura.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.14)`);
+    aura.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, 0.04)`);
     aura.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = aura;
     ctx.fillRect(0, 0, width, height);
@@ -253,8 +269,8 @@ export function createUnoFx({
       try { viewportEl?.setPointerCapture(pointerId); } catch {}
     }
     userLockedUntil = Date.now() + 6_000;
-    targetYaw = clamp(targetYaw - dx * 0.12, -28, 28);
-    targetPitch = clamp(targetPitch + dy * 0.06, -9, 9);
+    targetYaw = clamp(targetYaw - dx * 0.13, -38, 38);
+    targetPitch = clamp(targetPitch + dy * 0.07, -10, 12);
   }
 
   function onPointerUp(e) {
@@ -295,7 +311,7 @@ export function createUnoFx({
 
   function lookBy(dYaw) {
     userLockedUntil = Date.now() + 6_000;
-    targetYaw = clamp(targetYaw + dYaw, -28, 28);
+    targetYaw = clamp(targetYaw + dYaw, -38, 38);
   }
 
   function resetLook() {
@@ -317,7 +333,7 @@ export function createUnoFx({
       targetPitch = -2;
       return;
     }
-    targetYaw = clamp(angleDeg * 0.28, -22, 22);
+    targetYaw = clamp(angleDeg * 0.32, -26, 26);
     targetPitch = 1.5;
   }
 
@@ -527,6 +543,7 @@ export function createUnoFx({
     start,
     stop,
     resize,
+    setWorldScale,
     setActiveColor,
     lookBy,
     resetLook,

@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./uno.css?v=uno-4">
-  <script type="module" src="./uno-app.js?v=uno-4"></script>
+  <link rel="stylesheet" href="./uno.css?v=uno-5">
+  <script type="module" src="./uno-app.js?v=uno-5"></script>
 </head>
 <body>
   <main id="app">
@@ -249,14 +249,9 @@
 
         <!-- FIRST-PERSON 3D VIEWPORT -->
         <div id="scene-viewport" class="scene-viewport">
+          <canvas id="uno-room-canvas" class="uno-room-canvas" aria-hidden="true"></canvas>
           <div id="fp-camera" class="fp-camera">
             <div id="room-stage" class="room-stage">
-              <div class="lounge-wall-3d" aria-hidden="true">
-                <span class="wall-sconce s-left"></span>
-                <span class="wall-sconce s-center"></span>
-                <span class="wall-sconce s-right"></span>
-              </div>
-
               <div id="table-3d" class="table-3d">
                 <div class="table-shadow-3d" aria-hidden="true"></div>
                 <div class="table-rim-3d rim-3" aria-hidden="true"></div>
