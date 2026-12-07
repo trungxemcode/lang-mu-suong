@@ -6,7 +6,7 @@ import {
 } from "./liars-art.js?v=liars-3";
 import { createLiarsFx } from "./liars-fx.js?v=liars-3";
 import { sfx } from "./liars-sfx.js?v=liars-2";
-import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=feign-14";
+import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=uno-1";
 
 const $ = id => document.getElementById(id);
 const params = new URL(location.href).searchParams;
@@ -1285,6 +1285,10 @@ $("entry")?.addEventListener("submit", async event => {
       location.href = "./index.html?room=" + encodeURIComponent(err.code);
       return;
     }
+    if (err.redirectGame === "uno" && err.code) {
+      location.href = "./uno.html?room=" + encodeURIComponent(err.code);
+      return;
+    }
     notice.textContent = err.message || "Kết nối bị gián đoạn.";
     notice.hidden = false;
   }
@@ -1364,6 +1368,11 @@ if (solo) {
     if (err.redirectGame === "feign" && err.code) {
       keepSession(null);
       location.href = "./index.html?room=" + encodeURIComponent(err.code);
+      return;
+    }
+    if (err.redirectGame === "uno" && err.code) {
+      keepSession(null);
+      location.href = "./uno.html?room=" + encodeURIComponent(err.code);
       return;
     }
     if (err.closed) showLanding(err.message);

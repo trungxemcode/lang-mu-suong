@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081410">
+  <title>UNO Quốc Tế · Luật Chuẩn Mattel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./uno.css?v=uno-4">
+  <script type="module" src="./uno-app.js?v=uno-4"></script>
+</head>
+<body>
+  <main id="app">
+    <p id="connection" class="status-pill" hidden></p>
+
+    <!-- LANDING -->
+    <section id="landing" class="landing-shell">
+      <div class="felt-backdrop" aria-hidden="true"></div>
+      <div class="landing-card">
+        <nav class="game-switcher" aria-label="Chọn trò chơi">
+          <a href="./index.html" class="game-tab">Làng Mù Sương (Feign)</a>
+          <a href="./liars.html" class="game-tab">Quán Rượu Nói Dối (Liar's Bar)</a>
+          <a href="./uno.html" class="game-tab is-active" aria-current="page">UNO Quốc Tế</a>
+        </nav>
+
+        <header class="landing-head">
+          <div class="landing-logo-fan" aria-hidden="true">
+            <span class="fan-chip c-r">7</span>
+            <span class="fan-chip c-y">+2</span>
+            <span class="fan-chip c-g">⇄</span>
+            <span class="fan-chip c-b">⊘</span>
+          </div>
+          <h1>UNO QUỐC TẾ</h1>
+          <p class="landing-sub">Bộ bài 108 lá chuẩn Mattel cho 2–10 người chơi. Không cộng dồn +2/+4, thách đấu Wild +4 và tính điểm 500.</p>
+        </header>
+
+        <form id="entry" novalidate class="landing-form">
+          <div class="entry-row">
+            <label>
+              <span>Tên người chơi</span>
+              <input id="name" name="name" maxlength="18" autocomplete="nickname" placeholder="VD: Minh Anh" required>
+            </label>
+            <label>
+              <span>Mã phòng (để trống nếu tạo mới)</span>
+              <input id="code" name="code" maxlength="6" autocapitalize="characters" placeholder="VD: UNO789">
+            </label>
+          </div>
+          <label>
+            <span>Mật khẩu phòng</span>
+            <input id="password" name="password" type="password" maxlength="24" autocomplete="current-password" placeholder="Tối thiểu 6 ký tự khi tạo phòng">
+          </label>
+
+          <details id="room-options" class="landing-details" hidden>
+            <summary>Tùy chỉnh bàn đấu khi tạo phòng (Admin)</summary>
+            <div class="options-grid">
+              <label>
+                <span>Mốc điểm thắng</span>
+                <select id="create-target">
+                  <option value="500" selected>500 điểm (Chuẩn Quốc Tế)</option>
+                  <option value="200">200 điểm (Đấu nhanh)</option>
+                  <option value="0">1 ván duy nhất</option>
+                </select>
+              </label>
+              <label>
+                <span>Thời gian mỗi lượt</span>
+                <select id="create-turn">
+                  <option value="20">20 giây</option>
+                  <option value="30" selected>30 giây</option>
+                  <option value="45">45 giây</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <p id="entry-error" class="form-error" role="alert" hidden></p>
+
+          <div class="entry-actions">
+            <button type="submit" name="intent" value="create" class="btn-uno btn-gold" hidden>Tạo phòng mới</button>
+            <button type="submit" name="intent" value="join" class="btn-uno btn-crimson">Vào phòng</button>
+          </div>
+
+          <div class="demo-box">
+            <div class="demo-row">
+              <label>
+                <span>Mốc điểm</span>
+                <select id="demo-target">
+                  <option value="500" selected>500 điểm (Chuẩn)</option>
+                  <option value="200">200 điểm (Nhanh)</option>
+                  <option value="0">1 ván duy nhất</option>
+                </select>
+              </label>
+              <label>
+                <span>Số người</span>
+                <select id="demo-count">
+                  <option value="2">2 người</option>
+                  <option value="3">3 người</option>
+                  <option value="4" selected>4 người</option>
+                  <option value="6">6 người</option>
+                  <option value="8">8 người</option>
+                  <option value="10">10 người</option>
+                </select>
+              </label>
+            </div>
+            <button id="play-demo" type="button" class="btn-uno btn-emerald">Chơi thử ngay (Bot AI)</button>
+          </div>
+        </form>
+
+        <div id="admin-signin" class="admin-panel" hidden>
+          <p id="admin-status" class="admin-note" hidden>Đã đăng nhập Admin — bạn có thể tạo phòng mới.</p>
+          <button id="admin-toggle" type="button" class="btn-link">Đăng nhập Admin để tạo phòng</button>
+          <form id="admin-form" hidden>
+            <input id="admin-email" type="email" autocomplete="email" placeholder="Email quản trị viên" required>
+            <button id="admin-email-submit" type="submit" class="btn-uno btn-slate btn-sm">Gửi link đăng nhập</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- IN-ROOM -->
+    <section id="room" hidden>
+      <p id="room-error" class="room-toast" role="alert" hidden></p>
+
+      <!-- LOBBY VIEW -->
+      <section id="lobby-view" class="lobby-shell" hidden>
+        <div class="felt-backdrop" aria-hidden="true"></div>
+        <div class="lobby-card">
+          <header class="lobby-header">
+            <div>
+              <h2>Phòng Chờ UNO Quốc Tế</h2>
+            </div>
+            <div class="lobby-code-tools">
+              <button id="lobby-copy-code" type="button" class="pill-btn" title="Sao chép mã phòng"></button>
+              <button id="lobby-copy-link" type="button" class="pill-btn">Sao chép link mời</button>
+            </div>
+          </header>
+
+          <div class="lobby-grid">
+            <section class="lobby-panel">
+              <div class="panel-head">
+                <h3>Người chơi</h3>
+                <span id="lobby-player-count" class="count-badge">1/10</span>
+              </div>
+              <div id="lobby-player-list" class="lobby-player-list"></div>
+              <div id="lobby-count-control" class="bot-count-bar" hidden>
+                <span>Số người (Bot AI):</span>
+                <div class="chip-row">
+                  <button type="button" class="chip-btn" data-bots="2">2</button>
+                  <button type="button" class="chip-btn" data-bots="3">3</button>
+                  <button type="button" class="chip-btn" data-bots="4">4</button>
+                  <button type="button" class="chip-btn" data-bots="6">6</button>
+                  <button type="button" class="chip-btn" data-bots="8">8</button>
+                  <button type="button" class="chip-btn" data-bots="10">10</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="lobby-panel">
+              <div class="panel-head">
+                <h3>Chọn biểu tượng</h3>
+              </div>
+              <div id="lobby-avatar-grid" class="avatar-grid"></div>
+            </section>
+
+            <section class="lobby-panel">
+              <div class="panel-head">
+                <h3>Thể thức Quốc Tế</h3>
+              </div>
+              <div id="lobby-target-list" class="target-list"></div>
+              <div class="turn-timer-row">
+                <span>Thời gian lượt:</span>
+                <div id="lobby-turn-chips" class="chip-row">
+                  <button type="button" class="chip-btn" data-turn="20">20s</button>
+                  <button type="button" class="chip-btn" data-turn="30">30s</button>
+                  <button type="button" class="chip-btn" data-turn="45">45s</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <footer class="lobby-footer">
+            <button id="lobby-leave" type="button" class="btn-uno btn-slate">Rời phòng</button>
+            <div class="lobby-chat-box">
+              <div id="lobby-messages" class="chat-log" aria-live="polite"></div>
+              <form id="lobby-chat-form" class="chat-form" autocomplete="off">
+                <input id="lobby-chat-input" maxlength="160" placeholder="Nhắn tin trong phòng chờ...">
+                <button type="submit" class="btn-uno btn-gold btn-sm">Gửi</button>
+              </form>
+            </div>
+            <button id="start" type="button" class="btn-uno btn-emerald btn-start">Bắt đầu</button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- STAGE VIEW -->
+      <section id="stage-view" class="stage-shell" hidden>
+        <canvas id="uno-fx-canvas" class="uno-fx-canvas" aria-hidden="true"></canvas>
+        <div id="fx-flight-layer" class="fx-flight-layer" aria-hidden="true"></div>
+        <div id="uno-callout" class="uno-callout" hidden aria-live="polite"></div>
+
+        <!-- TOP FLOATING HUD -->
+        <header class="stage-hud">
+          <div class="hud-left">
+            <span id="hud-mode-pill" class="hud-badge"></span>
+            <span id="hud-round-pill" class="hud-badge is-subtle"></span>
+          </div>
+
+          <div class="hud-center">
+            <div class="turn-status-wrap">
+              <span id="phase-banner" class="phase-pill"></span>
+              <span id="clock" class="hud-clock">--</span>
+            </div>
+            <div class="turn-fuse-track" aria-hidden="true">
+              <div id="turn-fuse-bar" class="turn-fuse-bar"></div>
+            </div>
+          </div>
+
+          <div class="hud-right">
+            <button id="toggle-chat-btn" type="button" class="circle-btn has-dot" title="Trò chuyện" aria-label="Trò chuyện">
+              <span id="chat-toggle-icon"></span>
+              <span id="chat-unread-dot" class="unread-dot" hidden></span>
+            </button>
+            <button id="open-rules" type="button" class="circle-btn" title="Luật UNO Quốc Tế" aria-label="Luật chơi"></button>
+            <button id="sound-toggle" type="button" class="circle-btn" title="Bật/Tắt âm thanh" aria-label="Âm thanh"></button>
+            <button id="stage-menu-btn" type="button" class="circle-btn" title="Menu phòng" aria-label="Menu phòng"></button>
+            <div id="chat-popover" class="chat-popover" hidden>
+              <div id="messages" class="chat-log" aria-live="polite"></div>
+              <div class="taunt-strip" id="taunt-strip">
+                <button type="button" class="taunt-chip" data-taunt="UNO rồi nha anh em!">UNO rồi!</button>
+                <button type="button" class="taunt-chip" data-taunt="+4 cho chừa nè!">+4 nè!</button>
+                <button type="button" class="taunt-chip" data-taunt="Đổi chiều gấp!">Đổi chiều!</button>
+                <button type="button" class="taunt-chip" data-taunt="Quên hô UNO là chết với tui!">Cẩn thận UNO!</button>
+              </div>
+              <form id="chat" class="chat-form" autocomplete="off">
+                <input id="chat-text" maxlength="160" placeholder="Nhắn với bàn đấu...">
+                <button type="submit" class="btn-uno btn-gold btn-sm">Gửi</button>
+              </form>
+            </div>
+            <div id="stage-menu-popover" class="menu-popover" hidden>
+              <div id="stage-meta-line" class="popover-meta"></div>
+              <button id="demo-step" type="button" class="btn-uno btn-gold btn-sm" hidden>Qua lượt nhanh</button>
+              <button id="stage-copy-link" type="button" class="btn-uno btn-slate btn-sm">Sao chép link mời</button>
+              <button id="close-room" type="button" class="btn-uno btn-crimson btn-sm" hidden>Đóng phòng (Host)</button>
+              <button id="leave" type="button" class="btn-uno btn-slate btn-sm">Rời phòng</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- FIRST-PERSON 3D VIEWPORT -->
+        <div id="scene-viewport" class="scene-viewport">
+          <div id="fp-camera" class="fp-camera">
+            <div id="room-stage" class="room-stage">
+              <div class="lounge-wall-3d" aria-hidden="true">
+                <span class="wall-sconce s-left"></span>
+                <span class="wall-sconce s-center"></span>
+                <span class="wall-sconce s-right"></span>
+              </div>
+
+              <div id="table-3d" class="table-3d">
+                <div class="table-shadow-3d" aria-hidden="true"></div>
+                <div class="table-rim-3d rim-3" aria-hidden="true"></div>
+                <div class="table-rim-3d rim-2" aria-hidden="true"></div>
+                <div class="table-rim-3d rim-1" aria-hidden="true"></div>
+                <div id="table-felt-3d" class="table-felt-3d">
+                  <div id="direction-ring" class="direction-ring" aria-hidden="true"></div>
+                  <div id="center-piles-3d" class="center-piles-3d">
+                    <button id="draw-pile-btn" type="button" class="draw-pile-3d" title="Rút 1 lá bài">
+                      <span class="deck-layer dl-1" aria-hidden="true"></span>
+                      <span class="deck-layer dl-2" aria-hidden="true"></span>
+                      <span class="deck-layer dl-3" aria-hidden="true"></span>
+                      <div class="draw-stack-card"></div>
+                      <span id="draw-count-badge" class="pile-count-badge">0</span>
+                      <span class="draw-hint">RÚT BÀI</span>
+                    </button>
+
+                    <div class="discard-zone-3d">
+                      <div id="discard-stack" class="discard-stack"></div>
+                      <div id="active-color-pill" class="active-color-pill"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="seats-3d-layer" class="seats-3d-layer"></div>
+            </div>
+          </div>
+          <div class="lounge-vignette" aria-hidden="true"></div>
+        </div>
+
+        <!-- FIRST-PERSON LOOK CONTROLS -->
+        <div id="camera-controls" class="camera-controls" aria-label="Điều khiển góc nhìn">
+          <button id="cam-left" type="button" class="cam-btn" title="Nhìn sang trái (←)" aria-label="Nhìn trái"></button>
+          <button id="cam-reset" type="button" class="cam-btn" title="Nhìn thẳng" aria-label="Nhìn thẳng"></button>
+          <button id="cam-right" type="button" class="cam-btn" title="Nhìn sang phải (→)" aria-label="Nhìn phải"></button>
+          <button id="cam-follow" type="button" class="cam-btn is-active" title="Tự xoay góc nhìn theo lượt" aria-label="Theo lượt"></button>
+        </div>
+
+        <!-- PLAYER FOREGROUND HAND DOCK -->
+        <section id="my-dock" class="player-dock"></section>
+
+        <!-- WILD COLOR PICKER POPOVER -->
+        <div id="color-picker-backdrop" class="modal-backdrop" hidden>
+          <div class="uno-modal color-picker-card" role="dialog" aria-modal="true" aria-label="Chọn màu tiếp theo">
+            <h3 id="color-picker-title">Chọn màu tiếp theo</h3>
+            <div class="color-quad-grid">
+              <button type="button" class="color-quad q-r" data-color="R">Đỏ</button>
+              <button type="button" class="color-quad q-y" data-color="Y">Vàng</button>
+              <button type="button" class="color-quad q-g" data-color="G">Xanh lá</button>
+              <button type="button" class="color-quad q-b" data-color="B">Xanh dương</button>
+            </div>
+            <button id="color-picker-cancel" type="button" class="btn-uno btn-slate btn-sm">Hủy chọn lá</button>
+          </div>
+        </div>
+
+        <!-- WILD +4 CHALLENGE MODAL -->
+        <div id="challenge-modal" class="modal-backdrop" hidden>
+          <div class="uno-modal challenge-card" role="dialog" aria-modal="true">
+            <h3 id="challenge-title"></h3>
+            <p id="challenge-desc" class="challenge-desc"></p>
+            <div id="challenge-reveal-hand" class="challenge-reveal-hand" hidden></div>
+            <div id="challenge-actions" class="challenge-actions">
+              <button id="btn-accept-wd4" type="button" class="btn-uno btn-slate">Chấp nhận rút 4 lá</button>
+              <button id="btn-challenge-wd4" type="button" class="btn-uno btn-crimson">Thách đấu!</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROUND SUMMARY MODAL -->
+        <div id="round-modal" class="modal-backdrop" hidden>
+          <div class="uno-modal round-card" role="dialog" aria-modal="true">
+            <h2 id="round-winner-title"></h2>
+            <p id="round-winner-sub" class="round-sub"></p>
+            <div id="round-breakdown" class="round-breakdown"></div>
+            <footer class="modal-actions">
+              <button id="btn-next-round" type="button" class="btn-uno btn-emerald" hidden>Ván tiếp theo</button>
+              <span id="round-wait-note" class="wait-note"></span>
+            </footer>
+          </div>
+        </div>
+
+        <!-- ENDGAME MODAL -->
+        <section id="endgame-modal" class="modal-backdrop" hidden aria-modal="true" role="dialog">
+          <div class="uno-modal endgame-card">
+            <header id="endgame-banner" class="endgame-banner"></header>
+            <p id="endgame-subtitle" class="endgame-subtitle"></p>
+            <div id="endgame-list" class="endgame-list"></div>
+            <footer class="modal-actions">
+              <button id="endgame-leave" type="button" class="btn-uno btn-slate">Rời phòng</button>
+              <button id="endgame-lobby-btn" type="button" class="btn-uno btn-emerald">Chơi trận mới</button>
+            </footer>
+          </div>
+        </section>
+
+        <!-- CORNER TICKER -->
+        <aside id="events-panel" class="corner-ticker" aria-label="Diễn biến bàn">
+          <div id="events-log" class="events-log"></div>
+        </aside>
+      </section>
+    </section>
+
+    <!-- RULES MODAL -->
+    <section id="rules-modal" class="modal-backdrop" hidden>
+      <div class="uno-modal rules-card">
+        <header class="modal-head">
+          <h2>Luật chơi UNO Quốc Tế (Chuẩn Mattel)</h2>
+          <button id="close-rules" type="button" class="btn-uno btn-slate btn-sm">Đóng</button>
+        </header>
+        <div class="rules-body">
+          <div class="rule-block">
+            <h3>Bộ bài 108 lá &amp; Cách đánh</h3>
+            <p>Gồm 4 màu (Đỏ, Vàng, Xanh lá, Xanh dương): mỗi màu có 1 lá <strong>0</strong>, 2 lá mỗi số <strong>1–9</strong>, 2 lá <strong>Cấm lượt</strong>, 2 lá <strong>Đổi chiều</strong>, 2 lá <strong>Rút +2</strong>, cùng 4 lá <strong>Đổi màu</strong> và 4 lá <strong>Đổi màu +4</strong>.</p>
+            <p>Mỗi người được chia 7 lá. Đến lượt, bạn đánh 1 lá khớp <strong>màu</strong>, khớp <strong>số/ký hiệu</strong> hoặc đánh lá Đổi màu. Khi chơi <strong>2 người</strong>, lá Đổi chiều có tác dụng như Cấm lượt (bạn được đánh tiếp ngay).</p>
+          </div>
+          <div class="rule-block">
+            <h3>Rút bài &amp; Không cộng dồn</h3>
+            <p>Theo luật Quốc Tế chuẩn: <strong>KHÔNG cộng dồn +2 hay +4</strong>. Khi bị đánh Rút +2, người kế tiếp bắt buộc rút 2 lá và mất lượt ngay.</p>
+            <p>Nếu không đánh được, bạn rút 1 lá từ chồng bài. Nếu lá vừa rút <strong>hợp lệ</strong>, bạn có quyền đánh ngay lá đó hoặc bấm <strong>Giữ bài · Qua lượt</strong>.</p>
+          </div>
+          <div class="rule-block">
+            <h3>Thách đấu Đổi Màu +4 (Wild Draw Four)</h3>
+            <p>Theo luật, bạn chỉ được đánh +4 khi trên tay <strong>không có lá nào trùng màu hiện tại</strong> (trùng số hoặc có lá Wild khác vẫn hợp lệ). Tuy nhiên bạn vẫn có thể đánh láo!</p>
+            <p>Người kế tiếp có thể <strong>Chấp nhận rút 4 lá</strong> (mất lượt) hoặc <strong>Thách đấu</strong> để kiểm tra tay người vừa đánh: nếu đánh láo, kẻ đánh láo rút 4 lá và bạn giữ lượt; nếu đánh hợp lệ, bạn rút <strong>6 lá</strong> và mất lượt.</p>
+          </div>
+          <div class="rule-block">
+            <h3>Hô UNO &amp; Tính điểm 500</h3>
+            <p>Khi đánh xuống còn <strong>1 lá</strong>, bạn phải bấm nút <strong>UNO!</strong> trước (hoặc bấm ngay sau khi đánh trước khi người kế tiếp hành động). Nếu bị đối thủ bấm <strong>BẮT UNO!</strong> trước, bạn bị phạt rút 2 lá.</p>
+            <p>Người hết bài đầu tiên thắng ván và ăn toàn bộ điểm bài còn lại trên tay đối thủ (Số <strong>0–9</strong> = giá trị mặt; <strong>Cấm/Đổi chiều/+2</strong> = 20đ; <strong>Đổi màu/+4</strong> = 50đ). Ai chạm <strong>500 điểm</strong> (hoặc mốc đã chọn) trước sẽ vô địch!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
