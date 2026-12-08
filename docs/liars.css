@@ -226,13 +226,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 
 .game-switcher {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   padding: 4px;
   margin-bottom: 14px;
   border-radius: 11px;
   background: rgba(0, 0, 0, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.08);
+}
+@media (max-width: 580px) {
+  .game-switcher {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .game-tab {

@@ -7,9 +7,18 @@ const absenceLimit = 3_600_000;
 let modules;
 let currentClient;
 
+function normalizeGame(game) {
+  if (game === "liars") return "liars";
+  if (game === "uno") return "uno";
+  if (game === "monopoly") return "monopoly";
+  return "feign";
+}
+
 function loadEngine(gameType = "feign") {
-  if (gameType === "liars") return import("./liars-game.mjs?v=liars-2");
-  if (gameType === "uno") return import("./uno-game.mjs?v=uno-1");
+  const g = normalizeGame(gameType);
+  if (g === "liars") return import("./liars-game.mjs?v=liars-2");
+  if (g === "uno") return import("./uno-game.mjs?v=uno-1");
+  if (g === "monopoly") return import("./monopoly-game.mjs?v=mono-2");
   return import("./game.mjs?v=feign-13");
 }
 
@@ -120,7 +129,7 @@ function makeClient(sdk, db, uid, admin) {
   }
 
   async function enter(mode, code, name, password, timings, skills, options = {}) {
-    const gameType = options.game === "liars" ? "liars" : options.game === "uno" ? "uno" : "feign";
+    const gameType = normalizeGame(options.game);
     if (mode === "create") {
       if (!admin) throw new Error("Chỉ admin có quyền tạo phòng.");
       if (password.length < 6) throw new Error("Mật khẩu phòng cần ít nhất 6 ký tự.");
@@ -141,7 +150,7 @@ function makeClient(sdk, db, uid, admin) {
       if (meta && presence) remove(path(code)).catch(() => {});
       throw closed();
     }
-    const roomGame = meta.game === "liars" ? "liars" : meta.game === "uno" ? "uno" : "feign";
+    const roomGame = normalizeGame(meta.game);
     if (roomGame !== gameType) {
       throw Object.assign(new Error("Phòng này thuộc trò chơi khác."), { redirectGame: roomGame, code });
     }
@@ -162,7 +171,7 @@ function makeClient(sdk, db, uid, admin) {
 
   async function listen(session, callbacks) {
     const { code, owner } = session;
-    const gameType = session.game === "liars" ? "liars" : session.game === "uno" ? "uno" : "feign";
+    const gameType = normalizeGame(session.game);
     const unsubscribe = [];
     let disposed = false;
     let lastPresence;
@@ -172,6 +181,24 @@ function makeClient(sdk, db, uid, admin) {
     let joined = false;
     const render = () => {
       if (!disposed && publicState && personal && publicState.revision === personal.revision) {
+        if (gameType === "monopoly" || publicState.game === "monopoly") {
+          callbacks.state({
+            ...publicState,
+            now: now(),
+            events: publicState.events ?? [],
+            messages: publicState.messages ?? [],
+            players: publicState.players ?? [],
+            board: publicState.board ?? [],
+            recentFx: publicState.recentFx ?? [],
+            me: {
+              ...personal,
+              buyOptions: personal.buyOptions ?? [],
+              upgradeOptions: personal.upgradeOptions ?? [],
+              ownedTiles: personal.ownedTiles ?? []
+            }
+          });
+          return;
+        }
         if (gameType === "uno" || publicState.game === "uno") {
           callbacks.state({
             ...publicState,

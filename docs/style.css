@@ -164,12 +164,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 
 .game-switcher {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   padding: 4px;
   margin-bottom: 14px;
   border-radius: 12px;
   background: #f1f5f9;
+}
+@media (max-width: 580px) {
+  .game-switcher {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .game-tab {

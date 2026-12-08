@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b5defb">
+  <title>Cờ Tỷ Phú 3D · Business Tour Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./monopoly.css?v=mono-2">
+  <script type="module" src="./monopoly-app.js?v=mono-2"></script>
+</head>
+<body>
+  <main id="app">
+    <p id="connection" class="status-pill" hidden></p>
+
+    <!-- LANDING -->
+    <section id="landing" class="landing-shell">
+      <div class="ocean-backdrop" aria-hidden="true"></div>
+      <div class="landing-card">
+        <nav class="game-switcher" aria-label="Chọn trò chơi">
+          <a href="./index.html" class="game-tab">Làng Mù Sương (Feign)</a>
+          <a href="./liars.html" class="game-tab">Quán Rượu Nói Dối (Liar's Bar)</a>
+          <a href="./uno.html" class="game-tab">UNO Quốc Tế</a>
+          <a href="./monopoly.html" class="game-tab is-active" aria-current="page">Cờ Tỷ Phú 3D</a>
+        </nav>
+
+        <header class="landing-head">
+          <div class="landing-emblem" aria-hidden="true">
+            <svg viewBox="0 0 64 44" width="64" height="44" fill="none">
+              <rect x="6" y="10" width="22" height="22" rx="5" transform="rotate(-12 17 21)" fill="#e11d48" stroke="#ffffff" stroke-width="2.5"/>
+              <circle cx="17" cy="21" r="3" fill="#ffffff"/>
+              <rect x="34" y="8" width="22" height="22" rx="5" transform="rotate(11 45 19)" fill="#e11d48" stroke="#ffffff" stroke-width="2.5"/>
+              <circle cx="40" cy="14" r="2.2" fill="#ffffff"/>
+              <circle cx="50" cy="24" r="2.2" fill="#ffffff"/>
+              <circle cx="45" cy="19" r="2.2" fill="#ffffff"/>
+            </svg>
+          </div>
+          <h1>CỜ TỶ PHÚ 3D</h1>
+          <p class="landing-sub">Bàn cờ đảo nổi chuẩn Business Tour cho 2–6 người chơi. Tung xúc xắc đỏ, xây biệt thự &amp; khách sạn, tổ chức Cúp Thế Giới và thâu tóm thành phố!</p>
+        </header>
+
+        <form id="entry" novalidate class="landing-form">
+          <div class="entry-row">
+            <label>
+              <span>Tên tỷ phú</span>
+              <input id="name" name="name" maxlength="18" autocomplete="nickname" placeholder="VD: Shark Độ" required>
+            </label>
+            <label>
+              <span>Mã phòng (để trống nếu tạo mới)</span>
+              <input id="code" name="code" maxlength="6" autocapitalize="characters" placeholder="VD: BIZ888">
+            </label>
+          </div>
+          <label>
+            <span>Mật khẩu phòng</span>
+            <input id="password" name="password" type="password" maxlength="24" autocomplete="current-password" placeholder="Tối thiểu 6 ký tự khi tạo phòng">
+          </label>
+
+          <details id="room-options" class="landing-details" hidden>
+            <summary>Tùy chỉnh bàn đấu khi tạo phòng (Admin)</summary>
+            <div class="options-grid">
+              <label>
+                <span>Vốn khởi điểm</span>
+                <select id="create-cash">
+                  <option value="1500">1 500 000 (Nhanh)</option>
+                  <option value="2000" selected>2 000 000 (Chuẩn)</option>
+                  <option value="3000">3 000 000 (Đại gia)</option>
+                </select>
+              </label>
+              <label>
+                <span>Số vòng tối đa</span>
+                <select id="create-rounds">
+                  <option value="25" selected>25 vòng</option>
+                  <option value="40">40 vòng</option>
+                  <option value="0">Không giới hạn</option>
+                </select>
+              </label>
+              <label>
+                <span>Thời gian lượt</span>
+                <select id="create-turn">
+                  <option value="20">20 giây</option>
+                  <option value="30" selected>30 giây</option>
+                  <option value="45">45 giây</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <p id="entry-error" class="form-error" role="alert" hidden></p>
+
+          <div class="entry-actions">
+            <button type="submit" name="intent" value="create" class="btn-mono btn-gold" hidden>Tạo phòng mới</button>
+            <button type="submit" name="intent" value="join" class="btn-mono btn-cyan">Vào phòng</button>
+          </div>
+
+          <div class="demo-box">
+            <div class="demo-row">
+              <label>
+                <span>Vốn khởi điểm</span>
+                <select id="demo-cash">
+                  <option value="1500">1 500 000 (Nhanh)</option>
+                  <option value="2000" selected>2 000 000 (Chuẩn)</option>
+                  <option value="3000">3 000 000 (Đại gia)</option>
+                </select>
+              </label>
+              <label>
+                <span>Số người chơi</span>
+                <select id="demo-count">
+                  <option value="2">2 người</option>
+                  <option value="3">3 người</option>
+                  <option value="4" selected>4 người</option>
+                  <option value="5">5 người</option>
+                  <option value="6">6 người</option>
+                </select>
+              </label>
+            </div>
+            <button id="play-demo" type="button" class="btn-mono btn-emerald">Chơi thử ngay (Bot AI)</button>
+          </div>
+        </form>
+
+        <div id="admin-signin" class="admin-panel" hidden>
+          <p id="admin-status" class="admin-note" hidden>Đã đăng nhập Admin — bạn có thể tạo phòng mới.</p>
+          <button id="admin-toggle" type="button" class="btn-link">Đăng nhập Admin để tạo phòng</button>
+          <form id="admin-form" hidden>
+            <input id="admin-email" type="email" autocomplete="email" placeholder="Email quản trị viên" required>
+            <button id="admin-email-submit" type="submit" class="btn-mono btn-slate btn-sm">Gửi link đăng nhập</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- IN-ROOM -->
+    <section id="room" hidden>
+      <p id="room-error" class="room-toast" role="alert" hidden></p>
+
+      <!-- LOBBY -->
+      <section id="lobby-view" class="lobby-shell" hidden>
+        <div class="ocean-backdrop" aria-hidden="true"></div>
+        <div class="lobby-card">
+          <header class="lobby-header">
+            <h2>Phòng Chờ Cờ Tỷ Phú 3D</h2>
+            <div class="lobby-code-tools">
+              <button id="lobby-copy-code" type="button" class="pill-btn" title="Sao chép mã phòng"></button>
+              <button id="lobby-copy-link" type="button" class="pill-btn">Sao chép link mời</button>
+            </div>
+          </header>
+
+          <div class="lobby-grid">
+            <section class="lobby-panel">
+              <div class="panel-head">
+                <h3>Người chơi</h3>
+                <span id="lobby-player-count" class="count-badge">1/6</span>
+              </div>
+              <div id="lobby-player-list" class="lobby-player-list"></div>
+              <div id="lobby-count-control" class="bot-count-bar" hidden>
+                <span>Số người (Bot AI):</span>
+                <div class="chip-row">
+                  <button type="button" class="chip-btn" data-bots="2">2</button>
+                  <button type="button" class="chip-btn" data-bots="3">3</button>
+                  <button type="button" class="chip-btn" data-bots="4">4</button>
+                  <button type="button" class="chip-btn" data-bots="5">5</button>
+                  <button type="button" class="chip-btn" data-bots="6">6</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="lobby-panel">
+              <div class="panel-head">
+                <h3>Chọn nhân vật 3D</h3>
+              </div>
+              <div id="lobby-avatar-grid" class="avatar-grid"></div>
+            </section>
+
+            <section class="lobby-panel">
+              <div class="panel-head">
+                <h3>Thể thức Business Tour</h3>
+              </div>
+              <div class="config-group">
+                <span class="config-label">Vốn khởi điểm</span>
+                <div id="lobby-cash-chips" class="chip-row">
+                  <button type="button" class="chip-btn" data-cash="1500">1,5M</button>
+                  <button type="button" class="chip-btn" data-cash="2000">2M</button>
+                  <button type="button" class="chip-btn" data-cash="3000">3M</button>
+                </div>
+              </div>
+              <div class="config-group">
+                <span class="config-label">Giới hạn vòng</span>
+                <div id="lobby-rounds-chips" class="chip-row">
+                  <button type="button" class="chip-btn" data-rounds="25">25 vòng</button>
+                  <button type="button" class="chip-btn" data-rounds="40">40 vòng</button>
+                  <button type="button" class="chip-btn" data-rounds="0">Vô hạn</button>
+                </div>
+              </div>
+              <div class="config-group">
+                <span class="config-label">Thời gian mỗi lượt</span>
+                <div id="lobby-turn-chips" class="chip-row">
+                  <button type="button" class="chip-btn" data-turn="20">20s</button>
+                  <button type="button" class="chip-btn" data-turn="30">30s</button>
+                  <button type="button" class="chip-btn" data-turn="45">45s</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <footer class="lobby-footer">
+            <button id="lobby-leave" type="button" class="btn-mono btn-slate">Rời phòng</button>
+            <div class="lobby-chat-box">
+              <div id="lobby-messages" class="chat-log" aria-live="polite"></div>
+              <form id="lobby-chat-form" class="chat-form" autocomplete="off">
+                <input id="lobby-chat-input" maxlength="160" placeholder="Nhắn tin trong phòng chờ...">
+                <button type="submit" class="btn-mono btn-gold btn-sm">Gửi</button>
+              </form>
+            </div>
+            <button id="start" type="button" class="btn-mono btn-emerald btn-start">Bắt đầu ván 3D</button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- 3D STAGE -->
+      <section id="stage-view" class="stage-shell" hidden>
+        <canvas id="monopoly-webgl-canvas" class="monopoly-webgl-canvas"></canvas>
+        <canvas id="monopoly-fx-canvas" class="monopoly-fx-canvas" aria-hidden="true"></canvas>
+
+        <!-- 3D-PROJECTED PINS, BUBBLES, SCOREBOARD & DEBT CHECKBOXES -->
+        <div id="pins-3d-layer" class="pins-3d-layer"></div>
+
+        <!-- 4-CORNER PLAYER BANNERS -->
+        <div id="corners-hud" class="corners-hud" aria-label="Thông tin tỷ phú 4 góc"></div>
+
+        <!-- TOP-CENTER COMPACT ROUND + CAMERA BAR -->
+        <div class="top-center-bar">
+          <span id="hud-round-pill" class="top-pill">Vòng 1/25</span>
+          <span id="phase-banner" class="top-pill is-turn-status">Đang tải...</span>
+          <div id="camera-controls" class="camera-pill" aria-label="Điều khiển góc nhìn 3D">
+            <button id="cam-left" type="button" class="cam-mini-btn" title="Xoay trái" aria-label="Xoay trái"></button>
+            <button id="cam-reset" type="button" class="cam-mini-btn" title="Góc chuẩn 1:1" aria-label="Góc chuẩn"></button>
+            <button id="cam-right" type="button" class="cam-mini-btn" title="Xoay phải" aria-label="Xoay phải"></button>
+            <button id="cam-sky" type="button" class="cam-mini-btn" title="Đổi nền Ngày / Hoàng hôn" aria-label="Đổi nền"></button>
+            <button id="cam-follow" type="button" class="cam-mini-btn" title="Tự bám nhẹ theo quân cờ" aria-label="Theo lượt"></button>
+          </div>
+        </div>
+
+        <!-- IN-LAWN CENTER CONTROLS (ROLL, DEBT SELL, TOUR/WC PROMPT) -->
+        <section id="center-lawn-dock" class="center-lawn-dock" aria-label="Điều khiển trên bàn cờ"></section>
+
+        <!-- CENTER CALLOUT BANNER & ANIMATED CHANCE CARD TOAST -->
+        <div id="mono-callout" class="mono-callout" hidden aria-live="polite"></div>
+        <div id="chance-card-toast" class="chance-card-toast" hidden aria-live="polite"></div>
+
+        <!-- RIGHT-EDGE VERTICAL CIRCULAR ACTION STACK (1:1 BUSINESS TOUR) -->
+        <div class="right-action-stack">
+          <button id="open-rules" type="button" class="bt-circle-btn" title="Luật Business Tour" aria-label="Luật chơi"></button>
+          <button id="toggle-chat-btn" type="button" class="bt-circle-btn" title="Trò chuyện &amp; Cà khịa" aria-label="Trò chuyện">
+            <span id="chat-toggle-icon"></span>
+            <span id="chat-unread-dot" class="unread-dot" hidden></span>
+          </button>
+          <button id="sound-toggle" type="button" class="bt-circle-btn" title="Bật/Tắt âm thanh" aria-label="Âm thanh"></button>
+          <button id="stage-menu-btn" type="button" class="bt-circle-btn" title="Menu phòng" aria-label="Menu phòng"></button>
+
+          <div id="chat-popover" class="chat-popover" hidden>
+            <div id="messages" class="chat-log" aria-live="polite"></div>
+            <div class="taunt-strip" id="taunt-strip">
+              <button type="button" class="taunt-chip" data-taunt="Ôi dồi ôi mất tiền oan rồi!">Mất tiền oan!</button>
+              <button type="button" class="taunt-chip" data-taunt="Bỏ nghề thôi anh em ơi!">Bỏ nghề!</button>
+              <button type="button" class="taunt-chip" data-taunt="Vô Khách Sạn của tui nha!">Vô Khách Sạn!</button>
+              <button type="button" class="taunt-chip" data-taunt="Quả này lật kèo chắc luôn!">Lật kèo!</button>
+            </div>
+            <form id="chat" class="chat-form" autocomplete="off">
+              <input id="chat-text" maxlength="160" placeholder="Nhắn với bàn đấu...">
+              <button type="submit" class="btn-mono btn-gold btn-sm">Gửi</button>
+            </form>
+          </div>
+
+          <div id="stage-menu-popover" class="menu-popover" hidden>
+            <div id="stage-meta-line" class="popover-meta"></div>
+            <button id="demo-step" type="button" class="btn-mono btn-gold btn-sm" hidden>Qua lượt nhanh</button>
+            <button id="stage-copy-link" type="button" class="btn-mono btn-cyan btn-sm">Sao chép link mời</button>
+            <button id="close-room" type="button" class="btn-mono btn-crimson btn-sm" hidden>Đóng phòng (Host)</button>
+            <button id="leave" type="button" class="btn-mono btn-slate btn-sm">Rời phòng</button>
+          </div>
+        </div>
+
+        <!-- TILE DEED INSPECTOR -->
+        <aside id="tile-inspector" class="tile-inspector" hidden aria-label="Thông tin ô đất">
+          <div id="inspector-head" class="inspector-head">
+            <strong id="inspector-title"></strong>
+            <button id="inspector-close" type="button" class="inspector-close" aria-label="Đóng">&times;</button>
+          </div>
+          <div id="inspector-body" class="inspector-body"></div>
+        </aside>
+
+        <!-- CONSTRUCTION / TAKEOVER MODAL (1:1 BUSINESS TOUR) -->
+        <section id="action-modal" class="modal-backdrop" hidden aria-modal="true" role="dialog">
+          <div id="action-modal-card" class="bt-construction-card"></div>
+        </section>
+
+        <!-- ENDGAME SCOREBOARD MODAL (1:1 BUSINESS TOUR PAPER CARD) -->
+        <section id="endgame-modal" class="modal-backdrop" hidden aria-modal="true" role="dialog">
+          <div class="bt-scoreboard-wrap">
+            <div class="bt-scoreboard-back" aria-hidden="true"></div>
+            <div class="bt-scoreboard-card">
+              <header id="endgame-banner" class="bt-scoreboard-ribbon"></header>
+              <p id="endgame-subtitle" class="bt-scoreboard-sub"></p>
+              <div id="endgame-list" class="bt-scoreboard-table"></div>
+              <footer class="bt-scoreboard-actions">
+                <button id="endgame-leave" type="button" class="bt-pill-btn is-slate">RỜI BÀN</button>
+                <button id="endgame-lobby-btn" type="button" class="bt-pill-btn">CHƠI VÁN MỚI</button>
+              </footer>
+            </div>
+          </div>
+        </section>
+      </section>
+    </section>
+
+    <!-- RULES MODAL -->
+    <section id="rules-modal" class="modal-backdrop" hidden>
+      <div class="mono-modal rules-card">
+        <header class="modal-head">
+          <h2>Luật chơi Cờ Tỷ Phú 3D (Business Tour)</h2>
+          <button id="close-rules" type="button" class="btn-mono btn-slate btn-sm">Đóng</button>
+        </header>
+        <div class="rules-body">
+          <div class="rule-block">
+            <h3>Điều kiện thắng tức thì (Monopolies)</h3>
+            <p><strong>Triple Monopoly:</strong> Sở hữu trọn <strong>3 bộ màu</strong> bất kỳ trên bàn cờ — thắng ngay lập tức!</p>
+            <p><strong>Line Monopoly:</strong> Sở hữu toàn bộ <strong>các ô đất trên cùng 1 cạnh</strong> bàn cờ — thắng ngay!</p>
+            <p><strong>Resort Monopoly:</strong> Sở hữu cả <strong>4 Khu Nghỉ Dưỡng</strong> (Bali, Cyprus, Dubai, Nice) — thắng ngay!</p>
+          </div>
+          <div class="rule-block">
+            <h3>Xây dựng &amp; Thâu tóm thành phố</h3>
+            <p>Khi mua đất lần đầu có thể xây ngay tối đa <strong>2 Nhà</strong>. Ghé lại đất mình để nâng lên <strong>3 Nhà</strong> rồi lên <strong>Khách Sạn</strong>.</p>
+            <p><strong>Thâu tóm:</strong> Trả <strong>2× tổng vốn đã đầu tư</strong> để mua đứt thành phố cấp 0–3 của đối thủ. <strong>Khách Sạn</strong> có khiên vàng bảo vệ vĩnh viễn.</p>
+          </div>
+          <div class="rule-block">
+            <h3>Ô đặc biệt trên bàn 32 ô</h3>
+            <p><strong>Xuất Phát:</strong> Đi qua nhận <strong>300 000</strong>. Tung đôi được đi tiếp (tung đôi 3 lần liên tiếp sẽ ra Đảo Hoang).</p>
+            <p><strong>Cúp Thế Giới:</strong> Đặt vào 1 đất của bạn để nhân tiền thuê từ <strong>×2 đến ×5</strong>. <strong>Du Lịch Thế Giới:</strong> Lượt sau trả 50 000 bay tới bất kỳ ô nào.</p>
+          </div>
+          <div class="rule-block">
+            <h3>Danh sách 16 Thẻ Cơ Hội</h3>
+            <div id="rules-chance-grid" class="chance-rules-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
