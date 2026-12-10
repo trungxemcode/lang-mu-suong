@@ -7,9 +7,9 @@
   <title>Quán Rượu Nói Dối · Liar's Bar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Cinzel:wght@700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./liars.css?v=liars-11">
-  <script type="module" src="./liars-app.js?v=liars-9"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Noto+Serif:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./liars.css?v=liars-13">
+  <script type="module" src="./liars-app.js?v=liars-11"></script>
 </head>
 <body>
   <main id="app">
@@ -24,6 +24,7 @@
           <a href="./liars.html" class="game-tab is-active" aria-current="page">Quán Rượu Nói Dối (Liar's Bar)</a>
           <a href="./uno.html" class="game-tab">UNO Quốc Tế</a>
           <a href="./monopoly.html" class="game-tab">Cờ Tỷ Phú 3D</a>
+          <a href="./ludo.html" class="game-tab">Cờ Cá Ngựa 3D</a>
         </nav>
 
         <header class="landing-head">
@@ -123,8 +124,7 @@
         <div class="lobby-card">
           <header class="lobby-header">
             <div>
-              <p class="lobby-eyebrow">QUÁN RƯỢU NÓI DỐI</p>
-              <h2>Bàn Chờ Tay Chơi</h2>
+              <h2>Quán Rượu Nói Dối · Bàn Chờ</h2>
             </div>
             <div class="lobby-code-tools">
               <button id="lobby-copy-code" type="button" class="pill-btn" title="Sao chép mã bàn"></button>
@@ -192,6 +192,7 @@
         <div id="scene-camera" class="scene-camera">
           <div class="scene-bg-image" aria-hidden="true"></div>
           <div class="pendant-lamp" aria-hidden="true"></div>
+          <canvas id="liars-3d-canvas" class="liars-3d-canvas" aria-label="Bàn 3D Quán Rượu Nói Dối"></canvas>
           <canvas id="tavern-fx-canvas" class="tavern-fx-canvas" aria-hidden="true"></canvas>
           <div id="tension-vignette" class="tension-vignette" aria-hidden="true"></div>
 
@@ -223,6 +224,7 @@
           <div class="hud-left">
             <span id="hud-mode-pill" class="hud-badge"></span>
             <span id="hud-round-pill" class="hud-badge is-subtle"></span>
+            <span id="eye-contact-pill" class="hud-badge is-eye-pill" hidden></span>
           </div>
 
           <div class="hud-center">
@@ -236,6 +238,7 @@
           </div>
 
           <div class="hud-right">
+            <button id="cam-reset-look" type="button" class="circle-btn" title="Nhìn toàn bàn" aria-label="Nhìn toàn bàn" hidden></button>
             <button id="open-rules" type="button" class="circle-btn" title="Luật chơi" aria-label="Luật chơi"></button>
             <button id="sound-toggle" type="button" class="circle-btn" title="Bật/Tắt âm thanh" aria-label="Âm thanh"></button>
             <button id="stage-menu-btn" type="button" class="circle-btn" title="Menu bàn" aria-label="Menu bàn"></button>

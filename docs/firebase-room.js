@@ -11,14 +11,16 @@ function normalizeGame(game) {
   if (game === "liars") return "liars";
   if (game === "uno") return "uno";
   if (game === "monopoly") return "monopoly";
+  if (game === "ludo") return "ludo";
   return "feign";
 }
 
 function loadEngine(gameType = "feign") {
   const g = normalizeGame(gameType);
-  if (g === "liars") return import("./liars-game.mjs?v=liars-2");
+  if (g === "liars") return import("./liars-game.mjs?v=liars-3");
   if (g === "uno") return import("./uno-game.mjs?v=uno-1");
   if (g === "monopoly") return import("./monopoly-game.mjs?v=mono-2");
+  if (g === "ludo") return import("./ludo-game.mjs?v=ludo-2");
   return import("./game.mjs?v=feign-13");
 }
 
@@ -181,6 +183,23 @@ function makeClient(sdk, db, uid, admin) {
     let joined = false;
     const render = () => {
       if (!disposed && publicState && personal && publicState.revision === personal.revision) {
+        if (gameType === "ludo" || publicState.game === "ludo") {
+          callbacks.state({
+            ...publicState,
+            now: now(),
+            events: publicState.events ?? [],
+            messages: publicState.messages ?? [],
+            players: publicState.players ?? [],
+            recentFx: publicState.recentFx ?? [],
+            me: {
+              ...personal,
+              tokens: personal.tokens ?? [-1, -1, -1, -1],
+              legalMoves: (personal.legalMoves ?? []).map(m => ({ ...m, captures: m.captures ?? [] })),
+              blockedMoves: personal.blockedMoves ?? []
+            }
+          });
+          return;
+        }
         if (gameType === "monopoly" || publicState.game === "monopoly") {
           callbacks.state({
             ...publicState,

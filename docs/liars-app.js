@@ -3,8 +3,9 @@ import { createLiarsDemo } from "./liars-demo.mjs?v=liars-2";
 import {
   characterPortraitHtml, cardSvg, flippableCardHtml, chamberPipsHtml,
   revolverStageSvg, deathOddsText, diceCupSvg, dieSvg, poisonVialSvg, hudIconSvg
-} from "./liars-art.js?v=liars-3";
-import { createLiarsFx } from "./liars-fx.js?v=liars-3";
+} from "./liars-art.js?v=liars-4";
+import { createLiarsFx } from "./liars-fx.js?v=liars-4";
+import { createLiarsStage3D } from "./liars-stage3d.js?v=liars-1";
 import { sfx } from "./liars-sfx.js?v=liars-2";
 import { connect, prepare, isAdminLink, sendAdminLink } from "./firebase-room.js?v=uno-1";
 
@@ -28,6 +29,39 @@ const fx = createLiarsFx({
   flightLayerEl: $("fx-flight-layer"),
   stampEl: $("shout-stamp"),
   vignetteEl: $("tension-vignette")
+});
+
+const seatDom = {
+  left: $("seat-left"),
+  top: $("seat-top"),
+  right: $("seat-right")
+};
+
+const stage3d = createLiarsStage3D({
+  canvasEl: $("liars-3d-canvas"),
+  onFrame: ({ seats, stareSlot }) => {
+    $("stage-view")?.classList.toggle("is-staring-mode", !!stareSlot);
+    for (const s of seats) {
+      const el = seatDom[s.slot];
+      if (!el || el.hidden) continue;
+      el.style.setProperty("--sx", `${s.x.toFixed(1)}px`);
+      el.style.setProperty("--sy", `${s.y.toFixed(1)}px`);
+      el.classList.toggle("is-offscreen", !s.visible);
+      el.classList.toggle("is-eye-contact", !!s.eyeContact);
+      el.classList.toggle("is-staring", !!s.staring);
+    }
+  },
+  onStareChange: info => {
+    const pill = $("eye-contact-pill");
+    if (!pill || !stage3d.isWebGL) return;
+    if (info) {
+      pill.classList.add("is-active");
+      pill.innerHTML = `${hudIconSvg("eye", 14)}<span>Nhìn mắt: ${esc(info.name)}${info.staring ? " (Đang ghim)" : ""}</span>`;
+    } else {
+      pill.classList.remove("is-active");
+      pill.innerHTML = `${hudIconSvg("eye", 14)}<span>Kéo / Bấm nhân vật để nhìn mắt</span>`;
+    }
+  }
 });
 
 let session = readSession();
@@ -91,6 +125,10 @@ function keepSession(value) {
 if ($("open-rules")) $("open-rules").innerHTML = hudIconSvg("help", 18);
 if ($("stage-menu-btn")) $("stage-menu-btn").innerHTML = hudIconSvg("gear", 18);
 if ($("chat-toggle-icon")) $("chat-toggle-icon").innerHTML = hudIconSvg("chat", 15);
+if ($("cam-reset-look")) $("cam-reset-look").innerHTML = hudIconSvg("reset-view", 18);
+if ($("eye-contact-pill") && stage3d.isWebGL) {
+  $("eye-contact-pill").innerHTML = `${hudIconSvg("eye", 14)}<span>Kéo / Bấm nhân vật để nhìn mắt</span>`;
+}
 
 function showSoundState() {
   const btn = $("sound-toggle");
@@ -146,6 +184,7 @@ function showLanding(note = "") {
   stopListening?.();
   stopListening = null;
   fx.stop();
+  stage3d.stop();
   clearPenaltyFx();
   if (demo) {
     demo.stop();
@@ -301,6 +340,7 @@ function renderLobby(st) {
   $("lobby-view").hidden = false;
   $("stage-view").hidden = true;
   fx.stop();
+  stage3d.stop();
   clearPenaltyFx();
   const isHost = st.host === st.me.id;
 
@@ -686,10 +726,12 @@ function renderPenalty(st) {
           title.className = "verdict-title is-lie";
           title.textContent = `${res.name} uống bình độc thứ 2 và gục ngã!`;
           card.querySelector(".char-portrait")?.classList.add("is-dead", "is-shot-jolt");
+          stage3d.triggerPenaltyImpact(slotOfPlayer(st, st.penaltyTargetId), "fatal");
         } else {
           card.classList.add("is-blank");
           title.className = "verdict-title is-truth";
           title.textContent = `${res?.name ?? target?.name} đã uống bình độc thứ 1/2!`;
+          stage3d.triggerPenaltyImpact(slotOfPlayer(st, st.penaltyTargetId), "survive");
         }
       }, 650));
       return;
@@ -753,6 +795,7 @@ function renderPenalty(st) {
 
       if (res?.kind === "bang") {
         triggerBangImpact();
+        stage3d.triggerPenaltyImpact(slotOfPlayer(st, st.penaltyTargetId), "bang");
         card.classList.add("is-bang");
         title.className = "verdict-title is-lie";
         title.textContent = `ĐOÀNG! ${res.name} trúng đạn thật và bị loại!`;
@@ -760,6 +803,7 @@ function renderPenalty(st) {
       } else {
         sfx.revolverClick();
         fx.burstMuzzleFlash(false);
+        stage3d.triggerPenaltyImpact(slotOfPlayer(st, st.penaltyTargetId), "blank");
         card.classList.add("is-blank");
         title.className = "verdict-title is-truth";
         title.textContent = `TÁCH! ${res?.name ?? target?.name} thoát chết (${res?.shotsFired ?? prevShots + 1}/6)!`;
@@ -1006,7 +1050,9 @@ function driveFxAndAudio(st) {
     if (playKey !== lastPlayKey && (st.pileCount ?? 0) > lastPileCount) {
       lastPlayKey = playKey;
       lastPileCount = st.pileCount ?? 0;
-      fx.animateCardThrow(slotOfPlayer(st, st.lastPlay.playerId), st.lastPlay.count);
+      const actSlot = slotOfPlayer(st, st.lastPlay.playerId);
+      fx.animateCardThrow(actSlot, st.lastPlay.count);
+      stage3d.triggerSpeak(actSlot, 900);
       if (st.lastPlay.playerId !== st.me.id) sfx.playCard();
     }
   }
@@ -1015,7 +1061,13 @@ function driveFxAndAudio(st) {
 function renderStage(st) {
   $("lobby-view").hidden = true;
   $("stage-view").hidden = false;
+  $("stage-view").classList.toggle("has-webgl-3d", stage3d.isWebGL);
+  fx.set3dMode(stage3d.isWebGL);
   fx.start();
+  stage3d.start();
+  stage3d.syncState(st);
+  if ($("eye-contact-pill")) $("eye-contact-pill").hidden = !stage3d.isWebGL;
+  if ($("cam-reset-look")) $("cam-reset-look").hidden = !stage3d.isWebGL;
   $("stage-view").classList.toggle("mode-dice", st.mode === "dice");
   $("stage-view").classList.toggle("mode-deck", st.mode === "deck");
 
@@ -1057,8 +1109,15 @@ function renderStage(st) {
   update("stage-chat", st.messages, () => {
     renderChat($("messages"), st.messages);
     const count = (st.messages ?? []).length;
-    if (count > lastMsgCount && $("stage-chat-box")?.classList.contains("is-collapsed")) {
-      $("chat-unread-dot").hidden = false;
+    if (count > lastMsgCount) {
+      const newest = st.messages[count - 1];
+      const msgOwner = st.players.find(p => p.name === newest?.name);
+      if (msgOwner && msgOwner.id !== st.me.id) {
+        stage3d.triggerSpeak(slotOfPlayer(st, msgOwner.id), 1200);
+      }
+      if ($("stage-chat-box")?.classList.contains("is-collapsed")) {
+        $("chat-unread-dot").hidden = false;
+      }
     }
     lastMsgCount = count;
   });
@@ -1216,6 +1275,21 @@ $("my-dock")?.addEventListener("click", e => {
   }
 });
 
+$("my-dock")?.addEventListener("pointerover", e => {
+  if (e.target.closest("#call-liar-btn:not(:disabled)")) stage3d.setLiarHover(true);
+});
+$("my-dock")?.addEventListener("pointerout", e => {
+  if (e.target.closest("#call-liar-btn")) stage3d.setLiarHover(false);
+});
+
+for (const slot of ["left", "top", "right"]) {
+  $("seat-" + slot)?.addEventListener("pointerdown", e => {
+    e.stopPropagation();
+    stage3d.toggleStare(slot);
+  });
+}
+$("cam-reset-look")?.addEventListener("click", () => stage3d.resetLook());
+
 $("penalty-overlay")?.addEventListener("click", e => {
   if (e.target.id === "penalty-act-btn" && state) {
     const act = state.mode === "deck" ? "pull" : "drink";
@@ -1291,6 +1365,10 @@ $("entry")?.addEventListener("submit", async event => {
     }
     if (err.redirectGame === "monopoly" && err.code) {
       location.href = "./monopoly.html?room=" + encodeURIComponent(err.code);
+      return;
+    }
+    if (err.redirectGame === "ludo" && err.code) {
+      location.href = "./ludo.html?room=" + encodeURIComponent(err.code);
       return;
     }
     notice.textContent = err.message || "Kết nối bị gián đoạn.";
@@ -1384,6 +1462,11 @@ if (solo) {
       location.href = "./monopoly.html?room=" + encodeURIComponent(err.code);
       return;
     }
+    if (err.redirectGame === "ludo" && err.code) {
+      keepSession(null);
+      location.href = "./ludo.html?room=" + encodeURIComponent(err.code);
+      return;
+    }
     if (err.closed) showLanding(err.message);
     else {
       $("entry-error").textContent = err.message;
@@ -1394,5 +1477,7 @@ if (solo) {
 
 window.__liarsDebug = {
   step: () => demo?.step(),
-  getState: () => state
+  getState: () => state,
+  toggleStare: slot => stage3d.toggleStare(slot),
+  resetLook: () => stage3d.resetLook()
 };

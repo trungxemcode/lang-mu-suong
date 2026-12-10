@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071526">
+  <title>Cờ Cá Ngựa 3D · Luật Quốc Tế (Ludo)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./ludo.css?v=ludo-2">
+  <script type="module" src="./ludo-app.js?v=ludo-2"></script>
+</head>
+<body>
+  <main id="app">
+    <p id="connection" class="status-pill" hidden></p>
+
+    <!-- LANDING -->
+    <section id="landing" class="landing-shell">
+      <div class="arena-backdrop" aria-hidden="true"></div>
+      <div class="landing-card">
+        <nav class="game-switcher" aria-label="Chọn trò chơi">
+          <a href="./index.html" class="game-tab">Làng Mù Sương (Feign)</a>
+          <a href="./liars.html" class="game-tab">Quán Rượu Nói Dối (Liar's Bar)</a>
+          <a href="./uno.html" class="game-tab">UNO Quốc Tế</a>
+          <a href="./monopoly.html" class="game-tab">Cờ Tỷ Phú 3D</a>
+          <a href="./ludo.html" class="game-tab is-active" aria-current="page">Cờ Cá Ngựa 3D</a>
+        </nav>
+
+        <header class="landing-head">
+          <div class="landing-emblem" aria-hidden="true">
+            <span class="emblem-dot c-red"></span>
+            <span class="emblem-dot c-green"></span>
+            <span class="emblem-dot c-yellow"></span>
+            <span class="emblem-dot c-blue"></span>
+          </div>
+          <h1>CỜ CÁ NGỰA 3D</h1>
+          <p class="landing-sub">Luật Cờ Cá Ngựa chặn đường chuẩn xác: không nhảy qua đầu quân khác, chỉ có thể đá quân và đi qua khi tung đúng số xúc xắc — kèm Camera 3D tự động zoom cận cảnh!</p>
+        </header>
+
+        <form id="entry" novalidate class="landing-form">
+          <div class="entry-row">
+            <label>
+              <span>Tên kỳ thủ</span>
+              <input id="name" name="name" maxlength="18" autocomplete="nickname" placeholder="VD: Minh Vương" required>
+            </label>
+            <label>
+              <span>Mã phòng (để trống nếu tạo mới)</span>
+              <input id="code" name="code" maxlength="6" autocapitalize="characters" placeholder="VD: LUDO66">
+            </label>
+          </div>
+          <label>
+            <span>Mật khẩu phòng</span>
+            <input id="password" name="password" type="password" maxlength="24" autocomplete="current-password" placeholder="Tối thiểu 6 ký tự khi tạo phòng">
+          </label>
+
+          <details id="room-options" class="landing-details" hidden>
+            <summary>Tùy chỉnh bàn đấu khi tạo phòng (Admin)</summary>
+            <div class="options-grid">
+              <label>
+                <span>Thể thức</span>
+                <select id="create-mode">
+                  <option value="classic" selected>Chuẩn Quốc Tế (4 ngựa trong chuồng)</option>
+                  <option value="quick">Chơi Nhanh (1 ngựa ra sẵn)</option>
+                </select>
+              </label>
+              <label>
+                <span>Thời gian lượt</span>
+                <select id="create-turn">
+                  <option value="15">15 giây</option>
+                  <option value="25" selected>25 giây</option>
+                  <option value="40">40 giây</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <p id="entry-error" class="form-error" role="alert" hidden></p>
+
+          <div class="entry-actions">
+            <button type="submit" name="intent" value="create" class="btn-ludo btn-gold" hidden>Tạo phòng mới</button>
+            <button type="submit" name="intent" value="join" class="btn-ludo btn-cyan">Vào phòng</button>
+          </div>
+
+          <div class="demo-box">
+            <div class="demo-row">
+              <label>
+                <span>Thể thức</span>
+                <select id="demo-mode">
+                  <option value="classic" selected>Chuẩn Quốc Tế</option>
+                  <option value="quick">Chơi Nhanh (1 ngựa sẵn)</option>
+                </select>
+              </label>
+              <label>
+                <span>Số người chơi</span>
+                <select id="demo-count">
+                  <option value="2">2 người (Đối diện)</option>
+                  <option value="3">3 người</option>
+                  <option value="4" selected>4 người</option>
+                </select>
+              </label>
+            </div>
+            <button id="play-demo" type="button" class="btn-ludo btn-emerald">Chơi thử ngay (Bot AI 3D)</button>
+          </div>
+        </form>
+
+        <div id="admin-signin" class="admin-panel" hidden>
+          <p id="admin-status" class="admin-note" hidden>Đã đăng nhập Admin — bạn có thể tạo phòng mới.</p>
+          <button id="admin-toggle" type="button" class="btn-link">Đăng nhập Admin để tạo phòng</button>
+          <form id="admin-form" hidden>
+            <input id="admin-email" type="email" autocomplete="email" placeholder="Email quản trị viên" required>
+            <button id="admin-email-submit" type="submit" class="btn-ludo btn-slate btn-sm">Gửi link đăng nhập</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- IN-ROOM -->
+    <section id="room" hidden>
+      <p id="room-error" class="room-toast" role="alert" hidden></p>
+
+      <!-- LOBBY -->
+      <section id="lobby-view" class="lobby-shell" hidden>
+        <div class="arena-backdrop" aria-hidden="true"></div>
+        <div class="lobby-card">
+          <header class="lobby-header">
+            <h2>Phòng Chờ Cờ Cá Ngựa 3D</h2>
+            <div class="lobby-code-tools">
+              <button id="lobby-copy-code" type="button" class="pill-btn" title="Sao chép mã phòng"></button>
+              <button id="lobby-copy-link" type="button" class="pill-btn">Sao chép link mời</button>
+            </div>
+          </header>
+
+          <div class="lobby-grid">
+            <section class="lobby-panel">
+              <div class="panel-head">
+                <h3>Kỳ thủ</h3>
+                <span id="lobby-player-count" class="count-badge">1/4</span>
+              </div>
+              <div id="lobby-player-list" class="lobby-player-list"></div>
+              <div id="lobby-count-control" class="bot-count-bar" hidden>
+                <span>Số người (Bot AI):</span>
+                <div class="chip-row">
+                  <button type="button" class="chip-btn" data-bots="2">2</button>
+                  <button type="button" class="chip-btn" data-bots="3">3</button>
+                  <button type="button" class="chip-btn" data-bots="4">4</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="lobby-panel">
+              <div class="panel-head">
+                <h3>Chọn màu quân 3D</h3>
+              </div>
+              <div id="lobby-color-grid" class="color-grid"></div>
+            </section>
+
+            <section class="lobby-panel">
+              <div class="panel-head">
+                <h3>Luật &amp; Nhịp đấu</h3>
+              </div>
+              <div class="config-group">
+                <span class="config-label">Chế độ xuất quân</span>
+                <div id="lobby-mode-chips" class="chip-row">
+                  <button type="button" class="chip-btn" data-mode="classic">Chuẩn Quốc Tế</button>
+                  <button type="button" class="chip-btn" data-mode="quick">Nhanh (1 ra sẵn)</button>
+                </div>
+              </div>
+              <div class="config-group">
+                <span class="config-label">Thời gian mỗi lượt</span>
+                <div id="lobby-turn-chips" class="chip-row">
+                  <button type="button" class="chip-btn" data-turn="15">15s</button>
+                  <button type="button" class="chip-btn" data-turn="25">25s</button>
+                  <button type="button" class="chip-btn" data-turn="40">40s</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <footer class="lobby-footer">
+            <button id="lobby-leave" type="button" class="btn-ludo btn-slate">Rời phòng</button>
+            <div class="lobby-chat-box">
+              <div id="lobby-messages" class="chat-log" aria-live="polite"></div>
+              <form id="lobby-chat-form" class="chat-form" autocomplete="off">
+                <input id="lobby-chat-input" maxlength="160" placeholder="Nhắn tin trong phòng chờ...">
+                <button type="submit" class="btn-ludo btn-gold btn-sm">Gửi</button>
+              </form>
+            </div>
+            <button id="start" type="button" class="btn-ludo btn-emerald btn-start">Bắt đầu ván 3D</button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- 3D STAGE -->
+      <section id="stage-view" class="stage-shell" hidden>
+        <canvas id="ludo-webgl-canvas" class="ludo-webgl-canvas"></canvas>
+        <canvas id="ludo-fx-canvas" class="ludo-fx-canvas" aria-hidden="true"></canvas>
+
+        <!-- 3D-PROJECTED SHIELD BADGES & SPEECH BUBBLES -->
+        <div id="pins-3d-layer" class="pins-3d-layer"></div>
+
+        <!-- 4-CORNER PLAYER BANNERS -->
+        <div id="corners-hud" class="corners-hud" aria-label="Thông tin 4 góc bàn cờ"></div>
+
+        <!-- TOP-CENTER TURN + CAMERA ZOOM BAR -->
+        <div class="top-center-bar">
+          <span id="hud-round-pill" class="top-pill">Vòng 1</span>
+          <span id="phase-banner" class="top-pill is-turn-status">Đang tải...</span>
+          <div id="camera-controls" class="camera-pill" aria-label="Điều khiển góc nhìn & Zoom 3D">
+            <button id="cam-zoom-in" type="button" class="cam-mini-btn" title="Phóng to (Zoom In)" aria-label="Phóng to"></button>
+            <button id="cam-zoom-out" type="button" class="cam-mini-btn" title="Thu nhỏ (Zoom Out)" aria-label="Thu nhỏ"></button>
+            <button id="cam-left" type="button" class="cam-mini-btn" title="Xoay trái" aria-label="Xoay trái"></button>
+            <button id="cam-reset" type="button" class="cam-mini-btn" title="Góc chuẩn bàn cờ" aria-label="Góc chuẩn"></button>
+            <button id="cam-right" type="button" class="cam-mini-btn" title="Xoay phải" aria-label="Xoay phải"></button>
+            <button id="cam-theme" type="button" class="cam-mini-btn" title="Đổi không gian 3D" aria-label="Đổi không gian"></button>
+            <button id="cam-auto-zoom" type="button" class="cam-mini-btn is-active" title="Bật/Tắt Camera Auto-Zoom khi tung xúc xắc & đá quân" aria-label="Camera Auto-Zoom"></button>
+          </div>
+        </div>
+
+        <!-- CENTER CALLOUT BANNER -->
+        <div id="ludo-callout" class="ludo-callout" hidden aria-live="polite"></div>
+
+        <!-- BOTTOM-CENTER ACTION DOCK (ROLL DICE / SELECT PAWN) -->
+        <section id="action-dock" class="action-dock" aria-label="Điều khiển lượt đi"></section>
+
+        <!-- RIGHT-EDGE ACTION STACK -->
+        <div class="right-action-stack">
+          <button id="open-rules" type="button" class="circle-btn" title="Luật Cờ Cá Ngựa Quốc Tế" aria-label="Luật chơi"></button>
+          <button id="toggle-chat-btn" type="button" class="circle-btn" title="Trò chuyện" aria-label="Trò chuyện">
+            <span id="chat-toggle-icon"></span>
+            <span id="chat-unread-dot" class="unread-dot" hidden></span>
+          </button>
+          <button id="sound-toggle" type="button" class="circle-btn" title="Bật/Tắt âm thanh" aria-label="Âm thanh"></button>
+          <button id="stage-menu-btn" type="button" class="circle-btn" title="Menu phòng" aria-label="Menu phòng"></button>
+
+          <div id="chat-popover" class="chat-popover" hidden>
+            <div id="messages" class="chat-log" aria-live="polite"></div>
+            <div class="taunt-strip" id="taunt-strip">
+              <button type="button" class="taunt-chip" data-taunt="Tung 6 ra quân nào!">Tung 6 nào!</button>
+              <button type="button" class="taunt-chip" data-taunt="Chặn đầu rồi, đố nhảy qua được!">Chặn đầu rồi!</button>
+              <button type="button" class="taunt-chip" data-taunt="Tung đúng số đá về chuồng nha!">Đúng số đá luôn!</button>
+              <button type="button" class="taunt-chip" data-taunt="Sắp về đích rồi anh em ơi!">Về đích!</button>
+            </div>
+            <form id="chat" class="chat-form" autocomplete="off">
+              <input id="chat-text" maxlength="160" placeholder="Nhắn với bàn đấu...">
+              <button type="submit" class="btn-ludo btn-gold btn-sm">Gửi</button>
+            </form>
+          </div>
+
+          <div id="stage-menu-popover" class="menu-popover" hidden>
+            <div id="stage-meta-line" class="popover-meta"></div>
+            <label class="auto-move-toggle">
+              <input id="auto-single-move" type="checkbox" checked>
+              <span>Tự đi khi chỉ có 1 nước</span>
+            </label>
+            <button id="demo-step" type="button" class="btn-ludo btn-gold btn-sm" hidden>Qua lượt nhanh</button>
+            <button id="stage-copy-link" type="button" class="btn-ludo btn-cyan btn-sm">Sao chép link mời</button>
+            <button id="close-room" type="button" class="btn-ludo btn-crimson btn-sm" hidden>Đóng phòng (Host)</button>
+            <button id="leave" type="button" class="btn-ludo btn-slate btn-sm">Rời phòng</button>
+          </div>
+        </div>
+
+        <!-- ENDGAME MODAL -->
+        <section id="endgame-modal" class="modal-backdrop" hidden aria-modal="true" role="dialog">
+          <div class="scoreboard-card">
+            <header id="endgame-banner" class="scoreboard-ribbon">CHIẾN THẮNG!</header>
+            <p id="endgame-subtitle" class="scoreboard-sub"></p>
+            <div id="endgame-list" class="scoreboard-table"></div>
+            <footer class="scoreboard-actions">
+              <button id="endgame-leave" type="button" class="btn-ludo btn-slate">RỜI BÀN</button>
+              <button id="endgame-lobby-btn" type="button" class="btn-ludo btn-gold">CHƠI VÁN MỚI</button>
+            </footer>
+          </div>
+        </section>
+      </section>
+    </section>
+
+    <!-- RULES MODAL -->
+    <section id="rules-modal" class="modal-backdrop" hidden>
+      <div class="ludo-modal rules-card">
+        <header class="modal-head">
+          <h2>Luật Cờ Cá Ngựa Quốc Tế (International Ludo)</h2>
+          <button id="close-rules" type="button" class="btn-ludo btn-slate btn-sm">Đóng</button>
+        </header>
+        <div class="rules-body">
+          <div class="rule-block">
+            <h3>Xuất chuồng &amp; Di chuyển</h3>
+            <p>Tung được <strong>6</strong> để đưa 1 quân ngựa từ chuồng ra ô <strong>Xuất phát (Start)</strong> cùng màu. Nếu chọn chế độ <strong>Chơi Nhanh</strong>, mỗi người có sẵn 1 quân ở ô Xuất phát.</p>
+            <p>Quân đi theo chiều kim đồng hồ qua <strong>52 ô</strong> đường chính, rồi rẽ vào <strong>5 ô cột nhà (Home Column)</strong> riêng của màu mình và tiến vào trung tâm đích.</p>
+          </div>
+          <div class="rule-block">
+            <h3>Thưởng thêm lượt &amp; Luật 3 lần 6</h3>
+            <p>Bạn được thưởng <strong>+1 lượt tung xúc xắc</strong> khi: tung được <strong>6</strong>, <strong>đá quân</strong> đối thủ về chuồng, hoặc đưa quân <strong>về đích</strong>.</p>
+            <p><strong>Chú ý:</strong> Nếu tung được <strong>6 ba lần liên tiếp</strong>, lượt đó bị hủy và chuyển sang người kế tiếp!</p>
+          </div>
+          <div class="rule-block">
+            <h3>Luật Chặn Đường &amp; Đá Quân (Không nhảy qua đầu)</h3>
+            <p><strong>Không được nhảy qua đầu bất kỳ quân nào</strong> (cả quân mình lẫn quân địch) trên đường chạy chính và cột về đích, cũng không thể đứng chồng 2 quân cùng ô.</p>
+            <p>Bạn chỉ có thể vượt qua quân địch khi tung <strong>đúng số xúc xắc</strong> để đáp trúng ô của đối thủ và <strong>đá quân đó về chuồng</strong>.</p>
+            <p>Nếu tung <strong>6 để xuất chuồng</strong> mà có quân địch đang đứng chắn ngay ô Xuất phát của bạn, bạn sẽ <strong>đá thẳng quân địch đó về chuồng</strong>!</p>
+          </div>
+          <div class="rule-block">
+            <h3>Điều kiện thắng</h3>
+            <p>Đưa đủ cả <strong>4 quân ngựa</strong> vào trung tâm đích (phải tung <strong>đúng số</strong> còn lại, không được vượt quá) để giành chiến thắng tuyệt đối!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

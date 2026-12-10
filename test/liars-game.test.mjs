@@ -318,3 +318,24 @@ test("Mid-match timeout and player departure never stall the room", () => {
     assert.notEqual(h.room.core.turnId, departing);
   }
 });
+
+test("night action syncs camera head-look yaw/pitch cleanly within Firebase rules", () => {
+  const h = makeHarness({ mode: "deck", variant: "classic" });
+  h.send("p2", "join", { name: "B" });
+  h.send("host", "start");
+  h.advanceToDeadline(); // -> turn
+
+  const t1 = "look_m24_m32";
+  assert.ok(VALID_TARGET.test(t1));
+  assert.equal(h.send("p2", "night", { round: 1, target: t1 }).ok, true);
+  const p2View = h.room.public.players.find(p => p.id === "p2");
+  assert.equal(p2View.lookYaw, -24);
+  assert.equal(p2View.lookPitch, -32);
+
+  // Clamping & invalid target rejection
+  assert.equal(h.send("p2", "night", { round: 1, target: "look_120_m80" }).ok, true);
+  const p2Clamped = h.room.public.players.find(p => p.id === "p2");
+  assert.equal(p2Clamped.lookYaw, 65);
+  assert.equal(p2Clamped.lookPitch, -45);
+  assert.equal(h.send("p2", "night", { round: 1, target: "bad_look" }).ok, false);
+});

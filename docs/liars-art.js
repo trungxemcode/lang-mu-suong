@@ -109,10 +109,10 @@ export function cardSvg(rank, { faceDown = false, small = false } = {}) {
   return `<svg class="liar-card-svg${isDevil ? " is-devil" : ""}" width="${w}" height="${h}" viewBox="0 0 90 128" aria-hidden="true">
     <rect x="2" y="2" width="86" height="124" rx="9" fill="${st.paper}" stroke="${st.rim}" stroke-width="2.6"/>
     <rect x="7" y="7" width="76" height="114" rx="6" fill="none" stroke="${st.rim}" stroke-opacity="0.45" stroke-width="1.1"/>
-    <text x="14" y="25" fill="${st.ink}" font-size="16" font-weight="800" font-family="Cinzel,Georgia,serif">${st.code}</text>
-    <text x="76" y="114" text-anchor="end" fill="${st.ink}" font-size="16" font-weight="800" font-family="Cinzel,Georgia,serif">${st.code}</text>
+    <text x="14" y="25" fill="${st.ink}" font-size="16" font-weight="800" font-family="'Noto Serif','Be Vietnam Pro',Georgia,serif">${st.code}</text>
+    <text x="76" y="114" text-anchor="end" fill="${st.ink}" font-size="16" font-weight="800" font-family="'Noto Serif','Be Vietnam Pro',Georgia,serif">${st.code}</text>
     ${st.emblem}
-    <text x="45" y="106" text-anchor="middle" fill="${st.ink}" font-size="10.5" font-weight="800" letter-spacing="1.1">${st.label}</text>
+    <text x="45" y="106" text-anchor="middle" fill="${st.ink}" font-size="10.5" font-weight="800" font-family="'Be Vietnam Pro',sans-serif" letter-spacing="0.8">${st.label}</text>
   </svg>`;
 }
 
@@ -211,7 +211,7 @@ export function revolverStageSvg(shotsFired = 0, { stage = "aim", result = null,
       </g>
 
       ${isBlank ? `
-        <text x="148" y="25" text-anchor="middle" fill="#86efac" font-size="14" font-weight="900" letter-spacing="1.6">TÁCH!</text>
+        <text x="148" y="25" text-anchor="middle" fill="#86efac" font-size="14" font-weight="900" font-family="'Be Vietnam Pro',sans-serif" letter-spacing="1.2">TÁCH!</text>
       ` : ""}
     </svg>
   `;
@@ -273,7 +273,9 @@ const HUD_ICONS = {
   gear: `<circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v2.4M12 18.6V21M4.2 7.5l2.1 1.2M17.7 15.3l2.1 1.2M4.2 16.5l2.1-1.2M17.7 8.7l2.1-1.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
   help: `<path d="M9.5 9a2.5 2.5 0 015 0c0 1.8-2.5 2.2-2.5 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.5" r="1.2" fill="currentColor"/>`,
   chat: `<path d="M4 6a2 2 0 012-2h12a2 2 0 012 2v9a2 2 0 01-2 2H9l-5 3V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`,
-  crown: `<path d="M4 17L6 7l6 5 6-5 2 10H4z" fill="currentColor"/>`
+  crown: `<path d="M4 17L6 7l6 5 6-5 2 10H4z" fill="currentColor"/>`,
+  eye: `<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.7" fill="currentColor"/>`,
+  "reset-view": `<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>`
 };
 
 export function hudIconSvg(name, size = 18) {

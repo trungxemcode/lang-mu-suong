@@ -1,4 +1,4 @@
-import { createRoom, nextRoom, playerRoomView, CHARACTERS, MODES } from "./liars-game.mjs?v=liars-2";
+import { createRoom, nextRoom, playerRoomView, CHARACTERS, MODES } from "./liars-game.mjs?v=liars-3";
 
 const HOST_ID = "demo-player";
 const BOT_NAMES = ["A Tam", "A Thập", "A Six", "A Cẩu"];
@@ -17,6 +17,23 @@ const TAUNTS_CHALLENGE = [
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const clampCount = n => Math.max(2, Math.min(4, Number.isFinite(Number(n)) ? Math.round(Number(n)) : 4));
 
+const clampLookYaw = y => Math.max(-65, Math.min(65, Math.round(y)));
+const clampLookPitch = p => Math.max(-45, Math.min(25, Math.round(p)));
+
+function seatLookYawDeg(players, fromId, targetId) {
+  if (!targetId || fromId === targetId) return 0;
+  const fIdx = players.findIndex(p => p.id === fromId);
+  const tIdx = players.findIndex(p => p.id === targetId);
+  if (fIdx < 0 || tIdx < 0) return 0;
+  const n = players.length;
+  const rel = (tIdx - fIdx + n) % n;
+  if (n === 2) return 0;
+  if (n === 3) return rel === 1 ? 38 : -38;
+  if (rel === 1) return 42;
+  if (rel === 3) return -42;
+  return 0;
+}
+
 export function createLiarsDemo(onState, options = {}) {
   const clock = options.clock ?? Date.now;
   let offset = 0;
@@ -32,6 +49,60 @@ export function createLiarsDemo(onState, options = {}) {
 
   let pendingBotAt = 0;
   let pendingBotKey = "";
+  let lastBotGazeSyncAt = 0;
+
+  function syncBotsGaze(at) {
+    const core = record.core;
+    if (["lobby", "finished"].includes(core.phase)) return false;
+    if (at - lastBotGazeSyncAt < 380) return false;
+    lastBotGazeSyncAt = at;
+    let changed = false;
+
+    for (const bot of core.players) {
+      if (bot.id === HOST_ID || bot.left || bot.alive === false) continue;
+      let wantYaw = 0;
+      let wantPitch = -4;
+
+      if (core.phase === "deal") {
+        wantYaw = 0;
+        wantPitch = -33; // Look down at dealt cards/dice
+      } else if (core.phase === "turn") {
+        if (core.turnId === bot.id) {
+          // First 55% of turn: inspect own cards/dice (-33 deg); final 45%: lift head & eye opponent (-3 deg)
+          const remaining = Math.max(0, pendingBotAt - at);
+          if (remaining > 560) {
+            wantYaw = 0;
+            wantPitch = -33;
+          } else {
+            wantYaw = seatLookYawDeg(core.players, bot.id, HOST_ID);
+            wantPitch = -3;
+          }
+        } else {
+          // Watching active turn player (with slight natural glances)
+          wantYaw = seatLookYawDeg(core.players, bot.id, core.turnId);
+          wantPitch = -4;
+        }
+      } else if (core.phase === "reveal") {
+        wantYaw = 0;
+        wantPitch = -16; // Look down at flipped showdown cards on center table
+      } else if (core.phase === "penalty") {
+        if (core.penaltyTargetId === bot.id) {
+          wantYaw = seatLookYawDeg(core.players, bot.id, HOST_ID);
+          wantPitch = -2;
+        } else {
+          wantYaw = seatLookYawDeg(core.players, bot.id, core.penaltyTargetId);
+          wantPitch = -3;
+        }
+      }
+
+      if (Math.abs((bot.lookYaw ?? 0) - wantYaw) >= 2 || Math.abs((bot.lookPitch ?? -4) - wantPitch) >= 2) {
+        bot.lookYaw = clampLookYaw(wantYaw);
+        bot.lookPitch = clampLookPitch(wantPitch);
+        changed = true;
+      }
+    }
+    return changed;
+  }
 
   function render() {
     const player = record.core.players.find(p => p.id === HOST_ID);
@@ -222,6 +293,7 @@ export function createLiarsDemo(onState, options = {}) {
     } else {
       changed = runBotIfDue(currentNow);
     }
+    if (syncBotsGaze(currentNow)) changed = true;
     if (changed) render();
   }, 150);
 
@@ -249,6 +321,15 @@ export function createLiarsDemo(onState, options = {}) {
       } else if (action === "kick") {
         tick(now(), [[HOST_ID, "kick", data]]);
         targetCount = Math.max(2, record.core.players.filter(p => !p.left).length);
+      } else if (action === "night" && /^look_(m?\d{1,3})_(m?\d{1,3})$/.test(String(data.target ?? ""))) {
+        const m = /^look_(m?\d{1,3})_(m?\d{1,3})$/.exec(String(data.target));
+        const me = record.core.players.find(p => p.id === HOST_ID);
+        if (me) {
+          const pd = t => (t.startsWith("m") ? -Number(t.slice(1)) : Number(t));
+          me.lookYaw = clampLookYaw(pd(m[1]));
+          me.lookPitch = clampLookPitch(pd(m[2]));
+        }
+        return;
       } else {
         if (record.core.deadline && now() >= record.core.deadline) tick(now());
         tick(now(), [[HOST_ID, action, data]]);

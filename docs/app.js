@@ -1693,6 +1693,10 @@ $("entry")?.addEventListener("submit", async event => {
       location.href = "./monopoly.html?room=" + encodeURIComponent(err.code);
       return;
     }
+    if (err.redirectGame === "ludo" && err.code) {
+      location.href = "./ludo.html?room=" + encodeURIComponent(err.code);
+      return;
+    }
     notice.textContent = err.message || "Kết nối bị gián đoạn.";
     notice.hidden = false;
   }
@@ -1812,6 +1816,11 @@ if (solo) {
     if (err.redirectGame === "monopoly" && err.code) {
       keepSession(null);
       location.href = "./monopoly.html?room=" + encodeURIComponent(err.code);
+      return;
+    }
+    if (err.redirectGame === "ludo" && err.code) {
+      keepSession(null);
+      location.href = "./ludo.html?room=" + encodeURIComponent(err.code);
       return;
     }
     if (err.closed) showLanding(err.message);

@@ -1,6 +1,12 @@
-# Làng Mù Sương
+# Làng Mù Sương & Bộ Sưu Tập Boardgame 3D
 
-Game suy luận xã hội chuẩn luật **Feign** cho 5–16 người, chạy trên GitHub Pages với Firebase Realtime Database.
+Bộ 5 trò chơi nhiều người chơi chạy trên GitHub Pages với Firebase Realtime Database (và chế độ chơi thử với Bot AI):
+
+- **`docs/index.html` — Làng Mù Sương (Feign):** Suy luận xã hội ẩn vai cho 5–16 người chơi.
+- **`docs/liars.html` — Quán Rượu Nói Dối (Liar's Bar 3D):** Đấu trí bàn rượu 3D cho 2–4 người chơi.
+- **`docs/uno.html` — UNO Quốc Tế (3D POV):** Luật chuẩn Mattel cho 2–10 người chơi.
+- **`docs/monopoly.html` — Cờ Tỷ Phú 3D (Business Tour):** Bàn cờ đảo nổi 3D cho 2–6 người chơi.
+- **`docs/ludo.html` — Cờ Cá Ngựa 3D:** Luật chặn đường & đá quân đúng số xúc xắc cho 2–4 người chơi, kèm Camera 3D tự động zoom cận cảnh.
 
 ## Chơi
 

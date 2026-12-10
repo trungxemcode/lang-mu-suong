@@ -97,6 +97,8 @@ function member(uid, nickname, charId) {
     poisonDrunk: 0,
     hand: [],
     dice: [],
+    lookYaw: 0,
+    lookPitch: -4,
     stats: { plays: 0, liesCaught: 0, truthCalls: 0, pullsSurvived: 0 }
   };
 }
@@ -178,6 +180,8 @@ function startRound(room, now, preferredStarterId = null) {
   for (const p of room.players) {
     p.safeThisRound = false;
     p.lastActionText = "";
+    p.lookYaw = 0;
+    p.lookPitch = active(p) ? -32 : -4;
     if (!active(p)) {
       p.hand = [];
       p.dice = [];
@@ -352,6 +356,11 @@ function triggerChallenge(room, challenger, kind, now) {
   room.phase = "reveal";
   room.forcedLiar = false;
   delete room.turnId;
+  for (const pl of room.players) {
+    if (active(pl)) {
+      pl.lookPitch = -4;
+    }
+  }
   room.phaseStartedAt = now;
   room.deadline = now + REVEAL_DURATION;
 }
@@ -721,6 +730,14 @@ function modify(room, p, input, now) {
     case "vote":
       handleVoteAction(room, p, input, now);
       break;
+    case "night": {
+      const m = /^look_(m?\d{1,3})_(m?\d{1,3})$/.exec(String(input.target ?? ""));
+      if (!m) fail("Tọa độ góc nhìn không hợp lệ.");
+      const parseDeg = tok => (tok.startsWith("m") ? -Number(tok.slice(1)) : Number(tok));
+      p.lookYaw = Math.max(-65, Math.min(65, Math.round(parseDeg(m[1]))));
+      p.lookPitch = Math.max(-45, Math.min(25, Math.round(parseDeg(m[2]))));
+      break;
+    }
     case "chat": {
       const message = clean(input.text, 180);
       if (!message) fail("Hãy nhập tin nhắn.");
@@ -793,6 +810,8 @@ function view(room, p, now) {
         poisonDrunk: other.poisonDrunk ?? 0,
         safeThisRound: !!other.safeThisRound,
         lastActionText: other.lastActionText || undefined,
+        lookYaw: Number.isFinite(other.lookYaw) ? other.lookYaw : 0,
+        lookPitch: Number.isFinite(other.lookPitch) ? other.lookPitch : -4,
         stats: finished ? (other.stats ?? {}) : undefined
       };
     }),

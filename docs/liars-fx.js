@@ -10,6 +10,7 @@ export function createLiarsFx({ canvasEl, cameraEl, flightLayerEl, stampEl, vign
   let flashAlpha = 0;
   let flashColor = "255, 220, 150";
   let stampTimer = 0;
+  let use3d = false;
 
   const dust = Array.from({ length: 28 }, (_, i) => ({
     x: Math.random(),
@@ -69,18 +70,20 @@ export function createLiarsFx({ canvasEl, cameraEl, flightLayerEl, stampEl, vign
 
     ctx.clearRect(0, 0, width, height);
 
-    // 1. Soft feathered amber pendant glow (no hard polygon edges)
-    const sway = Math.sin(t * 0.00075) * (width * 0.015);
-    const beamX = width * 0.5 + sway;
-    const beamGrad = ctx.createRadialGradient(
-      beamX, height * 0.14, 16,
-      beamX, height * 0.42, Math.max(width, height) * 0.44
-    );
-    beamGrad.addColorStop(0, "rgba(255, 202, 110, 0.14)");
-    beamGrad.addColorStop(0.45, "rgba(217, 119, 6, 0.05)");
-    beamGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = beamGrad;
-    ctx.fillRect(0, 0, width, height);
+    // 1. Soft feathered amber pendant glow (skipped when WebGL 3D volumetric beam renders)
+    if (!use3d) {
+      const sway = Math.sin(t * 0.00075) * (width * 0.015);
+      const beamX = width * 0.5 + sway;
+      const beamGrad = ctx.createRadialGradient(
+        beamX, height * 0.14, 16,
+        beamX, height * 0.42, Math.max(width, height) * 0.44
+      );
+      beamGrad.addColorStop(0, "rgba(255, 202, 110, 0.14)");
+      beamGrad.addColorStop(0.45, "rgba(217, 119, 6, 0.05)");
+      beamGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = beamGrad;
+      ctx.fillRect(0, 0, width, height);
+    }
 
     // 2. Rising cigarette smoke wisps
     for (const w of smokeWisps) {
@@ -167,7 +170,7 @@ export function createLiarsFx({ canvasEl, cameraEl, flightLayerEl, stampEl, vign
 
   function setCamera(mode) {
     if (!cameraEl) return;
-    const cfg = reducedMotion.matches ? PRESETS.idle : (PRESETS[mode] ?? PRESETS.idle);
+    const cfg = (use3d || reducedMotion.matches) ? PRESETS.idle : (PRESETS[mode] ?? PRESETS.idle);
     cameraEl.style.setProperty("--cam-x", cfg.x);
     cameraEl.style.setProperty("--cam-y", cfg.y);
     cameraEl.style.setProperty("--cam-scale", cfg.scale);
@@ -176,6 +179,11 @@ export function createLiarsFx({ canvasEl, cameraEl, flightLayerEl, stampEl, vign
       vignetteEl.classList.toggle("is-aiming", mode === "penalty-aim");
       vignetteEl.classList.toggle("is-bang", mode === "penalty-bang");
     }
+  }
+
+  function set3dMode(enabled) {
+    use3d = !!enabled;
+    if (use3d) setCamera("idle");
   }
 
   const SEAT_ORIGINS = {
@@ -290,6 +298,7 @@ export function createLiarsFx({ canvasEl, cameraEl, flightLayerEl, stampEl, vign
     start,
     stop,
     resize,
+    set3dMode,
     setCamera,
     animateCardThrow,
     animateDeal,
